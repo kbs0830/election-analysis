@@ -43,7 +43,11 @@ python -m venv .venv
 .venv\Scripts\python src\fetch_cec2026.py   # 1b. 抓 2026 得票（115年計票網站 HTML 表格）
 .venv\Scripts\python src\prepare.py         # 2. 合併清理 → data/processed/mayor_all.csv（含當選人檢查）
 .venv\Scripts\python src\map_mayor.py 2022  # 3. 畫版圖：2022／2026／diff（換黨對照）
-# 4. 產生互動網站 → site/index.html（預覽：cd site; python -m http.server 8765）
+# 4. 歷屆分析（先 fetch_history.py 抓 1994–2018）→ docs/tenure_analysis.md
+.venv\Scripts\python srcetch_history.py
+.venv\Scripts\python srcnalysis.py
+.venv\Scripts\python srceport.py
+# 5. 產生互動網站 → site/index.html（預覽：cd site; python -m http.server 8765）
 .venv\Scripts\python src\build_site.py
 ```
 
@@ -52,7 +56,7 @@ python -m venv .venv
 | # | 主題 | 腳本 | 狀態 |
 |---|---|---|---|
 | 1 | 2022 縣市長政治版圖（台灣地圖） | `fetch_cec.py`、`prepare.py`、`map_mayor.py` | 圖已完成，文章待寫 |
-| 2 | 兩黨得票率：藍綠誰在哪裡贏、贏多少（得票差、搖擺縣市） | （待寫） | 規劃中 |
+| 2 | 執政多久、多久換黨、得票差距（歷屆 1994–2026） | `analysis.py`、`report.py` → [docs/tenure_analysis.md](docs/tenure_analysis.md) | 數據分析完成，文章待寫 |
 | 3 | 2018 → 2022 版圖變化 | （待寫） | 規劃中 |
 | 4 | 2026 結果 vs 2022 | （待寫） | 圖已完成（`map_2026_mayor.png`、`map_2026_vs_2022_flips.png`），文章待寫 |
 
@@ -69,7 +73,7 @@ python -m venv .venv
 - 結果：2026 國民黨 11、民進黨 10、無黨籍 1（新竹市）；對 2022 有 10 個縣市當選人所屬政黨不同
 
 **解讀注意（寫文章時要交代）**：「換黨」是看當選人登記的政黨欄，有些不等於政治陣營真的變了
-——新竹市高虹安（2022 民眾黨 → 2026 登記為無黨籍）、苗栗鍾東錦與金門陳福海（2022 無黨籍，2026 為國民黨推薦）。
+——新竹市高虹安（2022 民眾黨 → 2026 登記為無黨籍）、苗栗鍾東錦與金門陳福海（2022 無黨籍，2026 登記為國民黨）。
 文章要另外標出「名義換黨」與「實質換邊」，不要直接寫成 10 個縣市翻盤。
 
 ## 待辦
