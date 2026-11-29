@@ -109,6 +109,23 @@ def build_data() -> dict:
     return out
 
 
+def build_ref() -> dict:
+    """公投：22 案（全國性 21 ＋ 2022 修憲複決）。每個單位 [同意票, 不同意票, 選舉人數, 投票數]。"""
+    df = pd.read_csv(PROCESSED / "ref_town.csv")
+    meta = pd.read_csv(PROCESSED / "ref_cases.csv")
+    cases = [{"k": f"{r.date}#{r.case}", "date": r.date, "no": int(r.case), "type": r.type, "res": r.result, "topic": " ".join(str(r.topic).split())} for r in meta.itertuples()]
+    df["k"] = df.date + "#" + df.case.astype(str)
+    cols = ["agree", "disagree", "electors", "ballots"]
+    nat = {}
+    for (k, county), g in df.groupby(["k", "county"]):
+        nat.setdefault(k, {})[county] = [int(g[c].sum()) for c in cols]
+    town, tname = {}, {}
+    for r in df.itertuples():
+        town.setdefault(r.county, {}).setdefault(r.k, {})[r.tkey] = [int(r.agree), int(r.disagree), int(r.electors), int(r.ballots)]
+        tname[f"{r.county}/{r.tkey}"] = r.town
+    return {"cases": cases, "nat": nat, "town": town, "tname": tname}
+
+
 def main() -> None:
     (SITE / "data").mkdir(parents=True, exist_ok=True)
     x0, x1 = 119.1 * COS, 122.2 * COS
@@ -118,8 +135,9 @@ def main() -> None:
     data["colors"] = {**EXTRA, **PARTY_COLOR}
     data["short"] = PARTY_SHORT
     (SITE / "data" / "data.js").write_text("window.DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
+    (SITE / "data" / "ref.js").write_text("window.REF=" + json.dumps(build_ref(), ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     (SITE / "index.html").write_text((SITE / "template.html").read_text(encoding="utf-8"), encoding="utf-8")
-    for f in ("index.html", "data/geo.js", "data/data.js"):
+    for f in ("index.html", "data/geo.js", "data/data.js", "data/ref.js"):
         print(f, f"{(SITE / f).stat().st_size / 1024:.0f} KB")
 
 
