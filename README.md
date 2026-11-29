@@ -8,12 +8,9 @@ GitHub：https://github.com/kbs0830/election-analysis （remote 用 HTTPS，桌�
 
 ## 看成果（互動網站）
 
-最快：雙擊桌面的 **`選舉地圖.bat`**（內容只是呼叫專案根目錄的 `啟動.bat`，專案放桌面 `election-analysis` 資料夾時有效）或直接雙擊專案根目錄的 **`啟動.bat`**（開本機伺服器＋自動開瀏覽器；伺服器在最小化視窗裡，關掉那個視窗就停止）。
-單檔網站，不需要伺服器：也可直接雙擊 `site/index.html`。手動預覽：
-
-```powershell
-cd site; python -m http.server 8765   # 然後開 http://127.0.0.1:8765/
-```
+最快：雙擊桌面的 **`選舉地圖.bat`**（或專案根目錄的 `啟動.bat`）→ 用預設瀏覽器直接開 `site/index.html`，**不需要伺服器、不需要 Python**。
+（真正的啟動邏輯在 ASCII 檔名的 `start-site.bat`：`.bat` 內容不能放中文，cmd 用系統 ANSI 碼頁讀檔，UTF-8 中文會變亂碼而找不到檔案。）
+手動：直接雙擊 `site/index.html`。要用本機伺服器預覽：`cd site; python -m http.server 8765`。
 
 功能：切換 2022／2026／換黨對照；點縣市看前三名得票與**歷屆時間軸**（連續執政屆數／年數、歷屆當選人與領先幅度、換黨標記）；底下有 22 縣市對照表。
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
