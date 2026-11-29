@@ -22,8 +22,8 @@
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python src\etch_cec.py       # 1a. 抓 2022 縣市長／直轄市長得票（舊資料庫 JSON）
-.venv\Scripts\python src\etch_cec2026.py   # 1b. 抓 2026 得票（115年計票網站 HTML 表格）
+.venv\Scripts\python src\fetch_cec.py       # 1a. 抓 2022 縣市長／直轄市長得票（舊資料庫 JSON）
+.venv\Scripts\python src\fetch_cec2026.py   # 1b. 抓 2026 得票（115年計票網站 HTML 表格）
 .venv\Scripts\python src\prepare.py         # 2. 合併清理 → data/processed/mayor_all.csv（含當選人檢查）
 .venv\Scripts\python src\map_mayor.py 2022  # 3. 畫版圖：2022／2026／diff（換黨對照）
 ```
