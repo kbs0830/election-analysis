@@ -28,7 +28,7 @@ python -m venv .venv
 .venv\Scripts\python src\prepare.py         # 2. 合併清理 → data/processed/mayor_all.csv（含當選人檢查）
 .venv\Scripts\python src\map_mayor.py 2022  # 3. 畫版圖：2022／2026／diff（換黨對照）
 # 4. 產生互動網站 → site/index.html（預覽：cd site; python -m http.server 8765）
-.venv\Scripts\python srcbuild_site.py
+.venv\Scripts\python src\build_site.py
 ```
 
 ## 系列文章計畫
