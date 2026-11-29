@@ -126,6 +126,48 @@ def build_ref() -> dict:
     return {"cases": cases, "nat": nat, "town": town, "tname": tname}
 
 
+INDEP = "無黨籍及未經政黨推薦"
+COUNCIL_COLORS = {"時代力量": "#e0b100", "台灣基進": "#a8483d", "無黨團結聯盟": "#7f8c8d", "勞動黨": "#c0392b", "綠黨": "#5aa469", "社會民主黨": "#d6336c", "中華統一促進黨": "#6b4f9a"}
+
+
+def build_council() -> dict:
+    """議員：縣市／鄉鎮各政黨議員得票（區域議員）＋縣市當選席次。
+
+    記錄格式與縣市長相同：[前幾名[[名稱, 政黨序號, 得票率]], 領先率(pt), None, 領先票數, 得票合計, 席次[[政黨序號, 席數]], 無黨籍占比]。
+    「第一名」＝得票最多的**政黨**（無黨籍不是一個政黨，不參與排名，占比另列在最後一列與第 7 欄）。
+    """
+    tv = pd.read_csv(PROCESSED / "council_town.csv")
+    seats = pd.read_csv(PROCESSED / "council_seats.csv")
+    parties = sorted(set(tv.party) | set(seats.party))
+    pidx = {p: i for i, p in enumerate(parties)}
+    tv["cyc"], seats["cyc"] = tv.date.map(m_cycle), seats.date.map(m_cycle)
+    tv, seats = tv[tv.cyc.notna()], seats[seats.cyc.notna()]
+
+    def pack(g: pd.DataFrame, st: pd.DataFrame | None) -> list:
+        g = g.groupby("party", as_index=False).votes.sum()
+        total = int(g.votes.sum())
+        indep = int(g[g.party == INDEP].votes.sum())
+        reg = g[g.party != INDEP].sort_values("votes", ascending=False)
+        rows = [[p, pidx[p], round(v / total * 100, 2)] for p, v in zip(reg.party.head(3), reg.votes.head(3))]
+        if indep:
+            rows.append([INDEP, pidx[INDEP], round(indep / total * 100, 2)])
+        if not len(reg):
+            rows = [[INDEP, pidx[INDEP], 100.0]]
+        m = round(rows[0][2] - rows[1][2], 2) if len(reg) > 1 else round(rows[0][2], 2)
+        mv = int(reg.votes.iloc[0] - reg.votes.iloc[1]) if len(reg) > 1 else (int(reg.votes.iloc[0]) if len(reg) else 0)
+        sl = [[pidx[r.party], int(r.seats)] for r in st.sort_values("seats", ascending=False).itertuples()] if st is not None and len(st) else None
+        return [rows, m, None, mv, total, sl, round(indep / total * 100, 2)]
+
+    nat, town, tname = {}, {}, {}
+    for (cy, county), g in tv.groupby(["cyc", "county"]):
+        nat.setdefault(cy, {})[county] = pack(g, seats[(seats.cyc == cy) & (seats.county == county)])
+    for (cy, county, tk), g in tv.groupby(["cyc", "county", "tkey"]):
+        town.setdefault(county, {}).setdefault(cy, {})[tk] = pack(g, None)
+        tname[f"{county}/{tk}"] = g.town.iloc[0]
+    cycles = [c for c in M_KEYS if c in nat]
+    return {"P": parties, "cycles": cycles, "dates": {c: M_DATES[c] for c in cycles}, "nat": nat, "town": town, "tname": tname, "colors": COUNCIL_COLORS}
+
+
 def main() -> None:
     (SITE / "data").mkdir(parents=True, exist_ok=True)
     x0, x1 = 119.1 * COS, 122.2 * COS
@@ -135,9 +177,10 @@ def main() -> None:
     data["colors"] = {**EXTRA, **PARTY_COLOR}
     data["short"] = PARTY_SHORT
     (SITE / "data" / "data.js").write_text("window.DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
+    (SITE / "data" / "council.js").write_text("window.COUNCIL=" + json.dumps(build_council(), ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     (SITE / "data" / "ref.js").write_text("window.REF=" + json.dumps(build_ref(), ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     (SITE / "index.html").write_text((SITE / "template.html").read_text(encoding="utf-8"), encoding="utf-8")
-    for f in ("index.html", "data/geo.js", "data/data.js", "data/ref.js"):
+    for f in ("index.html", "data/geo.js", "data/data.js", "data/ref.js", "data/council.js"):
         print(f, f"{(SITE / f).stat().st_size / 1024:.0f} KB")
 
 

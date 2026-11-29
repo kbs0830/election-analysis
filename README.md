@@ -13,7 +13,7 @@ GitHub：https://github.com/kbs0830/election-analysis （remote 用 HTTPS，桌�
 手動：直接雙擊 `site/index.html`。要用本機伺服器預覽：`cd site; python -m http.server 8765`。
 
 功能：
-- **縣市長**（1997/98–2026，8 輪）、**總統**（1996–2024，8 屆）、**公投**（全國性 21 案＋2022 修憲複決，2004–2025）；政黨版圖／同意率／投票率等顏色
+- **縣市長**（1997/98–2026，8 輪）、**總統**（1996–2024，8 屆）、**議員**（直轄市＋縣市議員 1998–2026，最大政黨、無黨籍占比、各縣市當選席次）、**公投**（全國性 21 案＋2022 修憲複決，2004–2025）；政黨版圖／同意率／投票率等顏色
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
@@ -57,6 +57,10 @@ python -m venv .venv
 # 4c. 公投（22 案，約 1000 個檔案）
 .venv\Scripts\python src\fetch_ref.py
 .venv\Scripts\python src\prepare_ref.py
+# 4d. 議員（約 2900 個請求、多為 404；2026 約 600 頁）
+.venv\Scripts\python src\fetch_council.py
+.venv\Scripts\python src\fetch_council2026.py
+.venv\Scripts\python src\prepare_council.py
 # 5. 產生互動網站 → site/index.html（預覽：cd site; python -m http.server 8765）
 .venv\Scripts\python src\build_site.py
 ```
@@ -94,10 +98,9 @@ python -m venv .venv
 
 ## 路線圖：還沒做的資料（2026-11-29 評估）
 
-使用者要求「包含公投、議員、村里長、總統，並細到每個鄉鎮」。**已完成：縣市長、總統、公投（縣市＋鄉鎮）、投票率。**公投：`fetch_ref.py`、`prepare_ref.py`（路徑 `/static/referendums/data/tickets|profiles/<case_type>/<theme_id>/<C|D>/<prv>_<city>_00_000_0000.json`；22 案、縣市加總與官方 C 層級完全一致）；地方性公投（`list/L.json`，目前只有 2021 新竹市 1 案）未收錄。 其餘還沒做，評估如下：
+使用者要求「包含公投、議員、村里長、總統，並細到每個鄉鎮」。**已完成：縣市長、總統、議員、公投（縣市＋鄉鎮）、投票率。**議員：`fetch_council.py`（1998–2022，選舉資料庫 T1／T2）、`fetch_council2026.py`（2026，計票網站，選區與鄉鎮對應來自 tree-compiled json）、`prepare_council.py`；鄉鎮得票只計區域議員（原住民議員另一張選票，只算席次）；註記 ◎當選／●婦女保障當選／「-」排擠／「＜」未達最低票數，2022 全國 910 席、2026 全國 919 席。公投：`fetch_ref.py`、`prepare_ref.py`（路徑 `/static/referendums/data/tickets|profiles/<case_type>/<theme_id>/<C|D>/<prv>_<city>_00_000_0000.json`；22 案、縣市加總與官方 C 層級完全一致）；地方性公投（`list/L.json`，目前只有 2021 新竹市 1 案）未收錄。 其餘還沒做，評估如下：
 
 | 項目 | 資料來源（已確認可取得） | 難點 / 做法 |
 |---|---|---|
-| 議員 | 選舉資料庫 `T1`（直轄市議員）、`T2`（縣市議員）；A 層級有各選區、D 層級有鄉鎮 | 議員是**多席次選區**，不能像縣市長一樣「一人當選」。做法：以鄉鎮為單位，把各政黨候選人得票加總成政黨得票率（再標示當選席次） |
 | 村里長 | `V0`（村里長選舉），資料層級 `L`（村里） | 約 7,700 個村里、地圖要村里界（檔案大）。做法：先以鄉鎮為單位彙總（當選人政黨分佈、投票率），不畫村里地圖 |
 | 立委 | `L0`：區域（L1）、不分區政黨票（L4）等 | 區域立委選區不是行政區邊界，政黨票可以用縣市／鄉鎮 |
