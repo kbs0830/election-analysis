@@ -204,6 +204,58 @@ def build_village() -> dict:
     return {"P": parties, "cycles": cycles, "dates": {c: M_DATES[c] for c in cycles}, "nat": nat, "town": town, "tname": tname, "colors": COUNCIL_COLORS}
 
 
+def build_legislator() -> dict:
+    """立委：區域立委（1995–2024）各政黨得票、縣市席次；不分區政黨票（2008 起）；投票率（政黨票那張票，2008 起）。
+
+    記錄：[區域前幾名政黨[[名稱, 政黨序號, 得票率]], 領先, 投票率, 領先票數, 區域得票合計, 席次[[政黨序號, 席數]], 無黨籍占比, 政黨票[[前三名], 領先, 領先票數, 合計]]
+    """
+    tv = pd.read_csv(PROCESSED / "leg_town.csv")
+    pv = pd.read_csv(PROCESSED / "leg_pv.csv")
+    seats = pd.read_csv(PROCESSED / "leg_seats.csv")
+    tu = pd.read_csv(PROCESSED / "leg_turnout.csv")
+    parties = sorted(set(tv.party) | set(pv.party) | set(seats.party))
+    pidx = {p: i for i, p in enumerate(parties)}
+    dates = sorted(set(tv.date))
+    cyc = {d: d[:4] for d in dates}
+    for df in (tv, pv, seats, tu):
+        df["cyc"] = df.date.map(cyc)
+
+    def rank(g: pd.DataFrame, drop_indep: bool):
+        g = g.groupby("party", as_index=False).votes.sum()
+        total = int(g.votes.sum())
+        indep = int(g[g.party == INDEP].votes.sum())
+        reg = (g[g.party != INDEP] if drop_indep else g).sort_values("votes", ascending=False)
+        rows = [[p, pidx[p], round(v / total * 100, 2)] for p, v in zip(reg.party.head(3), reg.votes.head(3))]
+        m = round(rows[0][2] - rows[1][2], 2) if len(reg) > 1 else (round(rows[0][2], 2) if len(reg) else 0.0)
+        mv = int(reg.votes.iloc[0] - reg.votes.iloc[1]) if len(reg) > 1 else (int(reg.votes.iloc[0]) if len(reg) else 0)
+        return rows, m, mv, total, indep
+
+    def pack(g, pg, st, tg):
+        rows, m, mv, total, indep = rank(g, True)
+        if indep:
+            rows.append([INDEP, pidx[INDEP], round(indep / total * 100, 2)])
+        sl = [[pidx[r.party], int(r.seats)] for r in st.sort_values("seats", ascending=False).itertuples()] if st is not None and len(st) else None
+        to = round(float(tg.ballots.sum() / tg.electors.sum() * 100), 2) if tg is not None and len(tg) and tg.electors.sum() > 0 else None
+        pvr = None
+        if pg is not None and len(pg):
+            r2, m2, mv2, t2, _ = rank(pg, False)
+            pvr = [r2, m2, mv2, t2]
+        return [rows, m, to, mv, total, sl, round(indep / total * 100, 2), pvr]
+
+    nat, town, tname = {}, {}, {}
+    for (cy, county), g in tv.groupby(["cyc", "county"]):
+        nat.setdefault(cy, {})[county] = pack(g, pv[(pv.cyc == cy) & (pv.county == county)], seats[(seats.cyc == cy) & (seats.county == county)], tu[(tu.cyc == cy) & (tu.county == county)])
+    ex = pd.read_csv(PROCESSED / "leg_county_extra.csv")  # 鄉鎮資料不完整的縣市（2004 雲林、台東）：縣市層級改用選區加總
+    ex["cyc"] = ex.date.map(cyc)
+    for (cy, county), g in ex.groupby(["cyc", "county"]):
+        nat.setdefault(cy, {})[county] = pack(g, pv[(pv.cyc == cy) & (pv.county == county)], seats[(seats.cyc == cy) & (seats.county == county)], tu[(tu.cyc == cy) & (tu.county == county)])
+    for (cy, county, tk), g in tv.groupby(["cyc", "county", "tkey"]):
+        town.setdefault(county, {}).setdefault(cy, {})[tk] = pack(g, pv[(pv.cyc == cy) & (pv.county == county) & (pv.tkey == tk)], None, tu[(tu.cyc == cy) & (tu.county == county) & (tu.tkey == tk)])
+        tname[f"{county}/{tk}"] = g.town.iloc[0]
+    cycles = sorted(nat)
+    return {"P": parties, "cycles": cycles, "dates": {cyc[d]: d for d in dates}, "nat": nat, "town": town, "tname": tname, "colors": COUNCIL_COLORS}
+
+
 def main() -> None:
     (SITE / "data").mkdir(parents=True, exist_ok=True)
     x0, x1 = 119.1 * COS, 122.2 * COS
@@ -214,11 +266,13 @@ def main() -> None:
     data["short"] = PARTY_SHORT
     (SITE / "data" / "data.js").write_text("window.DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     (SITE / "data" / "council.js").write_text("window.COUNCIL=" + json.dumps(build_council(), ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
+    if (PROCESSED / "leg_town.csv").exists():
+        (SITE / "data" / "legislator.js").write_text("window.LEGIS=" + json.dumps(build_legislator(), ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     if (PROCESSED / "village_town.csv").exists():
         (SITE / "data" / "village.js").write_text("window.VILLAGE=" + json.dumps(build_village(), ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     (SITE / "data" / "ref.js").write_text("window.REF=" + json.dumps(build_ref(), ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     (SITE / "index.html").write_text((SITE / "template.html").read_text(encoding="utf-8"), encoding="utf-8")
-    for f in ("index.html", "data/geo.js", "data/data.js", "data/ref.js", "data/council.js", "data/village.js"):
+    for f in ("index.html", "data/geo.js", "data/data.js", "data/ref.js", "data/council.js", "data/village.js", "data/legislator.js"):
         if (SITE / f).exists():
             print(f, f"{(SITE / f).stat().st_size / 1024:.0f} KB")
 
