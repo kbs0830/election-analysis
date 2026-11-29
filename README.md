@@ -4,6 +4,21 @@
 今年（2026）是九合一地方選舉，先從上一屆（2022）縣市長選舉開始。
 
 位置：`C:\Users\user\Desktop\election-analysis`（獨立專案，不在網站 repo 裡；寫好的文章再複製到網站的 `content/blog/`，frontmatter 用 `series: "選舉數據分析"`）。
+GitHub：https://github.com/kbs0830/election-analysis （remote 用 HTTPS，桌機沒有 SSH 金鑰）
+
+## 看成果（互動網站）
+
+單檔網站，不需要伺服器：直接雙擊 `site/index.html`。或本機預覽：
+
+```powershell
+cd site; python -m http.server 8765   # 然後開 http://127.0.0.1:8765/
+```
+
+功能：切換 2022／2026／換黨對照；點縣市看前三名得票；底下有 22 縣市對照表。
+資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
+
+**之後整合進 kbs0830 的計畫**：先確認這個獨立網站沒問題，再決定放法（網站上的獨立頁面／系列文章內嵌圖）。
+整合前要處理：沿用 kbs0830 的設計系統與元件（`PageShell`、Tailwind 變數）、地圖改成 React 元件或預先轉好的 SVG、離島位置與大小是示意（要在頁面上註明）。
 
 ## 資料夾
 
