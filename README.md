@@ -13,6 +13,7 @@
 | `data/processed/` | 清理後的 CSV（不進 git，可由 `src/prepare.py` 重產生） |
 | `src/` | 可重複執行的 Python 腳本 |
 | `figures/` | 輸出圖表 |
+| `site/` | 互動網站：`template.html`＋`src/build_site.py` 產生單檔 `index.html`（可直接雙擊開，資料與簡化地圖都內嵌） |
 | `notebooks/` | 探索用，定案後搬進 `src/` |
 | `SOURCES.md` | 資料來源、下載日期、授權 |
 | `CLAUDE.md` | 給 Claude Code 的專案規則 |
@@ -26,6 +27,8 @@ python -m venv .venv
 .venv\Scripts\python src\fetch_cec2026.py   # 1b. 抓 2026 得票（115年計票網站 HTML 表格）
 .venv\Scripts\python src\prepare.py         # 2. 合併清理 → data/processed/mayor_all.csv（含當選人檢查）
 .venv\Scripts\python src\map_mayor.py 2022  # 3. 畫版圖：2022／2026／diff（換黨對照）
+# 4. 產生互動網站 → site/index.html（預覽：cd site; python -m http.server 8765）
+.venv\Scripts\python srcuild_site.py
 ```
 
 ## 系列文章計畫

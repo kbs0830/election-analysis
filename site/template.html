@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>縣市長選舉政治版圖 · 選舉數據分析</title>
+<meta name="description" content="2022、2026 台灣縣市長選舉政治版圖，可切換年份、查看各縣市得票與換黨對照。資料：中央選舉委員會。">
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9;--gold:#d4a017}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:clamp(20px,5vw,56px) clamp(16px,4vw,32px) 64px}
+h1{font:600 clamp(24px,4.5vw,34px)/1.3 "Noto Serif JP","Noto Serif TC","Songti TC",serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 28px;font-size:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tabs button{font:inherit;font-size:14px;padding:8px 18px;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.tabs button:hover{border-color:var(--accent)}
+.tabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:1fr}}
+.map{background:var(--surface);border-radius:4px;padding:8px}
+svg{display:block;width:100%;height:auto;max-height:78svh}
+svg path{stroke:#fff;stroke-width:.006;vector-effect:non-scaling-stroke;stroke-width:1px;cursor:pointer;transition:fill .35s ease}
+svg path.sel{stroke:var(--text);stroke-width:2px}
+svg path.flip{stroke:var(--gold);stroke-width:2.4px}
+svg path.nominal{stroke-dasharray:4 3}
+svg text{font-size:.062px;fill:#fff;text-anchor:middle;pointer-events:none;font-weight:500}
+svg text.dark{fill:#1a1a1a}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:14px 0 0;align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend .gold{background:transparent;border:2px solid var(--gold)}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.panel{position:sticky;top:16px;border-top:2px solid var(--text);padding-top:14px}
+.panel h2{font:600 22px/1.3 "Noto Serif JP","Noto Serif TC",serif;margin:0 0 2px}
+.panel .hint{color:var(--muted);font-size:14px}
+.yr{margin:18px 0 0}
+.yr h3{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:0 0 6px;font-weight:500}
+.cand{display:grid;grid-template-columns:1fr auto;font-size:14px;gap:0 10px;margin:0 0 7px}
+.cand .bar{grid-column:1/-1;height:4px;background:var(--line);border-radius:2px;margin-top:3px}
+.cand .bar b{display:block;height:100%;border-radius:2px}
+.cand.w .nm{font-weight:600}
+.cand .pt{color:var(--muted);font-size:12px}
+.chg{margin-top:14px;font-size:13px;padding:8px 10px;background:var(--surface);border-radius:3px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:48px}
+caption{text-align:left;font:600 18px "Noto Serif JP","Noto Serif TC",serif;padding-bottom:10px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td .chip{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+tr.row{cursor:pointer}tr.row:hover{background:var(--surface)}
+.tag{font-size:12px;color:var(--gold);margin-left:6px}
+footer{margin-top:40px;font-size:12px;color:var(--muted)}
+footer a{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>縣市長選舉政治版圖 · Election Map</h1>
+  <p class="sub">2022、2026 台灣縣市長（含直轄市長）選舉，點縣市看得票。顏色越深＝領先第二名越多。</p>
+
+  <div class="tabs" role="group" aria-label="切換年份">
+    <button data-mode="2022" aria-pressed="false">2022</button>
+    <button data-mode="2026" aria-pressed="true">2026</button>
+    <button data-mode="diff" aria-pressed="false">換黨對照</button>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="map"><svg id="svg" viewBox="__VIEWBOX__" role="img" aria-label="台灣縣市長選舉政治版圖">__PATHS__</svg></div>
+      <div class="legend" id="legend"></div>
+      <p class="note" id="note"></p>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+
+  <table id="tbl"></table>
+
+  <footer>資料：中央選舉委員會選舉資料庫（2022）、115年選舉計票資訊查詢網站（2026）；縣市界：g0v/twgeojson（已簡化，離島為示意位置與大小）。<br>個人興趣專案，僅呈現資料，非官方公告；開票結果以中央選舉委員會公告為準。</footer>
+</main>
+
+<script>
+const D=__DATA__, C=__COLORS__, S=__SHORT__, A=__ANCHORS__;
+const NOMINAL={"新竹市":"2022 民眾黨 → 2026 登記為無黨籍（同一人連任）","苗栗縣":"2022 無黨籍（原國民黨籍）→ 2026 國民黨推薦","金門縣":"2022 無黨籍 → 2026 國民黨推薦"};
+const SMALL=new Set(["台北市","基隆市","新竹市","嘉義市"]);
+const $=s=>document.querySelector(s), svg=$("#svg");
+const win=(a,y)=>D[a][y].cands[0];
+const shade=(hex,m)=>{const k=.45+.55*Math.min(m/25,1),n=parseInt(hex.slice(1),16);return"rgb("+[16,8,0].map(s=>Math.round(255-k*(255-((n>>s)&255)))).join(",")+")"};
+const changed=a=>win(a,"2022").party!==win(a,"2026").party;
+let mode="2026", sel="台北市";
+
+// 地圖文字標籤
+const ns="http://www.w3.org/2000/svg";
+for(const a in A){ if(SMALL.has(a))continue; const t=document.createElementNS(ns,"text"); t.dataset.t=a; t.setAttribute("x",A[a][0]); t.setAttribute("y",A[a][1]); t.textContent=a.slice(0,-1)+(a==="新竹縣"||a==="嘉義縣"?"縣":""); svg.appendChild(t);}
+
+function paint(){
+  const y=mode==="diff"?"2026":mode, counts={};
+  svg.querySelectorAll("path").forEach(p=>{
+    const a=p.dataset.area,w=win(a,y);
+    p.style.fill=shade(C[w.party],D[a][y].margin);
+    p.classList.toggle("flip",mode==="diff"&&changed(a));
+    p.classList.toggle("nominal",mode==="diff"&&a in NOMINAL);
+    p.classList.toggle("sel",a===sel);
+    counts[w.party]=(counts[w.party]||0)+1;
+  });
+  svg.querySelectorAll("text").forEach(t=>{const a=t.dataset.t,m=D[a][y].margin;t.classList.toggle("dark",m<=10);});
+  const el=svg.querySelector(`path[data-area="${sel}"]`); if(el)svg.appendChild(el);   // 選取的縣市疊到最上面
+  svg.querySelectorAll("text").forEach(t=>svg.appendChild(t));
+  $("#legend").innerHTML=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<span><i style="background:${C[p]}"></i>${S[p]} ${n} 席</span>`).join("")+(mode==="diff"?'<span><i class="gold"></i>金框＝換黨（虛線＝名義換黨）</span>':"");
+  $("#note").textContent=mode==="diff"?`顯示 2026 結果；${[...Object.keys(D)].filter(changed).length} 個縣市當選人所屬政黨與 2022 不同，其中 ${Object.keys(NOMINAL).length} 個（虛線）只是登記的政黨欄改變，不代表陣營真的翻轉。`:"數字為各縣市當選人所屬政黨席次。";
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===mode));
+  panel();
+}
+function cands(a,y){return D[a][y].cands.map((c,i)=>`<div class="cand ${i?"":"w"}"><span class="nm">${c.name} <span class="pt">${S[c.party]||c.party}</span></span><span>${c.pct.toFixed(1)}%</span><div class="bar"><b style="width:${c.pct}%;background:${C[c.party]||"#8a8a8a"}"></b></div></div>`).join("")}
+function panel(){
+  const a=sel, yrs=mode==="diff"?["2026","2022"]:[mode,mode==="2026"?"2022":"2026"];
+  let h=`<h2>${a}</h2>`;
+  yrs.forEach((y,i)=>{h+=`<div class="yr"><h3>${y} 年${i?"（對照）":""}</h3>${cands(a,y)}<div class="pt">領先 ${D[a][y].margin.toFixed(1)} 個百分點</div></div>`});
+  if(changed(a))h+=`<div class="chg">${S[win(a,"2022").party]} → ${S[win(a,"2026").party]}${NOMINAL[a]?`<br><span style="color:var(--muted)">${NOMINAL[a]}</span>`:""}</div>`;
+  $("#panel").innerHTML=h;
+}
+function table(){
+  const rows=Object.keys(D).sort((x,y)=>win(x,"2026").pct-win(y,"2026").pct||0).sort().map(a=>{
+    const o=win(a,"2022"),n=win(a,"2026");
+    return `<tr class="row" data-a="${a}"><td>${a}</td><td><span class="chip" style="background:${C[o.party]}"></span>${o.name}</td><td><span class="chip" style="background:${C[n.party]}"></span>${n.name}${changed(a)?`<span class="tag">${a in NOMINAL?"名義換黨":"換黨"}</span>`:""}</td><td>${D[a]["2026"].margin.toFixed(1)}</td></tr>`}).join("");
+  $("#tbl").innerHTML=`<caption>22 縣市對照</caption><thead><tr><th>縣市</th><th>2022 當選</th><th>2026 當選</th><th>2026 領先(pt)</th></tr></thead><tbody>${rows}</tbody>`;
+}
+svg.addEventListener("click",e=>{const p=e.target.closest("path");if(p){sel=p.dataset.area;paint();}});
+svg.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const p=e.target.closest("path");if(p&&p.dataset.area!==sel){sel=p.dataset.area;paint();}});
+$("#tbl").addEventListener("click",e=>{const r=e.target.closest("tr.row");if(r){sel=r.dataset.a;paint();scrollTo({top:0,behavior:"smooth"});}});
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){mode=b.dataset.mode;paint();}});
+table();paint();
+</script>
+</body>
+</html>
