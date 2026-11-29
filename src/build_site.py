@@ -168,6 +168,42 @@ def build_council() -> dict:
     return {"P": parties, "cycles": cycles, "dates": {c: M_DATES[c] for c in cycles}, "nat": nat, "town": town, "tname": tname, "colors": COUNCIL_COLORS}
 
 
+def build_village() -> dict:
+    """村里長：每個鄉鎮／縣市每屆的村里數、候選人數、無競爭里數、女性當選數、各政黨當選里長數、投票率。
+
+    記錄：[前幾名政黨[[名稱, 政黨序號, 占里數%]], 領先(pt), 投票率, 領先里數, 村里數, [村里數, 候選人數, 女性當選, 無競爭里數], 無黨籍占比%]
+    「最多里長的政黨」不含無黨籍（無黨籍不是一個政黨）。
+    """
+    st = pd.read_csv(PROCESSED / "village_town.csv")
+    pt = pd.read_csv(PROCESSED / "village_party.csv")
+    parties = sorted(set(pt.party))
+    pidx = {p: i for i, p in enumerate(parties)}
+    st["cyc"], pt["cyc"] = st.date.map(m_cycle), pt.date.map(m_cycle)
+
+    def pack(sg: pd.DataFrame, pg: pd.DataFrame) -> list:
+        n, c, f, u, pend = (int(sg[k].sum()) for k in ("villages", "cands", "female", "unopposed", "pending"))
+        win = pg.groupby("party").winners.sum()
+        indep = int(win.get(INDEP, 0))
+        reg = win[win.index != INDEP].sort_values(ascending=False)
+        rows = [[p, pidx[p], round(k / n * 100, 2)] for p, k in reg.head(3).items()]
+        if indep:
+            rows.append([INDEP, pidx[INDEP], round(indep / n * 100, 2)])
+        m = round(rows[0][2] - rows[1][2], 2) if len(reg) > 1 else (round(rows[0][2], 2) if len(reg) else 0.0)
+        mv = int(reg.iloc[0] - reg.iloc[1]) if len(reg) > 1 else (int(reg.iloc[0]) if len(reg) else 0)
+        el = sg.electors.sum(min_count=1)
+        to = round(float(sg.ballots.sum() / el * 100), 2) if el and el > 0 else None
+        return [rows, m, to, mv, n, [n, c, f, u, pend], round(indep / n * 100, 2)]
+
+    nat, town, tname = {}, {}, {}
+    for (cy, county), sg in st.groupby(["cyc", "county"]):
+        nat.setdefault(cy, {})[county] = pack(sg, pt[(pt.cyc == cy) & (pt.county == county)])
+    for (cy, county, tk), sg in st.groupby(["cyc", "county", "tkey"]):
+        town.setdefault(county, {}).setdefault(cy, {})[tk] = pack(sg, pt[(pt.cyc == cy) & (pt.county == county) & (pt.tkey == tk)])
+        tname[f"{county}/{tk}"] = sg.town.iloc[0]
+    cycles = [c for c in M_KEYS if c in nat]
+    return {"P": parties, "cycles": cycles, "dates": {c: M_DATES[c] for c in cycles}, "nat": nat, "town": town, "tname": tname, "colors": COUNCIL_COLORS}
+
+
 def main() -> None:
     (SITE / "data").mkdir(parents=True, exist_ok=True)
     x0, x1 = 119.1 * COS, 122.2 * COS
@@ -178,10 +214,13 @@ def main() -> None:
     data["short"] = PARTY_SHORT
     (SITE / "data" / "data.js").write_text("window.DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     (SITE / "data" / "council.js").write_text("window.COUNCIL=" + json.dumps(build_council(), ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
+    if (PROCESSED / "village_town.csv").exists():
+        (SITE / "data" / "village.js").write_text("window.VILLAGE=" + json.dumps(build_village(), ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     (SITE / "data" / "ref.js").write_text("window.REF=" + json.dumps(build_ref(), ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
     (SITE / "index.html").write_text((SITE / "template.html").read_text(encoding="utf-8"), encoding="utf-8")
-    for f in ("index.html", "data/geo.js", "data/data.js", "data/ref.js", "data/council.js"):
-        print(f, f"{(SITE / f).stat().st_size / 1024:.0f} KB")
+    for f in ("index.html", "data/geo.js", "data/data.js", "data/ref.js", "data/council.js", "data/village.js"):
+        if (SITE / f).exists():
+            print(f, f"{(SITE / f).stat().st_size / 1024:.0f} KB")
 
 
 if __name__ == "__main__":

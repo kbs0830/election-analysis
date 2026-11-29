@@ -13,7 +13,7 @@ GitHub：https://github.com/kbs0830/election-analysis （remote 用 HTTPS，桌�
 手動：直接雙擊 `site/index.html`。要用本機伺服器預覽：`cd site; python -m http.server 8765`。
 
 功能：
-- **縣市長**（1997/98–2026，8 輪）、**總統**（1996–2024，8 屆）、**議員**（直轄市＋縣市議員 1998–2026，最大政黨、無黨籍占比、各縣市當選席次）、**公投**（全國性 21 案＋2022 修憲複決，2004–2025）；政黨版圖／同意率／投票率等顏色
+- **縣市長**（1997/98–2026，8 輪）、**總統**（1996–2024，8 屆）、**議員**（直轄市＋縣市議員 1998–2026，最大政黨、無黨籍占比、各縣市當選席次）、**村里長**（2010 五都、2014–2026：政黨、女性占比、無競爭占比、投票率，彙總到鄉鎮）、**公投**（全國性 21 案＋2022 修憲複決，2004–2025）；政黨版圖／同意率／投票率等顏色
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
@@ -61,6 +61,9 @@ python -m venv .venv
 .venv\Scripts\python src\fetch_council.py
 .venv\Scripts\python src\fetch_council2026.py
 .venv\Scripts\python src\prepare_council.py
+# 4e. 村里長（歷屆 + 2026 的 7,781 頁，約 15 分鐘）
+.venv\Scripts\python src\fetch_village.py
+.venv\Scripts\python src\prepare_village.py
 # 5. 產生互動網站 → site/index.html（預覽：cd site; python -m http.server 8765）
 .venv\Scripts\python src\build_site.py
 ```
@@ -98,9 +101,8 @@ python -m venv .venv
 
 ## 路線圖：還沒做的資料（2026-11-29 評估）
 
-使用者要求「包含公投、議員、村里長、總統，並細到每個鄉鎮」。**已完成：縣市長、總統、議員、公投（縣市＋鄉鎮）、投票率。**議員：`fetch_council.py`（1998–2022，選舉資料庫 T1／T2）、`fetch_council2026.py`（2026，計票網站，選區與鄉鎮對應來自 tree-compiled json）、`prepare_council.py`；鄉鎮得票只計區域議員（原住民議員另一張選票，只算席次）；註記 ◎當選／●婦女保障當選／「-」排擠／「＜」未達最低票數，2022 全國 910 席、2026 全國 919 席。公投：`fetch_ref.py`、`prepare_ref.py`（路徑 `/static/referendums/data/tickets|profiles/<case_type>/<theme_id>/<C|D>/<prv>_<city>_00_000_0000.json`；22 案、縣市加總與官方 C 層級完全一致）；地方性公投（`list/L.json`，目前只有 2021 新竹市 1 案）未收錄。 其餘還沒做，評估如下：
+使用者要求「包含公投、議員、村里長、總統，並細到每個鄉鎮」。**已完成：縣市長、總統、議員、村里長、公投（縣市＋鄉鎮）、投票率。**村里長：`fetch_village.py`（歷屆 `tickets/ELC/V0/00/<theme>/L/<prv>_<city>_00_000_0000.json` 一個縣市一個檔含全部村里；2026 計票網站 `TV/<縣市 5><00><dept 3><li 4>000.html` 一個村里一頁，共 7,781 頁）、`prepare_village.py`；2010 縣市村長（6 月）tickets 沒有資料，只有五都里長；2026 有 11 個村里尚未決定（9 個同票待抽籤、2 個投開票所未送完）不計入；各鄉鎮的村里數 2014 年 7,848、2018 年 7,754、2022 年 7,748、2026 年 7,770（另 11 個未決）。議員：`fetch_council.py`（1998–2022，選舉資料庫 T1／T2）、`fetch_council2026.py`（2026，計票網站，選區與鄉鎮對應來自 tree-compiled json）、`prepare_council.py`；鄉鎮得票只計區域議員（原住民議員另一張選票，只算席次）；註記 ◎當選／●婦女保障當選／「-」排擠／「＜」未達最低票數，2022 全國 910 席、2026 全國 919 席。公投：`fetch_ref.py`、`prepare_ref.py`（路徑 `/static/referendums/data/tickets|profiles/<case_type>/<theme_id>/<C|D>/<prv>_<city>_00_000_0000.json`；22 案、縣市加總與官方 C 層級完全一致）；地方性公投（`list/L.json`，目前只有 2021 新竹市 1 案）未收錄。 其餘還沒做，評估如下：
 
 | 項目 | 資料來源（已確認可取得） | 難點 / 做法 |
 |---|---|---|
-| 村里長 | `V0`（村里長選舉），資料層級 `L`（村里） | 約 7,700 個村里、地圖要村里界（檔案大）。做法：先以鄉鎮為單位彙總（當選人政黨分佈、投票率），不畫村里地圖 |
 | 立委 | `L0`：區域（L1）、不分區政黨票（L4）等 | 區域立委選區不是行政區邊界，政黨票可以用縣市／鄉鎮 |
