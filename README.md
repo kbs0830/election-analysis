@@ -22,19 +22,20 @@
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python src\fetch_cec.py      # 1. 抓 2022 縣市長／直轄市長得票
-.venv\Scripts\python src\prepare.py        # 2. 合併清理 → data/processed/mayor_2022.csv
-.venv\Scripts\python src\map_2022.py       # 3. 畫政治版圖 → figures/map_2022_mayor.png
+.venv\Scripts\python srcetch_cec.py       # 1a. 抓 2022 縣市長／直轄市長得票（舊資料庫 JSON）
+.venv\Scripts\python srcetch_cec2026.py   # 1b. 抓 2026 得票（115年計票網站 HTML 表格）
+.venv\Scripts\python src\prepare.py         # 2. 合併清理 → data/processed/mayor_all.csv（含當選人檢查）
+.venv\Scripts\python src\map_mayor.py 2022  # 3. 畫版圖：2022／2026／diff（換黨對照）
 ```
 
 ## 系列文章計畫
 
 | # | 主題 | 腳本 | 狀態 |
 |---|---|---|---|
-| 1 | 2022 縣市長政治版圖（台灣地圖） | `fetch_cec.py`、`prepare.py`、`map_2022.py` | 進行中 |
+| 1 | 2022 縣市長政治版圖（台灣地圖） | `fetch_cec.py`、`prepare.py`、`map_mayor.py` | 圖已完成，文章待寫 |
 | 2 | 兩黨得票率：藍綠誰在哪裡贏、贏多少（得票差、搖擺縣市） | （待寫） | 規劃中 |
 | 3 | 2018 → 2022 版圖變化 | （待寫） | 規劃中 |
-| 4 | 2026 結果 vs 2022 | （待寫） | 等 2026 資料，見下方待辦 |
+| 4 | 2026 結果 vs 2022 | （待寫） | 圖已完成（`map_2026_mayor.png`、`map_2026_vs_2022_flips.png`），文章待寫 |
 
 ## 規則
 
@@ -42,16 +43,18 @@ python -m venv .venv
 - 政治立場中立：只呈現資料，不評論候選人或政黨
 - 不寫死使用者路徑，用 `src/paths.py`
 
-## 待辦：2026 資料（2026-11-29 接手）
+## 2026 資料（2026-11-29 完成）
 
-2026-11-28 是投票日，當天還沒有開票資料，2022 的部分已完成。隔天接著做：
+- 舊的「選舉資料庫」（db.cec.gov.tw）到 2022 為止，2026 在**另一個網站**：`https://vote.cec.gov.tw/2026-local/zh-TW/TC/<地區代碼>000000000000.html`（TC＝縣市長／直轄市長候選人得票數，每縣市一個 HTML 表格）。地區代碼見 `src/fetch_cec2026.py`
+- `prepare.py` 會檢查：已送投票所數 = 總投票所數、22 縣市各 1 位當選人、當選標記（◎）= 該縣市最高票
+- 結果：2026 國民黨 11、民進黨 10、無黨籍 1（新竹市）；對 2022 有 10 個縣市當選人所屬政黨不同
 
-1. **找 theme_id**：打開 `https://db.cec.gov.tw/static/elections/list/ELC_C2.json`（縣市長）和 `ELC_C1.json`（直轄市長），
-   找 `115年縣市長選舉`、`115年直轄市長選舉`（vote_date `2026-11-28`）的 `theme_id`。若 `has_data` 還是 false，代表中選會還沒上資料，晚點再試
-2. **抓資料**：在 `src/fetch_cec.py` 的 `THEMES` 加兩筆（輸出檔名 `mayor_county_2026.json`、`mayor_municipal_2026.json`），網址規則同 2022；
-   若有縣市重行選舉要另外加。登記到 `SOURCES.md`
-3. **清理**：`src/prepare.py` 加 `year` 欄位，輸出 `mayor_2026.csv`（或合併成 `mayor_all.csv`）；斷言 22 縣市各 1 位當選人
-4. **畫圖**：`map_2022.py` 改成吃年份參數（或抽出共用函式），產出 `map_2026_mayor.png`
-5. **對照**：做 2022 → 2026 變化圖（哪些縣市換黨、得票率變化），這就是系列第 4 篇的主圖
+**解讀注意（寫文章時要交代）**：「換黨」是看當選人登記的政黨欄，有些不等於政治陣營真的變了
+——新竹市高虹安（2022 民眾黨 → 2026 登記為無黨籍）、苗栗鍾東錦與金門陳福海（2022 無黨籍，2026 為國民黨推薦）。
+文章要另外標出「名義換黨」與「實質換邊」，不要直接寫成 10 個縣市翻盤。
 
-注意：2026 的縣市界與 2022 相同（22 縣市），`twCounty2010.geo.json` 可沿用；若中選會端點改版，先重新查 `menus.json` 與 JS 檔裡的路徑。
+## 待辦
+
+1. 寫第 1 篇文章（2022 版圖：怎麼抓資料、怎麼畫台灣地圖、離島小圖、顏色深淺代表領先幅度）
+2. 第 2 篇：各縣市得票差、搖擺縣市（2022 vs 2026 得票率變化）
+3. 地圖解析度：`twCounty2010.geo.json` 有 9MB，放網站前要簡化或轉成 SVG

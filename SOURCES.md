@@ -5,6 +5,7 @@
 | 2022 縣市長選舉得票明細 | 中央選舉委員會「選舉資料庫」https://db.cec.gov.tw/ElecTable （靜態 JSON：`/static/elections/data/tickets/ELC/C2/00/<theme_id>/C/00_000_00_000_0000.json`） | 2026-11-28 | theme_id `63615098f5afa8ec53159c4a86fc01d3` |
 | 2022 嘉義市長重行選舉 | 同上，theme_id `1275d73551f2c0caf202e803b1766057`（2022-12-18） | 2026-11-28 | 嘉義市原定 11/26 選舉因故重辦 |
 | 2022 直轄市長選舉得票明細 | 同上，`.../C1/00/05cc7b904c7a30cc7c88d5b10898c98e/C/...` | 2026-11-28 | |
+| 2026 縣市長／直轄市長得票明細 | 中央選舉委員會「115年選舉計票資訊查詢網站」https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html （`/TC/<代碼>000000000000.html`，22 縣市各一頁 HTML 表格） | 2026-11-29 | 已送投票所數 = 總投票所數（開票完成） |
 | 縣市界地圖 | g0v/twgeojson（`twCounty2010.geo.json`）https://github.com/g0v/twgeojson | 2026-11-28 | 2010 年後縣市合併的邊界（22 縣市，與現行相同） |
 
 中選會資料為政府開放資料。這些 JSON 是資料庫網頁自己使用的檔案，非正式公告 API，網址規則可能改動。
