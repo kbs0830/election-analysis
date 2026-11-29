@@ -8,7 +8,8 @@ GitHub：https://github.com/kbs0830/election-analysis （remote 用 HTTPS，桌�
 
 ## 看成果（互動網站）
 
-單檔網站，不需要伺服器：直接雙擊 `site/index.html`。或本機預覽：
+最快：雙擊專案根目錄的 **`啟動.bat`**（開本機伺服器＋自動開瀏覽器；伺服器在最小化視窗裡，關掉那個視窗就停止）。
+單檔網站，不需要伺服器：也可直接雙擊 `site/index.html`。手動預覽：
 
 ```powershell
 cd site; python -m http.server 8765   # 然後開 http://127.0.0.1:8765/
