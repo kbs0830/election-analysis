@@ -2,160 +2,269 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>縣市長選舉政治版圖 · 選舉數據分析</title>
-<meta name="description" content="2022、2026 台灣縣市長選舉政治版圖，可切換年份、查看各縣市得票與換黨對照。資料：中央選舉委員會。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>台灣選舉地圖 · 縣市長與總統（細到鄉鎮）</title>
+<meta name="description" content="1996–2026 台灣縣市長、總統選舉地圖：政黨版圖、投票率、歷屆時間軸，可點進每個縣市看鄉鎮市區。資料：中央選舉委員會。">
 <style>
 :root{--bg:#fafaf8;--surface:#f0ede8;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9;--gold:#d4a017}
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
-main{max-width:1040px;margin:0 auto;padding:clamp(20px,5vw,56px) clamp(16px,4vw,32px) 64px}
-h1{font:600 clamp(24px,4.5vw,34px)/1.3 "Noto Serif JP","Noto Serif TC","Songti TC",serif;margin:0 0 6px;text-wrap:balance}
-.sub{color:var(--muted);margin:0 0 28px;font-size:14px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.tabs button{font:inherit;font-size:14px;padding:8px 18px;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
-.tabs button:hover{border-color:var(--accent)}
-.tabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
-@media (width < 820px){.grid{grid-template-columns:1fr}}
-.map{background:var(--surface);border-radius:4px;padding:8px}
-svg{display:block;width:100%;height:auto;max-height:78svh}
-svg path{stroke:#fff;stroke-width:.006;vector-effect:non-scaling-stroke;stroke-width:1px;cursor:pointer;transition:fill .35s ease}
-svg path.sel{stroke:var(--text);stroke-width:2px}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif JP","Noto Serif TC","Songti TC",serif;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 18px;font-size:13.5px}
+button,select{font:inherit;color:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 16px;font-size:14px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -14px;padding-inline:14px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;scroll-snap-align:center;border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 13px;font-size:13.5px;cursor:pointer;min-height:34px;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:#fff}
+.opts{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13.5px;margin-bottom:6px}
+.opts label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;min-height:32px}
+.opts input{width:16px;height:16px;accent-color:var(--accent)}
+.opts select{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 8px;font-size:14px;min-height:34px;max-width:46vw}
+.crumb{font-size:14px;margin:4px 0 10px;min-height:28px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.crumb button{border:0;background:none;color:var(--accent);padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:28px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:1fr;gap:0}}
+.map{background:var(--surface);border-radius:4px;padding:6px;touch-action:manipulation}
+svg{display:block;width:100%;height:auto;max-height:74svh}
+svg path{stroke:#fff;stroke-width:1px;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .3s ease}
+svg path.nodata{fill:#e2dfd9!important;cursor:default}
+svg path.sel{stroke:var(--text);stroke-width:2.2px}
 svg path.flip{stroke:var(--gold);stroke-width:2.4px}
 svg path.nominal{stroke-dasharray:4 3}
-svg text{font-size:.062px;fill:#fff;text-anchor:middle;pointer-events:none;font-weight:500}
-svg text.dark{fill:#1a1a1a}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:14px 0 0;align-items:center}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+svg text{fill:#fff;text-anchor:middle;pointer-events:none;font-weight:500;stroke:none}
+svg text.dark{fill:#1a1a1a;stroke:none}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13.5px;margin:12px 0 0;align-items:center}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .legend .gold{background:transparent;border:2px solid var(--gold)}
-.note{font-size:13px;color:var(--muted);margin:10px 0 0}
-.panel{position:sticky;top:16px;border-top:2px solid var(--text);padding-top:14px}
-.panel h2{font:600 22px/1.3 "Noto Serif JP","Noto Serif TC",serif;margin:0 0 2px}
-.panel .hint{color:var(--muted);font-size:14px}
-.yr{margin:18px 0 0}
-.yr h3{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:0 0 6px;font-weight:500}
+.grad{width:130px;height:10px;border-radius:2px;background:linear-gradient(90deg,#eef3f8,#2d5a8e)}
+.note{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+.panel{position:sticky;top:12px;border-top:2px solid var(--text);padding-top:12px}
+.ph{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.panel h2{font:600 21px/1.3 "Noto Serif JP","Noto Serif TC",serif;margin:0}
+.panel .sub2{color:var(--muted);font-size:13px}
+.panel .go{border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:5px 13px;font-size:13.5px;cursor:pointer;white-space:nowrap;min-height:34px}
+.tog{display:none;border:0;background:var(--surface);border-radius:999px;width:36px;height:36px;font-size:16px;cursor:pointer;flex:none}
 .cand{display:grid;grid-template-columns:1fr auto;font-size:14px;gap:0 10px;margin:0 0 7px}
 .cand .bar{grid-column:1/-1;height:4px;background:var(--line);border-radius:2px;margin-top:3px}
 .cand .bar b{display:block;height:100%;border-radius:2px}
 .cand.w .nm{font-weight:600}
-.cand .pt{color:var(--muted);font-size:12px}
+.pt{color:var(--muted);font-size:12.5px}
+.yr{margin:14px 0 0}
+.yr h3,.hist h3{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:0 0 6px;font-weight:500}
+.stats{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:4px;flex-wrap:wrap}
+.stats b{color:var(--text);font-weight:600}
+.chg{margin-top:12px;font-size:13px;padding:7px 10px;background:var(--surface);border-radius:3px}
 .hist{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)}
-.hist h3{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:0 0 8px;font-weight:500}
-.hist .sum{font-size:14px;margin:0 0 3px}
-.hist .sum2{font-size:13px;color:var(--muted);margin:0 0 12px}
+.hist .sum{font-size:14px;margin:0 0 2px}
+.hist .sum2{font-size:13px;color:var(--muted);margin:0 0 10px}
 .track{position:relative;height:22px;background:var(--surface);border-radius:2px;overflow:hidden}
 .track i{position:absolute;top:0;bottom:0;border-right:2px solid var(--bg);box-sizing:border-box}
 .track i.pend{opacity:.45;background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgba(255,255,255,.55) 3px 5px)}
 .ticks{position:relative;height:16px;font-size:10.5px;color:var(--muted)}
 .ticks span{position:absolute;transform:translateX(-50%)}
-.hrows{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 0}
-.hrows td{padding:3px 4px;border-bottom:1px solid var(--line);margin:0}
+.hrows{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 0}
+.hrows td{padding:4px 3px;border-bottom:1px solid var(--line)}
 .hrows td:last-child{text-align:right;color:var(--muted);white-space:nowrap}
-.hrows .chip{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.chip{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 .hrows tr.flipRow td:first-child::after{content:" ●";color:var(--gold);font-size:10px}
-.chg{margin-top:14px;font-size:13px;padding:8px 10px;background:var(--surface);border-radius:3px}
-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:48px}
-caption{text-align:left;font:600 18px "Noto Serif JP","Noto Serif TC",serif;padding-bottom:10px}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
-th{font-weight:500;color:var(--muted);font-size:12px}
-td .chip{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
-tr.row{cursor:pointer}tr.row:hover{background:var(--surface)}
+.hrows tr.cur td{background:var(--surface)}
+.tblwrap{margin-top:36px;overflow-x:auto}
+table.list{width:100%;border-collapse:collapse;font-size:14px}
+table.list caption{text-align:left;font:600 17px "Noto Serif JP","Noto Serif TC",serif;padding-bottom:8px}
+table.list th,table.list td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.list th{font-weight:500;color:var(--muted);font-size:12px}
+table.list tr.row{cursor:pointer}table.list tr.row:hover,table.list tr.row.on{background:var(--surface)}
 .tag{font-size:12px;color:var(--gold);margin-left:6px}
-footer{margin-top:40px;font-size:12px;color:var(--muted)}
-footer a{color:var(--accent)}
+footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
+@media (width < 820px){
+  body{padding-bottom:150px}
+  .map{margin:0 -6px;border-radius:0}
+  .panel{position:fixed;left:0;right:0;bottom:0;z-index:20;top:auto;background:var(--bg);border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.12);padding:12px 16px calc(14px + env(safe-area-inset-bottom));max-height:132px;overflow:hidden;transition:max-height .3s ease}
+  .panel.open{max-height:78svh;overflow-y:auto}
+  .panel::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--line);margin:-4px auto 8px}
+  .tog{display:inline-block}
+  .tblwrap{margin-top:24px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <h1>縣市長選舉政治版圖 · Election Map</h1>
-  <p class="sub">2022、2026 台灣縣市長（含直轄市長）選舉，點縣市看得票。顏色越深＝領先第二名越多。</p>
+  <h1>台灣選舉地圖 · Election Map</h1>
+  <p class="sub">縣市長、總統選舉的政黨版圖與投票率，可點進每個縣市看鄉鎮市區。顏色越深＝領先越多。</p>
 
-  <div class="tabs" role="group" aria-label="切換年份">
-    <button data-mode="2022" aria-pressed="false">2022</button>
-    <button data-mode="2026" aria-pressed="true">2026</button>
-    <button data-mode="diff" aria-pressed="false">換黨對照</button>
+  <div class="row">
+    <div class="seg" role="group" aria-label="選舉類型" id="dsSeg">
+      <button data-ds="M" aria-pressed="true">縣市長</button>
+      <button data-ds="P" aria-pressed="false">總統</button>
+    </div>
+    <div class="seg" role="group" aria-label="顯示內容" id="metricSeg">
+      <button data-m="party" aria-pressed="true">政黨</button>
+      <button data-m="turnout" aria-pressed="false">投票率</button>
+    </div>
   </div>
+  <div class="chips" id="chips" role="group" aria-label="選舉年份"></div>
+  <div class="opts">
+    <label><input type="checkbox" id="flip"> 標出與上一屆不同黨的地方</label>
+    <label>跳到 <select id="jump" aria-label="選擇縣市或鄉鎮"></select></label>
+  </div>
+  <div class="crumb" id="crumb"></div>
 
   <div class="grid">
     <div>
-      <div class="map"><svg id="svg" viewBox="__VIEWBOX__" role="img" aria-label="台灣縣市長選舉政治版圖">__PATHS__</svg></div>
+      <div class="map"><svg id="svg" role="img" aria-label="選舉地圖"></svg></div>
       <div class="legend" id="legend"></div>
       <p class="note" id="note"></p>
     </div>
     <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
 
-  <table id="tbl"></table>
+  <div class="tblwrap"><table class="list" id="tbl"></table></div>
 
-  <footer>資料：中央選舉委員會選舉資料庫（2022）、115年選舉計票資訊查詢網站（2026）；縣市界：g0v/twgeojson（已簡化，離島為示意位置與大小）。<br>個人興趣專案，僅呈現資料，非官方公告；開票結果以中央選舉委員會公告為準。</footer>
+  <footer>資料：中央選舉委員會選舉資料庫（1996–2022）、115年選舉計票資訊查詢網站（2026）；縣市界、鄉鎮界：g0v/twgeojson（已簡化，鄉鎮界為 2010 年版，之後的行政區微調未反映；離島為示意位置與大小）。<br>
+  台中、台南、高雄 2010 年縣市合併，縣市長選舉 2010 前邊界不同，地圖標灰色不比較；總統選舉把合併前的縣與市加總。烏坵鄉有資料但地圖上沒有畫。<br>
+  個人興趣專案，僅呈現資料，非官方公告；開票結果以中央選舉委員會公告為準。</footer>
 </main>
-
+<script src="data/geo.js"></script>
+<script src="data/data.js"></script>
 <script>
-const H=__HIST__, M=__SUMM__, D=__DATA__, C=__COLORS__, S=__SHORT__, A=__ANCHORS__;
-const NOMINAL={"新竹市":"2022 民眾黨 → 2026 登記為無黨籍（同一人連任）","苗栗縣":"2022 無黨籍 → 2026 登記為國民黨","金門縣":"2022 無黨籍 → 2026 登記為國民黨"};
-const SMALL=new Set(["台北市","基隆市","新竹市","嘉義市"]);
+const G=window.GEO, D=window.DATA, P=D.P_, COL=D.colors, SH=D.short;
 const $=s=>document.querySelector(s), svg=$("#svg");
-const win=(a,y)=>D[a][y].cands[0];
+const S={ds:"M",cyc:"2026",metric:"party",flip:false,county:null,sel:"台北市"};
+const pcol=i=>COL[P[i]]||"#b9a98a", pname=i=>SH[P[i]]||P[i];
 const shade=(hex,m)=>{const k=.45+.55*Math.min(m/25,1),n=parseInt(hex.slice(1),16);return"rgb("+[16,8,0].map(s=>Math.round(255-k*(255-((n>>s)&255)))).join(",")+")"};
-const changed=a=>win(a,"2022").party!==win(a,"2026").party;
-let mode="2026", sel="台北市";
+const TO_LO=45,TO_HI=90;
+const turnCol=t=>{const k=Math.max(0,Math.min(1,(t-TO_LO)/(TO_HI-TO_LO))),a=[238,243,248],b=[45,90,142];return"rgb("+a.map((x,i)=>Math.round(x+(b[i]-x)*k)).join(",")+")"};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-// 地圖文字標籤
-const ns="http://www.w3.org/2000/svg";
-for(const a in A){ if(SMALL.has(a))continue; const t=document.createElementNS(ns,"text"); t.dataset.t=a; t.setAttribute("x",A[a][0]); t.setAttribute("y",A[a][1]); t.textContent=a.slice(0,-1)+(a==="新竹縣"||a==="嘉義縣"?"縣":""); svg.appendChild(t);}
+/* ---- 資料存取 ---- */
+const cycles=()=>D[S.ds].cycles;
+const rec=(ds,cyc,k,county=S.county)=>county?D[ds].town[county]?.[cyc]?.[k]:D[ds].nat[cyc]?.[k];
+const win=r=>r&&r[0][0];                       // [姓名,政黨序號,得票率]
+const prevCyc=(ds,cyc)=>{const c=D[ds].cycles,i=c.indexOf(cyc);return i>0?c[i-1]:null};
+const units=()=>S.county?Object.keys(G.town[S.county].t):Object.keys(G.county);
+const unitName=k=>S.county?(D[S.ds].tname[S.county+"/"+k]||G.town[S.county].t[k].n):k;
+const changedFlag=k=>{if(!S.flip)return false;const pc=prevCyc(S.ds,S.cyc);if(!pc)return false;const a=win(rec(S.ds,S.cyc,k)),b=win(rec(S.ds,pc,k));return a&&b&&a[1]!==b[1]};
+const dateOf=(ds,c)=>D[ds].dates[c];
+const yf=d=>{const t=new Date(d);return t.getFullYear()+(t-new Date(t.getFullYear(),0,1))/31557600000};
 
-function paint(){
-  const y=mode==="diff"?"2026":mode, counts={};
-  svg.querySelectorAll("path").forEach(p=>{
-    const a=p.dataset.area,w=win(a,y);
-    p.style.fill=shade(C[w.party],D[a][y].margin);
-    p.classList.toggle("flip",mode==="diff"&&changed(a));
-    p.classList.toggle("nominal",mode==="diff"&&a in NOMINAL);
-    p.classList.toggle("sel",a===sel);
-    counts[w.party]=(counts[w.party]||0)+1;
-  });
-  svg.querySelectorAll("text").forEach(t=>{const a=t.dataset.t,m=D[a][y].margin;t.classList.toggle("dark",m<=10);});
-  const el=svg.querySelector(`path[data-area="${sel}"]`); if(el)svg.appendChild(el);   // 選取的縣市疊到最上面
-  svg.querySelectorAll("text").forEach(t=>svg.appendChild(t));
-  $("#legend").innerHTML=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<span><i style="background:${C[p]}"></i>${S[p]} ${n} 席</span>`).join("")+(mode==="diff"?'<span><i class="gold"></i>金框＝換黨（虛線＝名義換黨）</span>':"");
-  $("#note").textContent=mode==="diff"?`顯示 2026 結果；${[...Object.keys(D)].filter(changed).length} 個縣市當選人所屬政黨與 2022 不同，其中 ${Object.keys(NOMINAL).length} 個（虛線）只是登記的政黨欄改變，不代表陣營真的翻轉。`:"數字為各縣市當選人所屬政黨席次。";
-  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===mode));
-  panel();
+/* ---- 控制列 ---- */
+function drawChips(){
+  $("#chips").innerHTML=cycles().map(c=>`<button data-c="${c}" aria-pressed="${c===S.cyc}">${c}</button>`).join("");
+  $("#chips").querySelector("[aria-pressed=true]")?.scrollIntoView({inline:"center",block:"nearest"});
 }
-function cands(a,y){return D[a][y].cands.map((c,i)=>`<div class="cand ${i?"":"w"}"><span class="nm">${c.name} <span class="pt">${S[c.party]||c.party}</span></span><span>${c.pct.toFixed(1)}%</span><div class="bar"><b style="width:${c.pct}%;background:${C[c.party]||"#8a8a8a"}"></b></div></div>`).join("")}
-const T0=1994, T1=2031, yf=d=>{const t=new Date(d);return t.getFullYear()+(t-new Date(t.getFullYear(),0,1))/31557600000};
-const col=p=>C[p]||"#b9a98a", sh=p=>S[p]||p;
-function history(a){
-  const hs=H[a],m=M[a];if(!hs)return"";
-  const sum=m.terms>1?`${sh(win(a,"2026").party)} 已連續執政 <b>${m.terms} 屆</b>（約 ${Math.round(m.years)} 年，自 ${m.since.slice(0,4)}）`
-    :`2026 換黨：${sh(m.prev)} 前任連續執政 ${m.prevTerms} 屆（約 ${Math.round(m.prevYears)} 年）`;
-  const segs=hs.map((r,i)=>{const s=yf(r.d),e=i+1<hs.length?yf(hs[i+1].d):2030.98,pend=i+1===hs.length;
-    return`<i class="${pend?"pend":""}" style="left:${(s-T0)/(T1-T0)*100}%;width:${(e-s)/(T1-T0)*100}%;background:${col(r.p)}" title="${r.d.slice(0,4)} ${r.w}（${sh(r.p)}）"></i>`}).join("");
-  const ticks=[1995,2005,2015,2025].map(y=>`<span style="left:${(y-T0)/(T1-T0)*100}%">${y}</span>`).join("");
-  const rows=[...hs].reverse().map((r,i,arr)=>{const older=arr[i+1];return`<tr class="${older&&older.p!==r.p?"flipRow":""}"><td>${r.d.slice(0,4)}</td><td><span class="chip" style="background:${col(r.p)}"></span>${r.w} <span style="color:var(--muted)">${sh(r.p)}</span></td><td>差 ${r.m.toFixed(1)} pt · ${r.mv.toLocaleString()} 票</td></tr>`}).join("");
-  return`<div class="hist"><h3>歷屆（${m.first.slice(0,4)}–2026）</h3><p class="sum">${sum}</p><p class="sum2">${m.elections} 屆中換黨 ${m.flips} 次（平均每段 ${m.avg} 屆）</p><div class="track">${segs}</div><div class="ticks">${ticks}</div><table class="hrows">${rows}</table><p class="note" style="margin-top:6px"><span style="color:var(--gold)">●</span> ＝這屆與前一屆政黨不同。斜線＝2026 新當選、尚未就任。台中、台南、高雄 2010 年合併後起算。</p></div>`;
+function drawJump(){
+  const opts=units().sort((a,b)=>unitName(a).localeCompare(unitName(b),"zh-Hant")).map(k=>`<option value="${esc(k)}" ${k===S.sel?"selected":""}>${esc(unitName(k))}</option>`);
+  $("#jump").innerHTML=opts.join("");
+}
+function drawCrumb(){
+  $("#crumb").innerHTML=S.county?`<button id="backAll">全台灣</button> › <b>${S.county}</b> <span class="pt">（鄉鎮市區）</span>`:`<span class="pt">全台灣縣市 · 點縣市看明細，再按「看鄉鎮」</span>`;
+  $("#backAll")?.addEventListener("click",()=>{S.sel=S.county;S.county=null;render()});
+}
+
+/* ---- 地圖 ---- */
+function render(){
+  if(S.flip&&!prevCyc(S.ds,S.cyc))S.flip=false;
+  $("#flip").disabled=!prevCyc(S.ds,S.cyc);
+  $("#flip").checked=S.flip;
+  document.querySelectorAll("#dsSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ds===S.ds));
+  document.querySelectorAll("#metricSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.metric));
+  drawChips();drawJump();drawCrumb();
+  const geo=S.county?G.town[S.county]:null, vb=S.county?geo.vb:G.vb, items=S.county?geo.t:G.county;
+  svg.setAttribute("viewBox",vb.join(" "));
+  const counts={}; let nodata=0, html="", labels="";
+  const fs=vb[2]*(S.county?0.03:0.022);
+  for(const k of Object.keys(items)){
+    const r=rec(S.ds,S.cyc,k), it=items[k]; let fill="",cls="",dark=false;
+    if(!r){cls="nodata";nodata++;}
+    else{
+      const w=r[0][0];
+      if(S.metric==="party"){fill=shade(pcol(w[1]),r[1]);dark=r[1]<=10;counts[w[1]]=(counts[w[1]]||0)+1}
+      else if(r[2]==null){cls="nodata";nodata++}
+      else{fill=turnCol(r[2]);dark=r[2]<(TO_LO+(TO_HI-TO_LO)*.55)}
+    }
+    if(S.sel===k)cls+=" sel";
+    if(changedFlag(k))cls+=" flip"+(!S.county&&S.ds==="M"&&S.cyc==="2026"&&D.nominal[k]?" nominal":"");
+    const tip=r?`${unitName(k)}：${S.metric==="party"?`${r[0][0][0]}（${pname(r[0][0][1])}）${r[0][0][2].toFixed(1)}%`:`投票率 ${r[2]==null?"—":r[2].toFixed(1)+"%"}`}`:`${unitName(k)}：無可比資料`;
+    html+=`<path data-k="${esc(k)}" d="${it.d}" class="${cls}" style="${fill?`fill:${fill}`:""}" tabindex="${cls.includes("nodata")?-1:0}" aria-label="${esc(tip)}"><title>${esc(tip)}</title></path>`;
+    const big=S.county?it.w>vb[2]*0.07:!["台北市","基隆市","新竹市","嘉義市"].includes(k);
+    if(big&&!cls.includes("nodata")){labels+=`<text x="${it.a[0]}" y="${it.a[1]}" font-size="${fs}" class="${dark?"dark":""}" dy=".35em">${esc(S.county?unitName(k):(["新竹縣","嘉義縣"].includes(k)?k:k.replace(/[縣市]$/,"")))}</text>`}
+  }
+  svg.innerHTML=html+labels;
+  const sel=svg.querySelector(`path[data-k="${CSS.escape(S.sel||"")}"]`); if(sel)svg.insertBefore(sel,svg.querySelector("text"));
+  const unit=S.county?"鄉鎮市區":"縣市";
+  if(S.metric==="party"){
+    $("#legend").innerHTML=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<span><i style="background:${pcol(+p)}"></i>${pname(+p)} ${n}</span>`).join("")+(S.flip?'<span><i class="gold"></i>金框＝與上一屆不同黨</span>':"");
+  }else $("#legend").innerHTML=`<span class="pt">投票率</span><span>${TO_LO}%</span><span class="grad"></span><span>${TO_HI}%</span>`;
+  $("#note").textContent=(nodata?`灰色＝${S.ds==="M"?"該屆邊界與現行不同（縣市合併前）或沒有資料，不比較":"沒有資料"}。`:"")+(S.metric==="party"?`圖例數字＝${unit}數；顏色越深＝第一名領先第二名越多。`:"")+(S.ds==="M"&&S.cyc==="2026"&&S.flip&&!S.county?" 虛線＝只是登記的政黨欄改變（新竹市、苗栗縣、金門縣），不代表陣營真的翻轉。":"");
+  panel();table();
+}
+
+/* ---- 側欄 ---- */
+function cands(r){return r[0].map((c,i)=>`<div class="cand ${i?"":"w"}"><span class="nm">${esc(c[0])} <span class="pt">${esc(pname(c[1]))}</span></span><span>${c[2].toFixed(1)}%</span><div class="bar"><b style="width:${c[2]}%;background:${pcol(c[1])}"></b></div></div>`).join("")}
+function histRows(k){
+  const rows=[];
+  for(const c of cycles()){const r=rec(S.ds,c,k);if(r)rows.push({c,d:dateOf(S.ds,c),w:r[0][0][0],p:r[0][0][1],pct:r[0][0][2],m:r[1],to:r[2],mv:r[3]})}
+  return rows;
+}
+function history(k){
+  const hs=histRows(k); if(hs.length<2)return"";
+  let i=hs.length-1;while(i>0&&hs[i-1].p===hs[i].p)i--;      // 結尾同一政黨的連續屆數
+  const terms=hs.length-i, years=(new Date(hs[hs.length-1].d)-new Date(hs[i].d))/31557600000;
+  let flips=0,runs=1;for(let j=1;j<hs.length;j++)if(hs[j].p!==hs[j-1].p){flips++;runs++}
+  let sum;
+  if(terms>1)sum=`${pname(hs[hs.length-1].p)} 已連續當選 <b>${terms} 屆</b>（約 ${Math.round(years)} 年，自 ${hs[i].c.slice(0,4)}）`;
+  else{const j=i-1;let e=j;while(e>0&&hs[e-1].p===hs[j].p)e--;sum=`最新一屆換黨：前一段 ${pname(hs[j].p)} 連續 ${j-e+1} 屆`}
+  const T0=Math.floor(yf(hs[0].d)), last=yf(hs[hs.length-1].d), T1=Math.ceil(last+4.2);
+  const segs=hs.map((r,n)=>{const s=yf(r.d),e=n+1<hs.length?yf(hs[n+1].d):T1-.1;
+    return`<i style="left:${(s-T0)/(T1-T0)*100}%;width:${(e-s)/(T1-T0)*100}%;background:${pcol(r.p)}" title="${r.c} ${esc(r.w)}（${esc(pname(r.p))}）"></i>`}).join("");
+  const ticks=[];for(let y=Math.ceil(T0/10)*10;y<T1;y+=10)ticks.push(`<span style="left:${(y-T0)/(T1-T0)*100}%">${y}</span>`);
+  const rowsH=[...hs].reverse().map((r,n,arr)=>{const o=arr[n+1];return`<tr class="${o&&o.p!==r.p?"flipRow":""} ${r.c===S.cyc?"cur":""}"><td>${r.c}</td><td><span class="chip" style="background:${pcol(r.p)}"></span>${esc(r.w)} <span class="pt">${esc(pname(r.p))}</span></td><td>差 ${r.m.toFixed(1)} pt${r.to!=null?` · 投票率 ${r.to.toFixed(1)}%`:""}</td></tr>`}).join("");
+  return`<div class="hist"><h3>歷屆（${hs[0].c.slice(0,4)}–${hs[hs.length-1].c.slice(0,4)}）</h3><p class="sum">${sum}</p><p class="sum2">${hs.length} 屆中換黨 ${flips} 次（平均每段 ${(hs.length/runs).toFixed(1)} 屆）</p><div class="track">${segs}</div><div class="ticks">${ticks.join("")}</div><table class="hrows">${rowsH}</table><p class="note" style="margin-top:6px"><span style="color:var(--gold)">●</span> ＝與前一屆政黨不同。${S.ds==="M"&&!S.county?"台中、台南、高雄 2010 年合併後起算。":""}</p></div>`;
 }
 function panel(){
-  const a=sel, yrs=mode==="diff"?["2026","2022"]:[mode,mode==="2026"?"2022":"2026"];
-  let h=`<h2>${a}</h2>`+history(a);
-  yrs.forEach((y,i)=>{h+=`<div class="yr"><h3>${y} 年${i?"（對照）":""}</h3>${cands(a,y)}<div class="pt">領先 ${D[a][y].margin.toFixed(1)} 個百分點</div></div>`});
-  if(changed(a))h+=`<div class="chg">${S[win(a,"2022").party]} → ${S[win(a,"2026").party]}${NOMINAL[a]?`<br><span style="color:var(--muted)">${NOMINAL[a]}</span>`:""}</div>`;
-  $("#panel").innerHTML=h;
+  const k=S.sel, el=$("#panel"), wasOpen=el.classList.contains("open");
+  if(!k||!units().includes(k)){el.innerHTML=`<p class="pt">點地圖上的${S.county?"鄉鎮":"縣市"}看明細</p>`;return}
+  const r=rec(S.ds,S.cyc,k), nm=S.county?`${S.county} ${unitName(k)}`:k;
+  let h=`<div class="ph"><div><h2>${esc(nm)}</h2><div class="sub2">${S.ds==="M"?"縣市長":"總統"} ${S.cyc}${r?` · 領先 ${r[1].toFixed(1)} pt`:""}</div></div><div style="display:flex;gap:8px;align-items:center">${!S.county&&G.town[k]?`<button class="go" id="drill">看鄉鎮 →</button>`:""}<button class="tog" id="tog" aria-label="展開或收合">${wasOpen?"▾":"▴"}</button></div></div>`;
+  if(!r)h+=`<p class="pt" style="margin-top:12px">這一屆沒有可比的資料（邊界與現行不同）。</p>`;
+  else{
+    h+=`<div class="yr"><h3>${S.cyc} 年</h3>${cands(r)}<div class="stats"><span>領先 <b>${r[3].toLocaleString()}</b> 票</span>${r[2]!=null?`<span>投票率 <b>${r[2].toFixed(1)}%</b></span>`:""}<span>有效票 <b>${r[4].toLocaleString()}</b></span></div></div>`;
+    const pc=prevCyc(S.ds,S.cyc),pr=pc&&rec(S.ds,pc,k);
+    if(pr&&pr[0][0][1]!==r[0][0][1])h+=`<div class="chg">與 ${pc} 比：${pname(pr[0][0][1])} → ${pname(r[0][0][1])}${!S.county&&S.ds==="M"&&S.cyc==="2026"&&D.nominal[k]?`<br><span class="pt">${D.nominal[k]}</span>`:""}</div>`;
+  }
+  h+=history(k);
+  el.innerHTML=h;
+  $("#drill")?.addEventListener("click",()=>{S.county=k;S.sel=null;render()});
+  $("#tog")?.addEventListener("click",()=>{el.classList.toggle("open");$("#tog").textContent=el.classList.contains("open")?"▾":"▴"});
 }
+
+/* ---- 列表 ---- */
 function table(){
-  const rows=Object.keys(D).sort((x,y)=>win(x,"2026").pct-win(y,"2026").pct||0).sort().map(a=>{
-    const o=win(a,"2022"),n=win(a,"2026");
-    return `<tr class="row" data-a="${a}"><td>${a}</td><td><span class="chip" style="background:${C[o.party]}"></span>${o.name}</td><td><span class="chip" style="background:${C[n.party]}"></span>${n.name}${changed(a)?`<span class="tag">${a in NOMINAL?"名義換黨":"換黨"}</span>`:""}</td><td>${D[a]["2026"].margin.toFixed(1)}</td></tr>`}).join("");
-  $("#tbl").innerHTML=`<caption>22 縣市對照</caption><thead><tr><th>縣市</th><th>2022 當選</th><th>2026 當選</th><th>2026 領先(pt)</th></tr></thead><tbody>${rows}</tbody>`;
+  const ks=units().sort((a,b)=>unitName(a).localeCompare(unitName(b),"zh-Hant"));
+  const rows=ks.map(k=>{const r=rec(S.ds,S.cyc,k),pc=prevCyc(S.ds,S.cyc),pr=pc&&rec(S.ds,pc,k),w=r&&r[0][0];
+    return`<tr class="row ${k===S.sel?"on":""}" data-k="${esc(k)}"><td>${esc(unitName(k))}</td><td>${w?`<span class="chip" style="background:${pcol(w[1])}"></span>${esc(w[0])} <span class="pt">${esc(pname(w[1]))}</span>`:'<span class="pt">—</span>'}${pr&&w&&pr[0][0][1]!==w[1]?'<span class="tag">換黨</span>':""}</td><td>${r?r[1].toFixed(1):"—"}</td><td>${r&&r[2]!=null?r[2].toFixed(1)+"%":"—"}</td></tr>`}).join("");
+  $("#tbl").innerHTML=`<caption>${S.county?S.county+" 各鄉鎮市區":"各縣市"} · ${S.ds==="M"?"縣市長":"總統"} ${S.cyc}</caption><thead><tr><th>${S.county?"鄉鎮市區":"縣市"}</th><th>當選</th><th>領先(pt)</th><th>投票率</th></tr></thead><tbody>${rows}</tbody>`;
 }
-svg.addEventListener("click",e=>{const p=e.target.closest("path");if(p){sel=p.dataset.area;paint();}});
-svg.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const p=e.target.closest("path");if(p&&p.dataset.area!==sel){sel=p.dataset.area;paint();}});
-$("#tbl").addEventListener("click",e=>{const r=e.target.closest("tr.row");if(r){sel=r.dataset.a;paint();scrollTo({top:0,behavior:"smooth"});}});
-document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){mode=b.dataset.mode;paint();}});
-table();paint();
+
+/* ---- 事件 ---- */
+svg.addEventListener("click",e=>{const p=e.target.closest("path");if(p&&!p.classList.contains("nodata")){S.sel=p.dataset.k;render()}});
+svg.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("path")){e.preventDefault();S.sel=e.target.dataset.k;render()}});
+svg.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const p=e.target.closest("path");if(p&&!p.classList.contains("nodata")&&p.dataset.k!==S.sel){S.sel=p.dataset.k;hoverRender()}});
+function hoverRender(){svg.querySelectorAll("path.sel").forEach(p=>p.classList.remove("sel"));const p=svg.querySelector(`path[data-k="${CSS.escape(S.sel)}"]`);if(p){p.classList.add("sel");svg.insertBefore(p,svg.querySelector("text"))}panel();document.querySelectorAll("#tbl tr.on").forEach(t=>t.classList.remove("on"));$(`#tbl tr[data-k="${CSS.escape(S.sel)}"]`)?.classList.add("on");$("#jump").value=S.sel}
+$("#tbl").addEventListener("click",e=>{const r=e.target.closest("tr.row");if(r){S.sel=r.dataset.k;render();scrollTo({top:0,behavior:"smooth"})}});
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.cyc=b.dataset.c;render()}});
+$("#dsSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.ds=b.dataset.ds;if(!cycles().includes(S.cyc))S.cyc=cycles()[cycles().length-1];if(S.county&&!D[S.ds].town[S.county])S.county=null;render()});
+$("#metricSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.metric=b.dataset.m;render()}});
+$("#flip").addEventListener("change",e=>{S.flip=e.target.checked;render()});
+$("#jump").addEventListener("change",e=>{S.sel=e.target.value;render()});
+render();
 </script>
 </body>
 </html>

@@ -1,130 +1,126 @@
-"""產生 site/index.html：單檔、無外部相依的互動地圖（資料與簡化後的地圖都內嵌）。
+"""產生互動網站（site/）：index.html ＋ data/*.js（用 <script> 載入，雙擊 index.html 就能開，不需要伺服器）。
 
-用法：python src/build_site.py
+  site/data/geo.js    縣市界、各縣市的鄉鎮界（簡化後的 SVG path）
+  site/data/data.js   縣市長（1997–2026）、總統（1996–2024）的縣市／鄉鎮得票、投票率
+
+用法：python src/build_site.py   （先跑 prepare.py、analysis.py、prepare_town.py）
 """
 import json
-import math
 
 import numpy as np
 import pandas as pd
 
+import geo
 from analysis import EXTRA
-from map_mayor import GEO_RENAME, MANUAL_CENTER, PARTY_COLOR, PARTY_SHORT
+from map_mayor import PARTY_COLOR, PARTY_SHORT
 from paths import PROCESSED, RAW, ROOT
+from prepare_town import town_key
 
-COS = math.cos(math.radians(24))
-TOL = 0.004  # 簡化容差（度），約 400 公尺
-MIN_SPAN = 0.012  # 小於這個大小的小島不畫（度）
-# 離島搬到左側空白海面：名稱 → (目標左上角經度, 目標左上角緯度, 放大倍率)
-INSETS = {"連江縣": (119.22, 25.45, 1.5), "金門縣": (119.22, 22.75, 2.2)}
-
-
-def rdp(pts: np.ndarray, eps: float) -> np.ndarray:
-    """Douglas-Peucker 簡化（迭代版，避免遞迴過深）。"""
-    n = len(pts)
-    if n < 3:
-        return pts
-    keep = np.zeros(n, bool)
-    keep[0] = keep[-1] = True
-    stack = [(0, n - 1)]
-    while stack:
-        i, j = stack.pop()
-        if j <= i + 1:
-            continue
-        a, b = pts[i], pts[j]
-        ab = b - a
-        seg = pts[i + 1 : j] - a
-        norm = np.hypot(*ab)
-        d = np.hypot(*(seg - np.outer(seg @ ab / norm**2, ab)).T) if norm > 0 else np.hypot(*seg.T)
-        k = int(d.argmax())
-        if d[k] > eps:
-            m = i + 1 + k
-            keep[m] = True
-            stack += [(i, m), (m, j)]
-    return pts[keep]
+SITE = ROOT / "site"
+COS = geo.COS
+INSETS = {"連江縣": (119.22, 25.45, 1.5), "金門縣": (119.22, 22.75, 2.2)}  # 離島搬到左側空白海面：目標左上角經度、緯度、放大倍率
+MANUAL_CENTER = {"新北市": (121.72, 24.88), "屏東縣": (120.62, 22.6), "台中市": (120.78, 24.25)}
+M_BASE = [1997, 2001, 2005, 2009, 2014, 2018, 2022, 2026]
+M_KEYS = ["1997/98", "2001/02", "2005/06", "2009/10", "2014", "2018", "2022", "2026"]
+M_DATES = {"1997/98": "1997-11-29", "2001/02": "2001-12-01", "2005/06": "2005-12-03", "2009/10": "2009-12-05", "2014": "2014-11-29", "2018": "2018-11-24", "2022": "2022-11-26", "2026": "2026-11-28"}
 
 
-def feature_rings(f: dict) -> list[np.ndarray]:
-    g = f["geometry"]
-    parts = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
-    rings = []
-    for poly in parts:
-        r = np.array(poly[0])
-        if max(np.ptp(r[:, 0]), np.ptp(r[:, 1])) < MIN_SPAN:
-            continue
-        r = rdp(r, TOL)
-        if len(r) >= 4:
-            rings.append(r)
-    return rings
+def m_cycle(date: str) -> str | None:
+    """縣市長：把日期歸到同一輪（1998 的直轄市長與 1997 的縣市長是同一輪）。1994 沒有對應輪次，不放進地圖。"""
+    y = int(date[:4])
+    near = min(M_BASE, key=lambda b: abs(b - y))
+    return M_KEYS[M_BASE.index(near)] if abs(near - y) <= 1 else None
 
 
-def build_paths() -> dict[str, dict]:
-    geo = json.loads((RAW / "twCounty2010.geo.json").read_text(encoding="utf-8"))
+# ---------- 地圖 ----------
+def county_geo() -> dict:
+    g = json.loads((RAW / "twCounty2010.geo.json").read_text(encoding="utf-8"))
     out = {}
-    for f in geo["features"]:
-        raw_name = f["properties"]["name"]
-        name = GEO_RENAME.get(raw_name, raw_name)
-        rings = feature_rings(f)
+    for f in g["features"]:
+        name = geo.GEO_RENAME.get(f["properties"]["name"], f["properties"]["name"])
+        rings = geo.rings_of(f["geometry"], 0.004, 0.012)
         if name in INSETS:
             lon0, lat0, k = INSETS[name]
             allp = np.vstack(rings)
             mx, my = allp[:, 0].min(), allp[:, 1].max()
             rings = [np.column_stack([lon0 + (r[:, 0] - mx) * k, lat0 + (r[:, 1] - my) * k]) for r in rings]
-        big = max(rings, key=len)
-        ax, ay = MANUAL_CENTER.get(name, (big[:, 0].mean(), big[:, 1].mean()))
-        if name in INSETS:
-            ax, ay = np.vstack(rings)[:, 0].mean(), np.vstack(rings)[:, 1].mean()
-        d = ""
-        for r in rings:
-            xy = np.column_stack([r[:, 0] * COS, -r[:, 1]])
-            d += "M" + "L".join(f"{x:.3f} {y:.3f}" for x, y in xy) + "Z"
-        out[name] = {"d": d, "a": [round(ax * COS, 3), round(-ay, 3)]}
+            a = geo.anchor(rings)
+        elif name in MANUAL_CENTER:
+            a = [round(MANUAL_CENTER[name][0] * COS, 3), round(-MANUAL_CENTER[name][1], 3)]
+        else:
+            a = geo.anchor(rings)
+        out[name] = {"d": geo.to_path(rings), "a": a}
     return out
 
 
+def town_geo() -> dict:
+    towns = geo.load_towns(0.0010)
+    out = {}
+    for county, d in towns.items():
+        items, xs, ys = {}, [], []
+        for name, v in d.items():
+            big = max(v["rings"], key=len)
+            items[town_key(county, name)] = {"n": name, "d": geo.to_path(v["rings"]), "a": geo.anchor(v["rings"]), "w": round(float(np.ptp(big[:, 0]) * COS), 3)}
+            for r in v["rings"]:
+                xs += [r[:, 0].min() * COS, r[:, 0].max() * COS]
+                ys += [-r[:, 1].max(), -r[:, 1].min()]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        pad = max(x1 - x0, y1 - y0) * 0.03
+        out[county] = {"vb": [round(x0 - pad, 3), round(y0 - pad, 3), round(x1 - x0 + 2 * pad, 3), round(y1 - y0 + 2 * pad, 3)], "t": items}
+    return out
+
+
+# ---------- 資料 ----------
 def build_data() -> dict:
-    df = pd.read_csv(PROCESSED / "mayor_all.csv")
-    data = {}
-    for (year, area), g in df.groupby(["year", "area"]):
-        g = g.sort_values("votes", ascending=False)
-        cands = [{"name": r.cand_name, "party": r.party_name, "votes": int(r.votes), "pct": float(r.pct)} for r in g.head(3).itertuples()]
-        data.setdefault(area, {})[str(year)] = {
-            "cands": cands, "margin": round(cands[0]["pct"] - cands[1]["pct"], 2), "total": int(g.votes.sum()),
-        }
-    return data
+    votes = pd.read_csv(PROCESSED / "town_votes.csv")
+    turn = pd.read_csv(PROCESSED / "town_turnout.csv")
+    parties = sorted(set(votes.party))
+    pidx = {p: i for i, p in enumerate(parties)}
+    out = {"P_": parties}
+    for ds in ("M", "P"):
+        v = votes[votes.dataset == ds].copy()
+        t = turn[turn.dataset == ds].copy()
+        cyc = m_cycle if ds == "M" else (lambda d: d[:4])
+        v["cyc"], t["cyc"] = v.date.map(cyc), t.date.map(cyc)
+        v, t = v[v.cyc.notna()], t[t.cyc.notna()]
+        cycles = M_KEYS if ds == "M" else sorted(v.cyc.unique())
+        dates = M_DATES if ds == "M" else {c: v[v.cyc == c].date.iloc[0] for c in cycles}
 
+        def pack(g: pd.DataFrame, tg: pd.DataFrame) -> list:
+            """[前三名[[姓名, 政黨序號, 得票率]], 領先率(pt), 投票率, 領先票數, 有效票合計]"""
+            g = g.sort_values("votes", ascending=False)
+            total = int(g.votes.sum())
+            c = [[r.cand, pidx[r.party], round(r.votes / total * 100, 2)] for r in g.head(3).itertuples()]
+            m = round(c[0][2] - c[1][2], 2) if len(c) > 1 else round(c[0][2], 2)
+            mv = int(g.votes.iloc[0] - g.votes.iloc[1]) if len(g) > 1 else int(g.votes.iloc[0])
+            to = round(float(tg.ballots.sum() / tg.electors.sum() * 100), 2) if len(tg) and tg.electors.sum() > 0 else None
+            return [c, m, to, mv, total]
 
-def build_history() -> tuple[dict, dict]:
-    """歷屆時間軸（results.csv）與連續執政摘要（tenure.csv），由 analysis.py 產生。"""
-    res = pd.read_csv(PROCESSED / "results.csv")
-    ten = pd.read_csv(PROCESSED / "tenure.csv").set_index("area")
-    hist = {a: [{"d": r.date[:10], "w": r.winner, "p": r.party, "pct": r.pct, "m": r.margin_pct, "mv": int(r.margin_votes)} for r in g.itertuples()]
-            for a, g in res.groupby("area")}
-    summ = {a: {"terms": int(r.streak_terms), "years": r.streak_years, "since": r.streak_since, "flips": int(r.flips), "elections": int(r.elections),
-                "avg": r.avg_terms_per_party_run, "prev": r.prev_party if isinstance(r.prev_party, str) else "", "prevTerms": int(r.prev_run_terms),
-                "prevYears": r.prev_run_years, "first": str(r.first_election)}
-            for a, r in ten.iterrows()}
-    return hist, summ
+        nat, town, tname = {}, {}, {}
+        for (cy, county), g in v.groupby(["cyc", "county"]):  # 縣市層級＝鄉鎮加總
+            tg = t[(t.cyc == cy) & (t.county == county)]
+            nat.setdefault(cy, {})[county] = pack(g.groupby(["cand", "party"], as_index=False).votes.sum(), tg)
+        for (cy, county, tk), g in v.groupby(["cyc", "county", "tkey"]):
+            tg = t[(t.cyc == cy) & (t.county == county) & (t.tkey == tk)]
+            town.setdefault(county, {}).setdefault(cy, {})[tk] = pack(g, tg)
+            tname[f"{county}/{tk}"] = g.town.iloc[0]
+        out[ds] = {"cycles": cycles, "dates": dates, "nat": nat, "town": town, "tname": tname}
+    out["nominal"] = {"新竹市": "2022 民眾黨 → 2026 登記為無黨籍（同一人連任）", "苗栗縣": "2022 無黨籍 → 2026 登記為國民黨", "金門縣": "2022 無黨籍 → 2026 登記為國民黨"}
+    return out
 
 
 def main() -> None:
-    paths, data = build_paths(), build_data()
-    hist, summ = build_history()
-    assert set(paths) == set(data), set(paths) ^ set(data)
+    (SITE / "data").mkdir(parents=True, exist_ok=True)
     x0, x1 = 119.1 * COS, 122.2 * COS
-    view = f"{x0:.3f} {-25.6:.3f} {x1 - x0:.3f} {25.6 - 21.7:.3f}"
-    svg = "".join(f'<path data-area="{a}" d="{p["d"]}"/>' for a, p in paths.items())
-    html = (ROOT / "site" / "template.html").read_text(encoding="utf-8")
-    html = (html.replace("__VIEWBOX__", view).replace("__PATHS__", svg)
-            .replace("__ANCHORS__", json.dumps({a: p["a"] for a, p in paths.items()}, ensure_ascii=False, separators=(",", ":")))
-            .replace("__HIST__", json.dumps(hist, ensure_ascii=False, separators=(",", ":")))
-            .replace("__SUMM__", json.dumps(summ, ensure_ascii=False, separators=(",", ":")))
-            .replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-            .replace("__COLORS__", json.dumps({**EXTRA, **PARTY_COLOR}, ensure_ascii=False))
-            .replace("__SHORT__", json.dumps(PARTY_SHORT, ensure_ascii=False)))
-    out = ROOT / "site" / "index.html"
-    out.write_text(html, encoding="utf-8")
-    print(f"saved {out} ({out.stat().st_size/1024:.0f} KB)")
+    geo_js = {"vb": [round(x0, 3), -25.6, round(x1 - x0, 3), 3.9], "county": county_geo(), "town": town_geo()}
+    (SITE / "data" / "geo.js").write_text("window.GEO=" + json.dumps(geo_js, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
+    data = build_data()
+    data["colors"] = {**EXTRA, **PARTY_COLOR}
+    data["short"] = PARTY_SHORT
+    (SITE / "data" / "data.js").write_text("window.DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8")
+    (SITE / "index.html").write_text((SITE / "template.html").read_text(encoding="utf-8"), encoding="utf-8")
+    for f in ("index.html", "data/geo.js", "data/data.js"):
+        print(f, f"{(SITE / f).stat().st_size / 1024:.0f} KB")
 
 
 if __name__ == "__main__":
