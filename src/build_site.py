@@ -8,6 +8,7 @@ import math
 import numpy as np
 import pandas as pd
 
+from analysis import EXTRA
 from map_mayor import GEO_RENAME, MANUAL_CENTER, PARTY_COLOR, PARTY_SHORT
 from paths import PROCESSED, RAW, ROOT
 
@@ -93,8 +94,22 @@ def build_data() -> dict:
     return data
 
 
+def build_history() -> tuple[dict, dict]:
+    """歷屆時間軸（results.csv）與連續執政摘要（tenure.csv），由 analysis.py 產生。"""
+    res = pd.read_csv(PROCESSED / "results.csv")
+    ten = pd.read_csv(PROCESSED / "tenure.csv").set_index("area")
+    hist = {a: [{"d": r.date[:10], "w": r.winner, "p": r.party, "pct": r.pct, "m": r.margin_pct, "mv": int(r.margin_votes)} for r in g.itertuples()]
+            for a, g in res.groupby("area")}
+    summ = {a: {"terms": int(r.streak_terms), "years": r.streak_years, "since": r.streak_since, "flips": int(r.flips), "elections": int(r.elections),
+                "avg": r.avg_terms_per_party_run, "prev": r.prev_party if isinstance(r.prev_party, str) else "", "prevTerms": int(r.prev_run_terms),
+                "prevYears": r.prev_run_years, "first": str(r.first_election)}
+            for a, r in ten.iterrows()}
+    return hist, summ
+
+
 def main() -> None:
     paths, data = build_paths(), build_data()
+    hist, summ = build_history()
     assert set(paths) == set(data), set(paths) ^ set(data)
     x0, x1 = 119.1 * COS, 122.2 * COS
     view = f"{x0:.3f} {-25.6:.3f} {x1 - x0:.3f} {25.6 - 21.7:.3f}"
@@ -102,8 +117,10 @@ def main() -> None:
     html = (ROOT / "site" / "template.html").read_text(encoding="utf-8")
     html = (html.replace("__VIEWBOX__", view).replace("__PATHS__", svg)
             .replace("__ANCHORS__", json.dumps({a: p["a"] for a, p in paths.items()}, ensure_ascii=False, separators=(",", ":")))
+            .replace("__HIST__", json.dumps(hist, ensure_ascii=False, separators=(",", ":")))
+            .replace("__SUMM__", json.dumps(summ, ensure_ascii=False, separators=(",", ":")))
             .replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-            .replace("__COLORS__", json.dumps(PARTY_COLOR, ensure_ascii=False))
+            .replace("__COLORS__", json.dumps({**EXTRA, **PARTY_COLOR}, ensure_ascii=False))
             .replace("__SHORT__", json.dumps(PARTY_SHORT, ensure_ascii=False)))
     out = ROOT / "site" / "index.html"
     out.write_text(html, encoding="utf-8")

@@ -41,6 +41,20 @@ svg text.dark{fill:#1a1a1a}
 .cand .bar b{display:block;height:100%;border-radius:2px}
 .cand.w .nm{font-weight:600}
 .cand .pt{color:var(--muted);font-size:12px}
+.hist{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.hist h3{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:0 0 8px;font-weight:500}
+.hist .sum{font-size:14px;margin:0 0 3px}
+.hist .sum2{font-size:13px;color:var(--muted);margin:0 0 12px}
+.track{position:relative;height:22px;background:var(--surface);border-radius:2px;overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;border-right:2px solid var(--bg);box-sizing:border-box}
+.track i.pend{opacity:.45;background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgba(255,255,255,.55) 3px 5px)}
+.ticks{position:relative;height:16px;font-size:10.5px;color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.hrows{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 0}
+.hrows td{padding:3px 4px;border-bottom:1px solid var(--line);margin:0}
+.hrows td:last-child{text-align:right;color:var(--muted);white-space:nowrap}
+.hrows .chip{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.hrows tr.flipRow td:first-child::after{content:" ●";color:var(--gold);font-size:10px}
 .chg{margin-top:14px;font-size:13px;padding:8px 10px;background:var(--surface);border-radius:3px}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:48px}
 caption{text-align:left;font:600 18px "Noto Serif JP","Noto Serif TC",serif;padding-bottom:10px}
@@ -80,7 +94,7 @@ footer a{color:var(--accent)}
 </main>
 
 <script>
-const D=__DATA__, C=__COLORS__, S=__SHORT__, A=__ANCHORS__;
+const H=__HIST__, M=__SUMM__, D=__DATA__, C=__COLORS__, S=__SHORT__, A=__ANCHORS__;
 const NOMINAL={"新竹市":"2022 民眾黨 → 2026 登記為無黨籍（同一人連任）","苗栗縣":"2022 無黨籍 → 2026 登記為國民黨","金門縣":"2022 無黨籍 → 2026 登記為國民黨"};
 const SMALL=new Set(["台北市","基隆市","新竹市","嘉義市"]);
 const $=s=>document.querySelector(s), svg=$("#svg");
@@ -112,9 +126,21 @@ function paint(){
   panel();
 }
 function cands(a,y){return D[a][y].cands.map((c,i)=>`<div class="cand ${i?"":"w"}"><span class="nm">${c.name} <span class="pt">${S[c.party]||c.party}</span></span><span>${c.pct.toFixed(1)}%</span><div class="bar"><b style="width:${c.pct}%;background:${C[c.party]||"#8a8a8a"}"></b></div></div>`).join("")}
+const T0=1994, T1=2031, yf=d=>{const t=new Date(d);return t.getFullYear()+(t-new Date(t.getFullYear(),0,1))/31557600000};
+const col=p=>C[p]||"#b9a98a", sh=p=>S[p]||p;
+function history(a){
+  const hs=H[a],m=M[a];if(!hs)return"";
+  const sum=m.terms>1?`${sh(win(a,"2026").party)} 已連續執政 <b>${m.terms} 屆</b>（約 ${Math.round(m.years)} 年，自 ${m.since.slice(0,4)}）`
+    :`2026 換黨：${sh(m.prev)} 前任連續執政 ${m.prevTerms} 屆（約 ${Math.round(m.prevYears)} 年）`;
+  const segs=hs.map((r,i)=>{const s=yf(r.d),e=i+1<hs.length?yf(hs[i+1].d):2030.98,pend=i+1===hs.length;
+    return`<i class="${pend?"pend":""}" style="left:${(s-T0)/(T1-T0)*100}%;width:${(e-s)/(T1-T0)*100}%;background:${col(r.p)}" title="${r.d.slice(0,4)} ${r.w}（${sh(r.p)}）"></i>`}).join("");
+  const ticks=[1995,2005,2015,2025].map(y=>`<span style="left:${(y-T0)/(T1-T0)*100}%">${y}</span>`).join("");
+  const rows=[...hs].reverse().map((r,i,arr)=>{const older=arr[i+1];return`<tr class="${older&&older.p!==r.p?"flipRow":""}"><td>${r.d.slice(0,4)}</td><td><span class="chip" style="background:${col(r.p)}"></span>${r.w} <span style="color:var(--muted)">${sh(r.p)}</span></td><td>差 ${r.m.toFixed(1)} pt · ${r.mv.toLocaleString()} 票</td></tr>`}).join("");
+  return`<div class="hist"><h3>歷屆（${m.first.slice(0,4)}–2026）</h3><p class="sum">${sum}</p><p class="sum2">${m.elections} 屆中換黨 ${m.flips} 次（平均每段 ${m.avg} 屆）</p><div class="track">${segs}</div><div class="ticks">${ticks}</div><table class="hrows">${rows}</table><p class="note" style="margin-top:6px"><span style="color:var(--gold)">●</span> ＝這屆與前一屆政黨不同。斜線＝2026 新當選、尚未就任。台中、台南、高雄 2010 年合併後起算。</p></div>`;
+}
 function panel(){
   const a=sel, yrs=mode==="diff"?["2026","2022"]:[mode,mode==="2026"?"2022":"2026"];
-  let h=`<h2>${a}</h2>`;
+  let h=`<h2>${a}</h2>`+history(a);
   yrs.forEach((y,i)=>{h+=`<div class="yr"><h3>${y} 年${i?"（對照）":""}</h3>${cands(a,y)}<div class="pt">領先 ${D[a][y].margin.toFixed(1)} 個百分點</div></div>`});
   if(changed(a))h+=`<div class="chg">${S[win(a,"2022").party]} → ${S[win(a,"2026").party]}${NOMINAL[a]?`<br><span style="color:var(--muted)">${NOMINAL[a]}</span>`:""}</div>`;
   $("#panel").innerHTML=h;
