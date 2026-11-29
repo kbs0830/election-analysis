@@ -39,17 +39,19 @@ def county_geo() -> dict:
     for f in g["features"]:
         name = geo.GEO_RENAME.get(f["properties"]["name"], f["properties"]["name"])
         rings = geo.rings_of(f["geometry"], 0.004, 0.012)
+        holes = geo.hole_rings(f["geometry"], 0.004, 0.012)
         if name in INSETS:
             lon0, lat0, k = INSETS[name]
             allp = np.vstack(rings)
             mx, my = allp[:, 0].min(), allp[:, 1].max()
-            rings = [np.column_stack([lon0 + (r[:, 0] - mx) * k, lat0 + (r[:, 1] - my) * k]) for r in rings]
+            move = lambda rs: [np.column_stack([lon0 + (r[:, 0] - mx) * k, lat0 + (r[:, 1] - my) * k]) for r in rs]
+            rings, holes = move(rings), move(holes)
             a = geo.anchor(rings)
         elif name in MANUAL_CENTER:
             a = [round(MANUAL_CENTER[name][0] * COS, 3), round(-MANUAL_CENTER[name][1], 3)]
         else:
             a = geo.anchor(rings)
-        out[name] = {"d": geo.to_path(rings), "a": a}
+        out[name] = {"d": geo.to_path(rings + holes), "a": a}
     return out
 
 
@@ -60,7 +62,7 @@ def town_geo() -> dict:
         items, xs, ys = {}, [], []
         for name, v in d.items():
             big = max(v["rings"], key=len)
-            items[town_key(county, name)] = {"n": name, "d": geo.to_path(v["rings"]), "a": geo.anchor(v["rings"]), "w": round(float(np.ptp(big[:, 0]) * COS), 3)}
+            items[town_key(county, name)] = {"n": name, "d": geo.to_path(v["rings"] + v.get("holes", [])), "a": geo.anchor(v["rings"]), "w": round(float(np.ptp(big[:, 0]) * COS), 3)}
             for r in v["rings"]:
                 xs += [r[:, 0].min() * COS, r[:, 0].max() * COS]
                 ys += [-r[:, 1].max(), -r[:, 1].min()]

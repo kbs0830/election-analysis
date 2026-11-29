@@ -52,6 +52,21 @@ def rings_of(geom: dict, tol: float, min_span: float) -> list[np.ndarray]:
     return out
 
 
+def hole_rings(geom: dict, tol: float, min_span: float) -> list[np.ndarray]:
+    """多邊形中間挖掉的洞（例：新北市包著台北市、基隆市）。只存外圍會讓被選中疊到最上層的新北把台北整個蓋住。"""
+    parts = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
+    out = []
+    for poly in parts:
+        for h in poly[1:]:
+            r = np.array(h)
+            if max(np.ptp(r[:, 0]), np.ptp(r[:, 1])) < min_span:
+                continue
+            r = rdp(r, tol)
+            if len(r) >= 4:
+                out.append(r)
+    return out
+
+
 def to_path(rings: list[np.ndarray], digits: int = 3) -> str:
     d = ""
     for r in rings:
@@ -75,13 +90,14 @@ def load_towns(tol: float = 0.0012, min_span: float = 0.004) -> dict[str, dict[s
         if "(" in name:  # 「…區(海)」是海域範圍，不畫
             continue
         rings = rings_of(f["geometry"], tol, min_span)
+        holes = hole_rings(f["geometry"], tol, min_span)
         if county == "高雄市" and name == "三民區":  # 原始檔把 三民鄉（現那瑪夏區）併進三民區，依位置拆開
             far = [r for r in rings if r[:, 0].mean() > 120.5]
             rings = [r for r in rings if r[:, 0].mean() <= 120.5]
             if far:
                 out.setdefault(county, {})["那瑪夏區"] = {"rings": far}
         if rings:
-            out.setdefault(county, {})[name] = {"rings": rings}
+            out.setdefault(county, {})[name] = {"rings": rings, "holes": holes}
     return out
 
 

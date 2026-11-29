@@ -39,12 +39,17 @@ button,select{font:inherit;color:inherit}
 .opts input{width:16px;height:16px;accent-color:var(--accent)}
 .opts select{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 8px;font-size:14px;min-height:34px;max-width:46vw}
 .crumb{font-size:14px;margin:0 0 10px;min-height:28px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.quick{display:none;gap:6px;overflow-x:auto;margin:0 0 6px;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.quick::-webkit-scrollbar{display:none}
+.quick span{flex:none;align-self:center;font-size:11.5px;color:var(--muted)}
+.quick button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 11px;font-size:12.5px;min-height:30px;cursor:pointer}
+.quick button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:#fff}
 .crumb button{border:0;background:none;color:var(--accent);padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:28px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
 @media (width < 820px){.grid{grid-template-columns:1fr;gap:0}}
 .map{background:var(--surface);border-radius:10px;padding:8px;touch-action:manipulation;box-shadow:inset 0 0 0 1px rgba(0,0,0,.03)}
 svg{display:block;width:100%;height:auto;max-height:74svh}
-svg path{stroke:#fff;stroke-width:1px;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .3s ease}
+svg path{fill-rule:evenodd;stroke:#fff;stroke-width:1px;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .3s ease}
 svg,svg *{outline:none;-webkit-user-select:none;user-select:none}
 svg path:focus-visible{stroke:var(--accent);stroke-width:3px}
 svg path.nodata{fill:#e2dfd9!important;cursor:default}
@@ -101,19 +106,46 @@ table.list tr.row{cursor:pointer}table.list tr.row:hover,table.list tr.row.on{ba
 footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
 [hidden]{display:none!important}
 @media (width < 820px){
-  .controls{padding:12px 12px 8px;gap:8px;border-radius:8px}
-  .ctl{gap:8px}
-  .ctl .lab{width:2.2em;font-size:11.5px}
-  .seg button{padding:7px 12px}
-  .tblwrap{padding:10px 10px}
-  body{padding-bottom:150px}
-  .map{margin:0 -6px;border-radius:0}
-  .panel{position:fixed;left:0;right:0;bottom:0;z-index:20;top:auto;background:var(--bg);max-height:132px;border:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.12);padding:12px 16px calc(14px + env(safe-area-inset-bottom));max-height:132px;overflow:hidden;transition:max-height .3s ease}
-  .panel.open{max-height:78svh;overflow-y:auto}
-  .panel::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--line);margin:-4px auto 8px}
+  /* 手機專屬排版：第一屏要看得到地圖。標題縮小、說明收掉、控制列壓成 3 行、明細放底部抽屜 */
+  main{padding:10px 12px 32px}
+  h1{font-size:20px;margin:0 0 8px}
+  .sub{display:none}
+  .controls{padding:6px 8px;gap:4px;border-radius:10px;margin:0 0 8px}
+  .ctl{gap:0}
+  .ctl .lab{display:none}
+  .seg button{padding:6px 12px;min-height:34px;font-size:13.5px}
+  .chips button{min-height:32px;padding:4px 12px;font-size:13px}
+  .controls .opts{gap:4px 14px;padding-top:6px;font-size:13px}
+  .opts label{min-height:30px}
+  .opts select{min-height:32px;font-size:13px;max-width:42vw}
+  .crumb{margin:0 0 4px;font-size:13px;min-height:20px}
+  .crumb .hint{display:none}
+  .quick{display:flex}
+  .map{margin:0 -12px;border-radius:0;padding:2px;box-shadow:none}
+  svg{max-height:calc(100svh - 400px);min-height:320px}
+  .legend{font-size:12.5px;margin-top:8px;gap:4px 12px}
+  .note{font-size:12px;margin-top:6px}
+  .tblwrap{margin:20px -12px 0;border-radius:0;border-left:0;border-right:0;padding:8px 10px}
+  table.list{font-size:13px}
+  table.list caption{font-size:15px}
+  table.list th,table.list td{padding:8px 5px;white-space:normal}
+  footer{font-size:11.5px;margin-top:24px}
+  body{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  /* 底部抽屜：收合時只露出名稱＋一句話＋按鈕（約 88px）；點標題列或 ▴ 展開 */
+  .panel{position:fixed;left:0;right:0;bottom:0;z-index:20;top:auto;background:var(--bg);border:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.14);padding:8px 16px calc(10px + env(safe-area-inset-bottom));max-height:calc(92px + env(safe-area-inset-bottom));overflow:hidden;transition:max-height .3s ease}
+  .panel.open{max-height:80svh;overflow-y:auto;overscroll-behavior:contain}
+  .panel::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:#d6d2ca;margin:0 auto 8px}
+  .panel .ph{cursor:pointer}
+  .panel h2{font-size:18px}
+  .panel .sub2{font-size:12.5px}
+  .panel .go{min-height:36px;padding:5px 14px}
   .tog{display:inline-block}
   .topic{display:none}.panel.open .topic{display:-webkit-box}
-  .tblwrap{margin-top:24px}
+  .cand{font-size:15px}
+}
+@media (width < 380px){
+  .seg button{padding:6px 10px;font-size:13px}
+  h1{font-size:18px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -153,6 +185,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
 
   <div class="grid">
     <div>
+      <div class="quick" id="quick" aria-label="小區塊快速選擇"></div>
       <div class="map"><svg id="svg" role="img" aria-label="選舉地圖"></svg></div>
       <div class="legend" id="legend"></div>
       <p class="note" id="note"></p>
@@ -236,9 +269,15 @@ function drawChips(){
   }
   $("#flipLabel").hidden=isR();
 }
+function drawQuick(){
+  const q=$("#quick");
+  if(S.county){q.innerHTML="";return}
+  // 手機上太小、點不準的縣市（台北、基隆、新竹市、嘉義市）和離島，放在地圖上方的快速選擇列
+  q.innerHTML='<span>小區塊</span>'+["台北市","基隆市","新竹市","嘉義市","澎湖縣","金門縣","連江縣"].map(k=>`<button data-k="${k}" aria-pressed="${k===S.sel}">${k.replace(/[縣市]$/,"")}</button>`).join("");
+}
 function drawJump(){$("#jump").innerHTML=units().sort((a,b)=>cmp(unitName(a),unitName(b))).map(k=>`<option value="${esc(k)}" ${k===S.sel?"selected":""}>${esc(unitName(k))}</option>`).join("")}
 function drawCrumb(){
-  $("#crumb").innerHTML=S.county?`<button id="backAll">全台灣</button> › <b>${S.county}</b> <span class="pt">（鄉鎮市區）</span>`:`<span class="pt">全台灣縣市 · 點縣市看明細，再按「看鄉鎮」</span>`;
+  $("#crumb").innerHTML=S.county?`<button id="backAll">全台灣</button> › <b>${S.county}</b> <span class="pt">（鄉鎮市區）</span>`:`<span class="pt hint">全台灣縣市 · 點縣市看明細，再按「看鄉鎮」</span>`;
   $("#backAll")?.addEventListener("click",()=>{S.sel=S.county;S.county=null;render()});
 }
 
@@ -248,7 +287,7 @@ function render(){
   $("#flip").disabled=isR()||!prevCyc(S.ds,S.cyc);
   $("#flip").checked=S.flip;
   document.querySelectorAll("#dsSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ds===S.ds));
-  drawMetric();drawChips();drawJump();drawCrumb();
+  drawMetric();drawChips();drawJump();drawCrumb();drawQuick();
   const geo=S.county?G.town[S.county]:null, vb=S.county?geo.vb:G.vb, items=S.county?geo.t:G.county;
   svg.setAttribute("viewBox",vb.join(" "));
   const counts={}; let nodata=0, html="", labels="";
@@ -370,7 +409,9 @@ function panel(){
   el.innerHTML=h;
   if(wasOpen){$("#tog").textContent="▾"}
   $("#drill")?.addEventListener("click",()=>{S.county=k;S.sel=null;render()});
-  $("#tog")?.addEventListener("click",()=>{el.classList.toggle("open");$("#tog").textContent=el.classList.contains("open")?"▾":"▴"});
+  const flip=()=>{el.classList.toggle("open");const t=$("#tog");if(t)t.textContent=el.classList.contains("open")?"▾":"▴"};
+  $("#tog")?.addEventListener("click",e=>{e.stopPropagation();flip()});
+  el.querySelector(".ph")?.addEventListener("click",e=>{if(e.target.closest("button")||!matchMedia("(width < 820px)").matches)return;flip()});   // 手機：點標題列也能展開／收合
 }
 
 /* ---- 列表 ---- */
@@ -395,6 +436,7 @@ svg.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.m
 svg.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const p=e.target.closest("path");if(p&&!p.classList.contains("nodata")&&p.dataset.k!==S.sel){S.sel=p.dataset.k;hoverRender()}});
 function hoverRender(){svg.querySelectorAll("path.sel").forEach(p=>p.classList.remove("sel"));const p=svg.querySelector(`path[data-k="${CSS.escape(S.sel)}"]`);if(p){p.classList.add("sel");svg.insertBefore(p,svg.querySelector("text"))}panel();document.querySelectorAll("#tbl tr.on").forEach(t=>t.classList.remove("on"));$(`#tbl tr[data-k="${CSS.escape(S.sel)}"]`)?.classList.add("on");$("#jump").value=S.sel}
 $("#tbl").addEventListener("click",e=>{const r=e.target.closest("tr.row");if(r){S.sel=r.dataset.k;render();scrollTo({top:0,behavior:"smooth"})}});
+$("#quick").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.sel=b.dataset.k;render()}});
 $("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.cyc=b.dataset.c;if(isR())S.kase=EV.find(x=>x.k===S.cyc).cases[0].k;render()});
 $("#chips2").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.kase=b.dataset.k;render()}});
 $("#dsSeg").addEventListener("click",async e=>{
