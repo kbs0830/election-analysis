@@ -44,9 +44,9 @@ python -m venv .venv
 .venv\Scripts\python src\prepare.py         # 2. 合併清理 → data/processed/mayor_all.csv（含當選人檢查）
 .venv\Scripts\python src\map_mayor.py 2022  # 3. 畫版圖：2022／2026／diff（換黨對照）
 # 4. 歷屆分析（先 fetch_history.py 抓 1994–2018）→ docs/tenure_analysis.md
-.venv\Scripts\python srcetch_history.py
-.venv\Scripts\python srcnalysis.py
-.venv\Scripts\python srceport.py
+.venv\Scripts\python src\fetch_history.py
+.venv\Scripts\python src\analysis.py
+.venv\Scripts\python src\report.py
 # 5. 產生互動網站 → site/index.html（預覽：cd site; python -m http.server 8765）
 .venv\Scripts\python src\build_site.py
 ```
