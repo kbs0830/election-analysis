@@ -30,7 +30,7 @@ node scripts/test-server.js start; node scripts/test-server.js e2e --port <port>
 
 | 狀況 | 做法 |
 |---|---|
-| 出現新政黨，顏色是備用的米色 | 在 `src/map_mayor.py` 的 `PARTY_COLOR`／`PARTY_SHORT`（或 `build_site.py` 的 `COUNCIL_COLORS`）加色；網站端 `lib/election/palette.ts` 也有一份 `PARTY_COLOR` 要補 |
+| 出現新政黨，顏色是備用的米色 | 在 `config/datasets.json` 的 `parties` 加色（Python 與網站讀同一份，重跑 `update.py --skip-fetch` 再 sync） |
 | `validate` 說「縣市有效票 ≠ 鄉鎮加總」 | 中選會那個縣市的鄉鎮檔不完整（2004 雲林、台東是這樣）。先看是不是 `prepare_*` 把鄉鎮配錯，確定是官方資料就比照 `leg_county_extra.csv` 的做法，縣市層級改用選區加總 |
 | `validate` 說「地圖找不到這些鄉鎮」 | 行政區改名或新設。`geo.py` 用「去掉區鄉鎮市的名字」配對；真的是新區要更新邊界檔（`SOURCES.md` 的 g0v 來源是 2010 年版） |
 | 總統當年有重新計票／補選 | 照 `fetch_cec.py` 的 `REDO` 做法補一筆 theme |
@@ -46,10 +46,23 @@ node scripts/test-server.js start; node scripts/test-server.js e2e --port <port>
 3. `analysis.py` 的 `END`（連續執政年數的終點）會自動取 `MAYOR_CYCLES` 最後一輪的投票日，不用改。
 4. `config/notes.json` 的 `nominal`：先看新一屆「換黨」的縣市，有人只是登記的政黨欄改變（同一人改登記）才補一條，地圖會用虛線標出。
 
+## 新增一種選舉（例：原住民立委、地方性公投）
+
+資料集的定義集中在 `config/datasets.json`（Python 與網站讀同一份；`export_json.py` 產生網站用的 `dist/election/datasets.json`，`sync-election.js` 複製到 kbs0830 的 `src/lib/election/`）。
+
+| 這種選舉像… | 要做的事 |
+|---|---|
+| 已有的一類（有候選人 candidate／只有政黨 party／公投 referendum），資料表欄位也相同 | 1. `config/datasets.json` 的 `datasets` 加一筆（id、label、file、kind、builder、cycles、group、turnoutRange、metrics、detect）<br>2. 抓取與清理腳本寫好、掛進 `update.py` 的 `GROUPS`<br>3. 跑 `update.py`、sync、測試。網站程式與 build_site 都不用改 |
+| 記錄形狀不同（多了欄位、要新的面板） | 上面的步驟＋在 `build_site.py` 加一個 builder（用 `assemble`／`share_rows`／`seat_list` 共用骨架，只寫 `pack`）並登記到 `BUILDERS`；網站加對應的 kind 與 view／面板 |
+| 新政黨顏色 | 只改 `config/datasets.json` 的 `parties`（網站讀同一份） |
+
+`validate.py` 會先檢查設定檔本身（id／file 重複、kind／cycles 寫錯、缺欄位）。
+
 ## 檔案分工（改哪裡）
 
 | 要改的 | 在哪 |
 |---|---|
+| 資料集定義、政黨色 | `config/datasets.json`（`src/datasets.py` 讀） |
 | 縣市長／議員／村里長有哪幾輪 | `src/registry.py` |
 | 人工註記（名義換黨、頁面註記） | `config/notes.json`（進 git；`data/` 不進 git） |
 | 一鍵更新與有哪幾組 | `src/update.py` |
