@@ -21,10 +21,10 @@ def first(path):
 
 
 def load_hist() -> tuple[pd.DataFrame, pd.DataFrame]:
-    c2n = code_to_county()
     stats, party = [], []
     for d in sorted(V.glob("hist_*")):
         date = d.name[5:]
+        c2n = code_to_county(date)
         for f in sorted(d.glob("tickets_*.json")):
             code = f.stem[len("tickets_"):]
             county = current(c2n[code], date) if code in c2n else None

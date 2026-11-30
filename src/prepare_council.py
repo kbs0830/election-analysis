@@ -17,10 +17,14 @@ from prepare_town import MERGED_MAYOR, RENAME, county_names, norm, town_key
 COUNCIL = RAW / "council"
 
 
-def code_to_county() -> dict[str, str]:
+def code_to_county(date: str) -> dict[str, str]:
+    """縣市代碼 → 縣市名。同一個代碼在不同年代可能是不同縣市（02_000 在 2006 前是舊高雄市、2010 起是新北市），
+    所以只看跟這場議員選舉相隔 1 年內的縣市長／總統選舉裡的名字（議員與縣市長同年選，縣市議員早 11 個月）。"""
     m: dict[str, set] = {}
-    for (_, _, pc), name in county_names().items():
-        m.setdefault(pc, set()).add(name)
+    y = int(date[:4])
+    for (_, d, pc), name in county_names().items():
+        if abs(int(d[:4]) - y) <= 1:
+            m.setdefault(pc, set()).add(name)
     return {pc: sorted(v)[0] for pc, v in m.items()}
 
 
@@ -34,10 +38,10 @@ def current(county: str, date: str):
 
 
 def load() -> tuple[pd.DataFrame, pd.DataFrame]:
-    c2n = code_to_county()
     town, seats = [], []
     for d in sorted(COUNCIL.glob("T[12]_*_T[123]")):
         subj, date, legis = d.name.split("_")
+        c2n = code_to_county(date)
         for f in sorted(d.glob("A_*.json")):
             code = f.stem[2:]
             county = current(c2n.get(code, ""), date) if code in c2n else None

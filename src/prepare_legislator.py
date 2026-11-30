@@ -74,7 +74,8 @@ def main() -> None:
     print("區域立委席次合計：", s.groupby("date").seats.sum().to_dict())
     print("政黨票 鄉鎮數／屆：", p.groupby("date").tkey.nunique().to_dict())
     nat = p.groupby(["date", "party"]).votes.sum().reset_index()
-    for d in ("2008-01-12", "2024-01-13"):
+    dates = sorted(nat.date.unique())
+    for d in (dates[0], dates[-1]):  # 第一屆有兩票制的與最新一屆（跟中選會公布的政黨票比例對）
         x = nat[nat.date == d].sort_values("votes", ascending=False).head(4)
         tot = nat[nat.date == d].votes.sum()
         print(d, [(r.party, r.votes, round(r.votes / tot * 100, 2)) for r in x.itertuples()], "合計", tot)

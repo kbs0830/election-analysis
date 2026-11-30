@@ -39,6 +39,16 @@ GitHub：https://github.com/kbs0830/election-analysis （remote 用 HTTPS，桌�
 
 ## 怎麼跑
 
+**日常更新（例：2028 總統＋立委公布後）只要一個指令**，細節與檢查表見 [docs/ADD_ELECTION.md](docs/ADD_ELECTION.md)：
+
+```powershell
+.venv\Scripts\python src\update.py --check   # 中選會有沒有我們還沒有的屆次
+.venv\Scripts\python src\update.py           # 抓 → 清理 → 產生網站與 JSON → 驗證（總統、立委、公投）
+```
+
+年份與輪次集中在 `src/registry.py`，人工註記在 `config/notes.json`，驗證規則在 `src/validate.py`。下面是各步驟個別怎麼跑。
+
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt

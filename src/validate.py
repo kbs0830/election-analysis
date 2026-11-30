@@ -1,0 +1,119 @@
+"""驗證 dist/election/*.json：對每個資料集、每一屆都跑同一套檢查，不寫死年份。新增一屆（例：2028）後自動套用。
+
+錯誤（exit 1）：資料不可能是對的 — 縣市層級跟鄉鎮加總對不起來、得票率加起來超過 100%、地圖找不到對應的縣市／鄉鎮、輪次沒排序。
+警告（不擋）：值得看一眼 — 最新一屆縣市數不是 22、某屆沒有鄉鎮資料、第一名與第二名的領先幅度跟票數不一致。
+最後印出「每個資料集最新一屆」的摘要，肉眼對一下新聞上的數字。
+
+  python src/validate.py
+"""
+import json
+import sys
+
+from paths import ROOT
+
+DIST = ROOT / "dist" / "election"
+# 地圖上本來就沒有多邊形的鄉鎮（太小，邊界檔沒有）：資料有、畫不出來，只在縣市層級與列表看得到
+NO_POLYGON = {("金門縣", "烏坵")}
+errors: list[str] = []
+warns: list[str] = []
+
+
+def load(name: str) -> dict:
+    return json.loads((DIST / name).read_text(encoding="utf-8"))
+
+
+def check_party(name: str, d: dict, counties: set[str], towns: dict, exact: bool) -> None:
+    """縣市長、總統、立委、議員、村里長：[前幾名, 領先, 投票率, 領先票數, 合計, …]。"""
+    cycles = d["cycles"]
+    if cycles != sorted(cycles, key=lambda c: d["dates"][c]):
+        errors.append(f"{name}: cycles 沒有依日期排序 {cycles}")
+    for cy in cycles:
+        if cy not in d["dates"]:
+            errors.append(f"{name}: {cy} 沒有日期")
+        if cy not in d["nat"]:
+            errors.append(f"{name}: {cy} 沒有縣市層級資料")
+            continue
+        unknown = set(d["nat"][cy]) - counties
+        if unknown:
+            errors.append(f"{name} {cy}: 地圖上找不到這些縣市 {sorted(unknown)}")
+        for county, rec in d["nat"][cy].items():
+            top = rec[0]
+            if sum(c[2] for c in top) > 100.05:
+                errors.append(f"{name} {cy} {county}: 得票率合計 {sum(c[2] for c in top):.2f}% > 100")
+            if len(top) > 1 and rec[0][0][2] < rec[0][1][2] - 1e-9 and name not in ("c", "v", "l"):
+                warns.append(f"{name} {cy} {county}: 前三名沒有依得票排序")
+            # 縣市層級 = 鄉鎮加總（有鄉鎮資料時）
+            tdata = d["town"].get(county, {}).get(cy)
+            if tdata:
+                tsum = sum(t[4] for t in tdata.values())
+                if tsum != rec[4]:
+                    msg = f"{name} {cy} {county}: 縣市有效票 {rec[4]:,} ≠ 鄉鎮加總 {tsum:,}（差 {rec[4] - tsum:+,}）"
+                    (errors if exact else warns).append(msg)
+                bad = [k for k in tdata if k not in towns.get(county, {}).get("t", {}) and (county, k) not in NO_POLYGON]
+                if bad:
+                    errors.append(f"{name} {cy} {county}: 地圖找不到這些鄉鎮 {bad}")
+            elif d["town"]:
+                warns.append(f"{name} {cy} {county}: 沒有鄉鎮資料")
+    last = cycles[-1]
+    if len(d["nat"][last]) != 22:
+        warns.append(f"{name} 最新一屆 {last}：只有 {len(d['nat'][last])} 個縣市（應該 22）")
+
+
+def check_ref(d: dict, counties: set[str], towns: dict) -> None:
+    for c in d["cases"]:
+        k = c["k"]
+        nat = d["nat"].get(k, {})
+        if len(nat) != 22:
+            errors.append(f"ref {k}: 縣市數 {len(nat)}（應該 22）")
+        for county, rec in nat.items():
+            tsum = [sum(t[i] for t in d["town"].get(county, {}).get(k, {}).values()) for i in range(4)]
+            if tsum != rec:
+                errors.append(f"ref {k} {county}: 縣市 {rec} ≠ 鄉鎮加總 {tsum}")
+            if rec[0] + rec[1] > rec[3]:
+                errors.append(f"ref {k} {county}: 同意＋不同意 > 投票數")
+        if c["res"] not in ("Y", "N"):
+            warns.append(f"ref {k}: 通過與否欄位是 {c['res']!r}")
+
+
+def summary(name: str, label: str, d: dict) -> str:
+    last = d["cycles"][-1]
+    nat = d["nat"][last]
+    tot = sum(r[4] for r in nat.values())
+    return f"{label}：{len(d['cycles'])} 屆，最新 {last}（{d['dates'][last]}），{len(nat)} 縣市，有效票合計 {tot:,}"
+
+
+def main() -> int:
+    counties = set(load("geo-county.json")["county"])
+    towns = load("geo-town.json")["town"]
+    labels = {"m": "縣市長", "p": "總統", "l": "立委", "c": "議員", "v": "村里長"}
+    lines = []
+    for name, label in labels.items():
+        if not (DIST / f"{name}.json").exists():
+            warns.append(f"沒有 {name}.json")
+            continue
+        d = load(f"{name}.json")
+        check_party(name, d, counties, towns, exact=name in ("m", "p", "c", "v"))  # 立委 2004 兩縣鄉鎮資料不完整（已知），只警告
+        lines.append(summary(name, label, d))
+    ref = load("ref.json")
+    check_ref(ref, counties, towns)
+    last = max(ref["cases"], key=lambda c: (c["date"], c["no"]))
+    lines.append(f"公投：{len(ref['cases'])} 案，最新 {last['date']} 案{last['no']}")
+    nominal = load("nominal.json")
+    for cy, notes in nominal.items():
+        if not isinstance(notes, dict) or set(notes) - counties:
+            errors.append(f"nominal[{cy}] 格式不對或有不存在的縣市（要 {{輪次: {{縣市: 說明}}}}）")
+
+    print("── 各資料集最新一屆（對一下新聞上的數字）──")
+    print("\n".join(lines))
+    print(f"\n警告 {len(warns)}、錯誤 {len(errors)}")
+    for w in warns[:40]:
+        print("  警告:", w)
+    if len(warns) > 40:
+        print(f"  …還有 {len(warns) - 40} 條警告")
+    for e in errors[:40]:
+        print("  錯誤:", e)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

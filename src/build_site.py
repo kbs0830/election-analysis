@@ -1,7 +1,7 @@
 """產生互動網站（site/）：index.html ＋ data/*.js（用 <script> 載入，雙擊 index.html 就能開，不需要伺服器）。
 
   site/data/geo.js    縣市界、各縣市的鄉鎮界（簡化後的 SVG path）
-  site/data/data.js   縣市長（1997–2026）、總統（1996–2024）的縣市／鄉鎮得票、投票率
+  site/data/data.js   縣市長、總統（輪次見 registry.py）的縣市／鄉鎮得票、投票率
 
 用法：python src/build_site.py   （先跑 prepare.py、analysis.py、prepare_town.py）
 """
@@ -15,21 +15,12 @@ from analysis import EXTRA
 from map_mayor import PARTY_COLOR, PARTY_SHORT
 from paths import PROCESSED, RAW, ROOT
 from prepare_town import town_key
+from registry import M_DATES, M_KEYS, m_cycle, nominal_notes
 
 SITE = ROOT / "site"
 COS = geo.COS
 INSETS = {"連江縣": (119.22, 25.45, 1.5), "金門縣": (119.22, 22.75, 2.2)}  # 離島搬到左側空白海面：目標左上角經度、緯度、放大倍率
 MANUAL_CENTER = {"新北市": (121.72, 24.88), "屏東縣": (120.62, 22.6), "台中市": (120.78, 24.25)}
-M_BASE = [1997, 2001, 2005, 2009, 2014, 2018, 2022, 2026]
-M_KEYS = ["1997/98", "2001/02", "2005/06", "2009/10", "2014", "2018", "2022", "2026"]
-M_DATES = {"1997/98": "1997-11-29", "2001/02": "2001-12-01", "2005/06": "2005-12-03", "2009/10": "2009-12-05", "2014": "2014-11-29", "2018": "2018-11-24", "2022": "2022-11-26", "2026": "2026-11-28"}
-
-
-def m_cycle(date: str) -> str | None:
-    """縣市長：把日期歸到同一輪（1998 的直轄市長與 1997 的縣市長是同一輪）。1994 沒有對應輪次，不放進地圖。"""
-    y = int(date[:4])
-    near = min(M_BASE, key=lambda b: abs(b - y))
-    return M_KEYS[M_BASE.index(near)] if abs(near - y) <= 1 else None
 
 
 # ---------- 地圖 ----------
@@ -107,7 +98,7 @@ def build_data() -> dict:
             town.setdefault(county, {}).setdefault(cy, {})[tk] = pack(g, tg)
             tname[f"{county}/{tk}"] = g.town.iloc[0]
         out[ds] = {"cycles": cycles, "dates": dates, "nat": nat, "town": town, "tname": tname}
-    out["nominal"] = {"新竹市": "2022 民眾黨 → 2026 登記為無黨籍（同一人連任）", "苗栗縣": "2022 無黨籍 → 2026 登記為國民黨", "金門縣": "2022 無黨籍 → 2026 登記為國民黨"}
+    out["nominal"] = nominal_notes()
     return out
 
 
