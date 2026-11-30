@@ -1,0 +1,136 @@
+{
+  "_說明": "資料集與政黨的唯一定義。Python（build_site／export_json／validate／update）跟網站（kbs0830 的 src/lib/election/datasets.json，由 sync-election.js 複製）讀同一份。新增一種選舉先看 docs/ADD_ELECTION.md「新增一種選舉」。",
+  "parties": {
+    "fallbackColor": "#b9a98a",
+    "color": {
+      "中國國民黨": "#1d4e9e",
+      "民主進步黨": "#1b8a3c",
+      "台灣民眾黨": "#12a5a5",
+      "無黨籍及未經政黨推薦": "#8a8a8a",
+      "新黨": "#c9a227",
+      "親民黨": "#e6762f",
+      "台灣團結聯盟": "#8c5a2b",
+      "建國黨": "#6b3fa0",
+      "時代力量": "#e0b100",
+      "台灣基進": "#a8483d",
+      "無黨團結聯盟": "#7f8c8d",
+      "勞動黨": "#c0392b",
+      "綠黨": "#5aa469",
+      "社會民主黨": "#d6336c",
+      "中華統一促進黨": "#6b4f9a"
+    },
+    "short": {
+      "中國國民黨": "國民黨",
+      "民主進步黨": "民進黨",
+      "台灣民眾黨": "民眾黨",
+      "無黨籍及未經政黨推薦": "無黨籍"
+    }
+  },
+  "datasets": [
+    {
+      "id": "M",
+      "label": "縣市長",
+      "file": "m",
+      "kind": "candidate",
+      "builder": "candidate",
+      "cycles": "mayor",
+      "group": "local",
+      "turnoutRange": [45, 90],
+      "exactSums": true,
+      "detect": {
+        "label": "縣市長／直轄市長",
+        "urls": ["elections/list/ELC_C1.json", "elections/list/ELC_C2.json"],
+        "where": { "has_data": true },
+        "minYear": 1997,
+        "hint": "要先在 registry.py 的 MAYOR_CYCLES 加一列"
+      },
+      "metrics": [
+        { "id": "party", "label": "政黨" },
+        { "id": "turnout", "label": "投票率" }
+      ]
+    },
+    {
+      "id": "P",
+      "label": "總統",
+      "file": "p",
+      "kind": "candidate",
+      "builder": "candidate",
+      "cycles": "year",
+      "group": "president",
+      "turnoutRange": [45, 90],
+      "exactSums": true,
+      "detect": { "label": "總統", "urls": ["elections/list/ELC_P0.json"], "where": { "has_data": true } },
+      "metrics": [
+        { "id": "party", "label": "政黨" },
+        { "id": "turnout", "label": "投票率" }
+      ]
+    },
+    {
+      "id": "L",
+      "label": "立委",
+      "file": "l",
+      "kind": "party",
+      "builder": "legislator",
+      "cycles": "year",
+      "group": "legislator",
+      "turnoutRange": [45, 90],
+      "exactSums": false,
+      "detect": { "label": "區域立委", "urls": ["elections/list/ELC_L0.json"], "where": { "has_data": true, "legislator_type_id": "L1" } },
+      "metrics": [
+        { "id": "party", "label": "區域最大政黨" },
+        { "id": "pv", "label": "政黨票最大政黨" },
+        { "id": "turnout", "label": "投票率" },
+        { "id": "indep", "label": "區域無黨籍占比" }
+      ]
+    },
+    {
+      "id": "R",
+      "label": "公投",
+      "file": "ref",
+      "kind": "referendum",
+      "builder": "referendum",
+      "cycles": "case",
+      "group": "ref",
+      "turnoutRange": [20, 75],
+      "detect": { "label": "公投", "urls": ["referendums/list/N.json"], "where": {} },
+      "metrics": [
+        { "id": "agree", "label": "同意率" },
+        { "id": "turnout", "label": "投票率" },
+        { "id": "thr", "label": "同意/選舉人" }
+      ]
+    },
+    {
+      "id": "C",
+      "label": "議員",
+      "file": "c",
+      "kind": "party",
+      "builder": "council",
+      "cycles": "mayor",
+      "group": "local",
+      "turnoutRange": [45, 90],
+      "exactSums": true,
+      "metrics": [
+        { "id": "party", "label": "最大政黨" },
+        { "id": "indep", "label": "無黨籍占比" }
+      ]
+    },
+    {
+      "id": "V",
+      "label": "村里長",
+      "file": "v",
+      "kind": "party",
+      "builder": "village",
+      "cycles": "mayor",
+      "group": "local",
+      "turnoutRange": [45, 90],
+      "exactSums": true,
+      "metrics": [
+        { "id": "party", "label": "最多里長政黨" },
+        { "id": "affil", "label": "政黨籍占比", "hi": 60, "long": "政黨籍里長占比" },
+        { "id": "female", "label": "女性占比", "hi": 60, "long": "女性里長占比" },
+        { "id": "unopp", "label": "無競爭占比", "hi": 100, "long": "無競爭（只有 1 人參選）村里占比" },
+        { "id": "turnout", "label": "投票率" }
+      ]
+    }
+  ]
+}

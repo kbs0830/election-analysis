@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from map_mayor import PARTY_COLOR, PARTY_SHORT
+from datasets import FALLBACK_COLOR, PARTY_COLOR, PARTY_SHORT
 from paths import FIGURES, PROCESSED, RAW
 from registry import M_DATES, M_KEYS
 
@@ -29,11 +29,10 @@ plt.rcParams["axes.unicode_minus"] = False
 END = pd.Timestamp(M_DATES[M_KEYS[-1]])  # 最新一輪的投票日（registry.py）；連續執政年數算到這天
 RENAME = {"台北縣": "新北市", "桃園縣": "桃園市"}  # 邊界相同，只是改名／改制
 MERGED_FROM_2010 = {"台中市", "台南市", "高雄市"}  # 2010 縣市合併，邊界改變 → 2010 起算
-EXTRA = {"新黨": "#c9a227", "親民黨": "#e6762f", "台灣團結聯盟": "#8c5a2b", "建國黨": "#6b3fa0"}
 
 
 def color(p: str) -> str:
-    return PARTY_COLOR.get(p) or EXTRA.get(p, "#b9a98a")
+    return PARTY_COLOR.get(p, FALLBACK_COLOR)
 
 
 def short(p: str) -> str:

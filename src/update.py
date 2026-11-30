@@ -16,11 +16,11 @@ import time
 
 import requests
 
+from datasets import DATASETS, DIST
 from paths import ROOT
 
 SRC = ROOT / "src"
 DB = "https://db.cec.gov.tw/static"
-DIST = ROOT / "dist" / "election"
 
 # 每一組：[抓取腳本…]、[清理腳本…]。順序有關：prepare_town 要在 fetch_more／fetch_town 之後，立委、公投各自獨立。
 GROUPS: dict[str, tuple[list[str], list[str]]] = {
@@ -30,6 +30,8 @@ GROUPS: dict[str, tuple[list[str], list[str]]] = {
     # 縣市長、議員、村里長：2026 起仍有一部分來自計票網站（fetch_*2026），中選會資料庫上線後可併進同一條自動流程
     "local": (["fetch_cec", "fetch_cec2026", "fetch_history", "fetch_council", "fetch_council2026", "fetch_village"], ["prepare", "analysis", "prepare_council", "prepare_village"]),
 }
+unknown = {d['group'] for d in DATASETS} - set(GROUPS)
+assert not unknown, f"config/datasets.json 的 group 不在 GROUPS：{unknown}"
 DEFAULT = ["president", "legislator", "ref"]
 
 
@@ -44,39 +46,38 @@ def get(url: str):
     raise RuntimeError(url)
 
 
-def have_dates(file: str, key: str = "dates") -> set[str]:
-    """我們已經有的投票日（從上次產生的 dist/election/*.json 讀）。"""
-    f = DIST / file
+def have_dates(d: dict) -> set[str]:
+    """我們已經有的投票日（從上次產生的 dist/election/<file>.json 讀）。"""
+    f = DIST / f"{d['file']}.json"
     if not f.exists():
         return set()
-    d = json.loads(f.read_text(encoding="utf-8"))
-    if file == "ref.json":
-        return {c["date"] for c in d["cases"]}
-    return set(d[key].values())
+    x = json.loads(f.read_text(encoding="utf-8"))
+    return {c["date"] for c in x["cases"]} if d["kind"] == "referendum" else set(x["dates"].values())
 
 
 def check_new() -> list[str]:
-    """跟中選會的清單比對，回傳「中選會有資料、我們還沒有」的屆次說明。"""
-    found = []
-    have_p = have_dates("p.json")
-    for t in get(f"{DB}/elections/list/ELC_P0.json")[0]["theme_items"]:
-        if t["has_data"] and t["vote_date"] not in have_p:
-            found.append(f"總統 {t['vote_date']}（{t['theme_name']}）")
-    have_l = have_dates("l.json")
-    for t in get(f"{DB}/elections/list/ELC_L0.json")[0]["theme_items"]:
-        if t["has_data"] and t["legislator_type_id"] == "L1" and t["vote_date"] not in have_l:
-            found.append(f"區域立委 {t['vote_date']}（{t['theme_name']}）")
-    have_r = have_dates("ref.json")
-    for c in get(f"{DB}/referendums/list/N.json")[0]["theme_items"]:
-        if c["vote_date"] not in have_r:
-            found.append(f"公投 {c['vote_date']} 案{c['case_no']}")
+    """跟中選會的清單比對（偵測規則寫在 config/datasets.json 的 detect），回傳「中選會有資料、我們還沒有」的屆次說明。"""
     from registry import MAYOR_CYCLES
-    have_m = have_dates("m.json")
-    for code in ("C1", "C2"):
-        for t in get(f"{DB}/elections/list/ELC_{code}.json")[0]["theme_items"]:
-            d = t["vote_date"]
-            if t["has_data"] and d[:4] >= "1997" and d not in have_m and d not in {x for _, x in MAYOR_CYCLES} and not any(abs(int(d[:4]) - int(k[:4])) <= 1 for k, _ in MAYOR_CYCLES):
-                found.append(f"縣市長／直轄市長 {d}（{t['theme_name']}）→ 要先在 registry.py 的 MAYOR_CYCLES 加一列")
+
+    found = []
+    for d in DATASETS:
+        det = d.get("detect")
+        if not det:
+            continue
+        have = have_dates(d)
+        for url in det["urls"]:
+            for t in get(f"{DB}/{url}")[0]["theme_items"]:
+                if any(t.get(k) != v for k, v in det["where"].items()):
+                    continue
+                date = t["vote_date"]
+                if date in have or int(date[:4]) < det.get("minYear", 0):
+                    continue
+                if d["cycles"] == "mayor":  # 登記過的輪次（同年或差一年內）不算新
+                    if date in {x for _, x in MAYOR_CYCLES} or any(abs(int(date[:4]) - int(k[:4])) <= 1 for k, _ in MAYOR_CYCLES):
+                        continue
+                what = f"案{t['case_no']}" if "case_no" in t else f"（{t['theme_name']}）"
+                hint = f" → {det['hint']}" if det.get("hint") else ""
+                found.append(f"{det['label']} {date}{' ' if what.startswith('案') else ''}{what}{hint}")
     return sorted(set(found))
 
 

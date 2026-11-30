@@ -15,18 +15,12 @@ import pandas as pd
 from matplotlib.colors import to_rgb
 from matplotlib.patches import Patch, Polygon
 
+from datasets import PARTY_COLOR, PARTY_SHORT  # 政黨色與簡稱在 config/datasets.json（網站讀同一份）
 from paths import FIGURES, PROCESSED, RAW
 
 plt.rcParams["font.sans-serif"] = ["Microsoft JhengHei", "Noto Sans CJK TC", "sans-serif"]
 plt.rcParams["axes.unicode_minus"] = False
 
-PARTY_COLOR = {
-    "中國國民黨": "#1d4e9e",
-    "民主進步黨": "#1b8a3c",
-    "台灣民眾黨": "#12a5a5",
-    "無黨籍及未經政黨推薦": "#8a8a8a",
-}
-PARTY_SHORT = {"中國國民黨": "國民黨", "民主進步黨": "民進黨", "台灣民眾黨": "民眾黨", "無黨籍及未經政黨推薦": "無黨籍"}
 MANUAL_CENTER = {"新北市": (121.72, 24.88), "屏東縣": (120.62, 22.6), "台中市": (120.78, 24.25)}  # 自動算的中心壓到邊界線時手動挪
 GEO_RENAME = {"桃園縣": "桃園市"}  # 地圖資料是 2010 年版，桃園 2014 年才改制
 OUTSIDE = {  # 太小的縣市，標籤放海上用引線連回去
