@@ -1,5 +1,5 @@
 {
-  "_說明": "資料集與政黨的唯一定義。Python（build_site／export_json／validate／update）跟網站（kbs0830 的 src/lib/election/datasets.json，由 sync-election.js 複製）讀同一份。新增一種選舉先看 docs/ADD_ELECTION.md「新增一種選舉」。",
+  "_說明": "資料集、政黨、輪次、更新流程的唯一定義。Python（build_site／export_json／validate／update）跟網站（kbs0830 的 src/lib/election/datasets.json，由 sync-election.js 複製）讀同一份。新增一種選舉看 docs/ADD_ELECTION.md「新增一種選舉」。",
   "parties": {
     "fallbackColor": "#b9a98a",
     "color": {
@@ -35,19 +35,60 @@
       "builder": "candidate",
       "cycles": "mayor",
       "group": "local",
-      "turnoutRange": [45, 90],
+      "turnoutRange": [
+        45,
+        90
+      ],
       "exactSums": true,
       "detect": {
         "label": "縣市長／直轄市長",
-        "urls": ["elections/list/ELC_C1.json", "elections/list/ELC_C2.json"],
-        "where": { "has_data": true },
+        "urls": [
+          "elections/list/ELC_C1.json",
+          "elections/list/ELC_C2.json"
+        ],
+        "where": {
+          "has_data": true
+        },
         "minYear": 1997,
         "hint": "要先在 registry.py 的 MAYOR_CYCLES 加一列"
       },
       "metrics": [
-        { "id": "party", "label": "政黨" },
-        { "id": "turnout", "label": "投票率" }
-      ]
+        {
+          "id": "party",
+          "label": "政黨",
+          "kind": "party",
+          "note": "圖例數字＝{unit}數；顏色越深＝第一名領先第二名越多。"
+        },
+        {
+          "id": "turnout",
+          "label": "投票率",
+          "kind": "turnout"
+        }
+      ],
+      "ui": {
+        "nodataNote": "該屆邊界與現行不同（縣市合併前）或沒有資料，不比較",
+        "nominal": true,
+        "historyNote": "台中、台南、高雄 2010 年合併後起算。",
+        "table": {
+          "winner": "當選",
+          "lead": {
+            "head": "領先(pt)",
+            "value": "pt"
+          },
+          "last": {
+            "head": "投票率",
+            "value": "turnout"
+          }
+        },
+        "relation": [
+          "turnout",
+          "dpp",
+          "kmt"
+        ],
+        "panel": [
+          "stats"
+        ]
+      }
     },
     {
       "id": "P",
@@ -57,13 +98,54 @@
       "builder": "candidate",
       "cycles": "year",
       "group": "president",
-      "turnoutRange": [45, 90],
+      "turnoutRange": [
+        45,
+        90
+      ],
       "exactSums": true,
-      "detect": { "label": "總統", "urls": ["elections/list/ELC_P0.json"], "where": { "has_data": true } },
+      "detect": {
+        "label": "總統",
+        "urls": [
+          "elections/list/ELC_P0.json"
+        ],
+        "where": {
+          "has_data": true
+        }
+      },
       "metrics": [
-        { "id": "party", "label": "政黨" },
-        { "id": "turnout", "label": "投票率" }
-      ]
+        {
+          "id": "party",
+          "label": "政黨",
+          "kind": "party",
+          "note": "圖例數字＝{unit}數；顏色越深＝第一名領先第二名越多。"
+        },
+        {
+          "id": "turnout",
+          "label": "投票率",
+          "kind": "turnout"
+        }
+      ],
+      "ui": {
+        "table": {
+          "winner": "當選",
+          "lead": {
+            "head": "領先(pt)",
+            "value": "pt"
+          },
+          "last": {
+            "head": "投票率",
+            "value": "turnout"
+          }
+        },
+        "relation": [
+          "turnout",
+          "dpp",
+          "kmt"
+        ],
+        "panel": [
+          "stats"
+        ]
+      }
     },
     {
       "id": "L",
@@ -73,15 +155,76 @@
       "builder": "legislator",
       "cycles": "year",
       "group": "legislator",
-      "turnoutRange": [45, 90],
+      "turnoutRange": [
+        45,
+        90
+      ],
       "exactSums": false,
-      "detect": { "label": "區域立委", "urls": ["elections/list/ELC_L0.json"], "where": { "has_data": true, "legislator_type_id": "L1" } },
+      "detect": {
+        "label": "區域立委",
+        "urls": [
+          "elections/list/ELC_L0.json"
+        ],
+        "where": {
+          "has_data": true,
+          "legislator_type_id": "L1"
+        }
+      },
       "metrics": [
-        { "id": "party", "label": "區域最大政黨" },
-        { "id": "pv", "label": "政黨票最大政黨" },
-        { "id": "turnout", "label": "投票率" },
-        { "id": "indep", "label": "區域無黨籍占比" }
-      ]
+        {
+          "id": "party",
+          "label": "區域最大政黨",
+          "kind": "party",
+          "tableWinner": "區域最大政黨",
+          "note": "區域立委：該地區所有選區的候選人得票依政黨加總；無黨籍不參與排名（占比另列）。選區不等於行政區，這是「各政黨在這個地區拿到多少區域票」。圖例數字＝{unit}數。"
+        },
+        {
+          "id": "pv",
+          "label": "政黨票最大政黨",
+          "kind": "pv",
+          "tableWinner": "政黨票最大政黨",
+          "note": "不分區政黨票（2008 年起的兩票制，另一張選票）：該地區得票最多的政黨；2008 前沒有。圖例數字＝{unit}數。"
+        },
+        {
+          "id": "turnout",
+          "label": "投票率",
+          "kind": "turnout"
+        },
+        {
+          "id": "indep",
+          "label": "區域無黨籍占比",
+          "kind": "share",
+          "value": "indep",
+          "hi": 60,
+          "long": "無黨籍區域立委得票占比",
+          "tip": "{name}：無黨籍區域立委得票 {v}%"
+        }
+      ],
+      "ui": {
+        "panel": [
+          "stats",
+          "pv",
+          "seats"
+        ],
+        "seatsLabel": "區域立委席次",
+        "runLabel": "連續為區域得票最多的政黨",
+        "table": {
+          "winner": "區域最大政黨",
+          "lead": {
+            "head": "領先(pt)",
+            "value": "pt"
+          },
+          "last": {
+            "head": "投票率",
+            "value": "turnout"
+          }
+        },
+        "relation": [
+          "turnout",
+          "dpp",
+          "kmt"
+        ]
+      }
     },
     {
       "id": "R",
@@ -91,13 +234,37 @@
       "builder": "referendum",
       "cycles": "case",
       "group": "ref",
-      "turnoutRange": [20, 75],
-      "detect": { "label": "公投", "urls": ["referendums/list/N.json"], "where": {} },
+      "turnoutRange": [
+        20,
+        75
+      ],
+      "detect": {
+        "label": "公投",
+        "urls": [
+          "referendums/list/N.json"
+        ],
+        "where": {}
+      },
       "metrics": [
-        { "id": "agree", "label": "同意率" },
-        { "id": "turnout", "label": "投票率" },
-        { "id": "thr", "label": "同意/選舉人" }
-      ]
+        {
+          "id": "agree",
+          "label": "同意率"
+        },
+        {
+          "id": "turnout",
+          "label": "投票率"
+        },
+        {
+          "id": "thr",
+          "label": "同意/選舉人"
+        }
+      ],
+      "ui": {
+        "relation": [
+          "turnout",
+          "agree"
+        ]
+      }
     },
     {
       "id": "C",
@@ -107,12 +274,54 @@
       "builder": "council",
       "cycles": "mayor",
       "group": "local",
-      "turnoutRange": [45, 90],
+      "turnoutRange": [
+        45,
+        90
+      ],
       "exactSums": true,
       "metrics": [
-        { "id": "party", "label": "最大政黨" },
-        { "id": "indep", "label": "無黨籍占比" }
-      ]
+        {
+          "id": "party",
+          "label": "最大政黨",
+          "kind": "party",
+          "note": "最大政黨＝議員得票最多的政黨（只計區域議員；無黨籍不是一個政黨，不參與排名，占比另列在明細）；顏色越深＝領先第二大政黨越多。圖例數字＝{unit}數。"
+        },
+        {
+          "id": "indep",
+          "label": "無黨籍占比",
+          "kind": "share",
+          "value": "indep",
+          "hi": 60,
+          "long": "無黨籍議員得票占比",
+          "tip": "{name}：無黨籍議員得票 {v}%"
+        }
+      ],
+      "ui": {
+        "tipSuffix": "（議員得票）",
+        "nodataNote": "該屆邊界與現行不同（縣市合併前）或沒有資料",
+        "panel": [
+          "stats",
+          "seats"
+        ],
+        "seatsLabel": "席次",
+        "runLabel": "連續為最大政黨",
+        "table": {
+          "winner": "最大政黨",
+          "lead": {
+            "head": "領先(pt)",
+            "value": "pt"
+          },
+          "last": {
+            "head": "無黨籍占比",
+            "value": "indep"
+          }
+        },
+        "relation": [
+          "turnout",
+          "dpp",
+          "kmt"
+        ]
+      }
     },
     {
       "id": "V",
@@ -122,15 +331,191 @@
       "builder": "village",
       "cycles": "mayor",
       "group": "local",
-      "turnoutRange": [45, 90],
+      "turnoutRange": [
+        45,
+        90
+      ],
       "exactSums": true,
       "metrics": [
-        { "id": "party", "label": "最多里長政黨" },
-        { "id": "affil", "label": "政黨籍占比", "hi": 60, "long": "政黨籍里長占比" },
-        { "id": "female", "label": "女性占比", "hi": 60, "long": "女性里長占比" },
-        { "id": "unopp", "label": "無競爭占比", "hi": 100, "long": "無競爭（只有 1 人參選）村里占比" },
-        { "id": "turnout", "label": "投票率" }
+        {
+          "id": "party",
+          "label": "最多里長政黨",
+          "kind": "party",
+          "note": "最多里長政黨＝當選里長所屬政黨最多的政黨（無黨籍不是一個政黨，不參與排名）；顏色越深＝領先第二名的里長數占比越高。圖例數字＝{unit}數。"
+        },
+        {
+          "id": "affil",
+          "label": "政黨籍占比",
+          "hi": 60,
+          "long": "政黨籍里長占比",
+          "kind": "share",
+          "value": "affil",
+          "tip": "{name}：政黨籍里長占比 {v}%（{n} 個村里）",
+          "note": "一個村里一場選舉；占比＝該地區所有村里當選人中的比例。"
+        },
+        {
+          "id": "female",
+          "label": "女性占比",
+          "hi": 60,
+          "long": "女性里長占比",
+          "kind": "share",
+          "value": "female",
+          "tip": "{name}：女性里長占比 {v}%（{n} 個村里）",
+          "note": "一個村里一場選舉；占比＝該地區所有村里當選人中的比例。"
+        },
+        {
+          "id": "unopp",
+          "label": "無競爭占比",
+          "hi": 100,
+          "long": "無競爭（只有 1 人參選）村里占比",
+          "kind": "share",
+          "value": "unopp",
+          "tip": "{name}：無競爭（只有 1 人參選）村里占比 {v}%（{n} 個村里）",
+          "note": "一個村里一場選舉；占比＝該地區所有村里當選人中的比例。"
+        },
+        {
+          "id": "turnout",
+          "label": "投票率",
+          "kind": "turnout"
+        }
+      ],
+      "ui": {
+        "panel": [
+          "villageStats"
+        ],
+        "runLabel": "連續為里長最多的政黨",
+        "table": {
+          "winner": "最多里長政黨",
+          "lead": {
+            "head": "村里數",
+            "value": "villages"
+          },
+          "last": {
+            "head": "政黨籍／女性",
+            "value": "affilFemale"
+          }
+        },
+        "relation": [
+          "turnout"
+        ]
+      }
+    }
+  ],
+  "vocab": {
+    "metricKind": [
+      "party",
+      "pv",
+      "turnout",
+      "share"
+    ],
+    "value": [
+      "indep",
+      "affil",
+      "female",
+      "unopp"
+    ],
+    "panel": [
+      "stats",
+      "villageStats",
+      "pv",
+      "seats"
+    ],
+    "tableLead": [
+      "pt",
+      "villages"
+    ],
+    "tableLast": [
+      "turnout",
+      "indep",
+      "affilFemale"
+    ],
+    "relation": [
+      "turnout",
+      "dpp",
+      "kmt",
+      "agree"
+    ]
+  },
+  "mayorCycles": [
+    [
+      "1997/98",
+      "1997-11-29"
+    ],
+    [
+      "2001/02",
+      "2001-12-01"
+    ],
+    [
+      "2005/06",
+      "2005-12-03"
+    ],
+    [
+      "2009/10",
+      "2009-12-05"
+    ],
+    [
+      "2014",
+      "2014-11-29"
+    ],
+    [
+      "2018",
+      "2018-11-24"
+    ],
+    [
+      "2022",
+      "2022-11-26"
+    ],
+    [
+      "2026",
+      "2026-11-28"
+    ]
+  ],
+  "groups": {
+    "president": {
+      "fetch": [
+        "fetch_more",
+        "fetch_town"
+      ],
+      "prepare": [
+        "prepare_town"
+      ]
+    },
+    "legislator": {
+      "fetch": [
+        "fetch_legislator"
+      ],
+      "prepare": [
+        "prepare_legislator"
+      ]
+    },
+    "ref": {
+      "fetch": [
+        "fetch_ref"
+      ],
+      "prepare": [
+        "prepare_ref"
+      ]
+    },
+    "local": {
+      "fetch": [
+        "fetch_cec",
+        "fetch_cec2026",
+        "fetch_history",
+        "fetch_council",
+        "fetch_council2026",
+        "fetch_village"
+      ],
+      "prepare": [
+        "prepare",
+        "analysis",
+        "prepare_council",
+        "prepare_village"
       ]
     }
+  },
+  "defaultGroups": [
+    "president",
+    "legislator",
+    "ref"
   ]
 }

@@ -41,31 +41,50 @@ node scripts/test-server.js start; node scripts/test-server.js e2e --port <port>
 
 四年一輪，三個選舉同一天。目前 2026 一部分來自計票網站（`fetch_*2026.py`，HTML），中選會資料庫上線後就能改成跟 2022 以前同一條自動流程（`fetch_town`、`fetch_council`、`fetch_village` 都是列表驅動）。
 
-1. `src/registry.py` 的 `MAYOR_CYCLES` 加一列 `("2030", "2030-11-28")`（投票日以中選會公告為準）。`update.py --check` 發現新的縣市長屆次但沒登記時會提醒。
+1. `config/datasets.json` 的 `mayorCycles` 加一列 `("2030", "2030-11-28")`（投票日以中選會公告為準）。`update.py --check` 發現新的縣市長屆次但沒登記時會提醒。
 2. `python src\update.py --local`（會跑 `local` 組：縣市長、歷屆分析、議員、村里長）。2030 若又是先出現在計票網站，要複製 `fetch_cec2026.py`／`fetch_council2026.py` 的做法（改網址的年份與代碼），之後再換成資料庫版。
 3. `analysis.py` 的 `END`（連續執政年數的終點）會自動取 `MAYOR_CYCLES` 最後一輪的投票日，不用改。
 4. `config/notes.json` 的 `nominal`：先看新一屆「換黨」的縣市，有人只是登記的政黨欄改變（同一人改登記）才補一條，地圖會用虛線標出。
 
 ## 新增一種選舉（例：原住民立委、地方性公投）
 
-資料集的定義集中在 `config/datasets.json`（Python 與網站讀同一份；`export_json.py` 產生網站用的 `dist/election/datasets.json`，`sync-election.js` 複製到 kbs0830 的 `src/lib/election/`）。
+**所有定義都在 `config/datasets.json`**（Python 與網站讀同一份；`export_json.py` 產生 `dist/election/datasets.json`，`sync-election.js` 複製到 kbs0830 的 `src/lib/election/`，`meta.json` 的 `configHash` 讓網站測試抓得到沒同步）：
 
-| 這種選舉像… | 要做的事 |
+| 區塊 | 內容 |
 |---|---|
-| 已有的一類（有候選人 candidate／只有政黨 party／公投 referendum），資料表欄位也相同 | 1. `config/datasets.json` 的 `datasets` 加一筆（id、label、file、kind、builder、cycles、group、turnoutRange、metrics、detect）<br>2. 抓取與清理腳本寫好、掛進 `update.py` 的 `GROUPS`<br>3. 跑 `update.py`、sync、測試。網站程式與 build_site 都不用改 |
-| 記錄形狀不同（多了欄位、要新的面板） | 上面的步驟＋在 `build_site.py` 加一個 builder（用 `assemble`／`share_rows`／`seat_list` 共用骨架，只寫 `pack`）並登記到 `BUILDERS`；網站加對應的 kind 與 view／面板 |
-| 新政黨顏色 | 只改 `config/datasets.json` 的 `parties`（網站讀同一份） |
+| `parties` | 政黨顏色、簡稱、備用色 |
+| `datasets[]` | 每個資料集：`id／label／file／kind／builder／cycles／group／turnoutRange／exactSums／detect／metrics／ui` |
+| `groups`、`defaultGroups` | `update.py` 每一組要跑哪些抓取、清理腳本 |
+| `mayorCycles` | 縣市長／議員／村里長的輪次與投票日（2030 加一列） |
+| `vocab` | 設定檔允許用的名字（指標類型、取值方式、面板區塊、列表欄位）；`validate.py` 與網站測試都會檢查 |
 
-`validate.py` 會先檢查設定檔本身（id／file 重複、kind／cycles 寫錯、缺欄位）。
+**新增一個資料集的步驟**
+
+1. 寫抓取與清理腳本（資料來源不同，這部分一定是新程式），輸出到 `data/processed/*.csv`。
+2. `config/datasets.json`：
+   - `datasets` 加一筆。`kind` 是 `candidate`（有候選人）／`party`（只有政黨）／`referendum`。`builder` 選 `build_site.py` 的 `BUILDERS` 裡現成的，記錄形狀跟現有的一樣就能用。
+   - `metrics[]` 每個指標要有 `kind`：`party`（第一名政黨上色）、`pv`（政黨票）、`turnout`、`share`（某個比例，要 `value`＋`hi`）。文字寫在 `tip`（提示範本，`{name}／{v}／{n}`）、`note`（地圖說明，`{unit}`）、`long`（圖例標題）。
+   - `ui` 寫畫面細節：`panel`（明細面板區塊，照順序）、`table`（列表表頭與兩欄算法）、`runLabel`、`tipSuffix`、`nodataNote`、`historyNote`、`seatsLabel`、`relation`（人口關係圖可選的縱軸）、`nominal`（縣市層級要不要標名義換黨）。
+   - `groups` 加一組（或把腳本加進現有的組），`defaultGroups` 決定預設跑哪些。
+3. `python src/update.py`（`validate.py` 會先檢查設定檔本身：id／file 重複、名字不在 `vocab`、腳本不存在）。
+4. 網站：`node scripts/sync-election.js`，跑 `vitest run src/lib/election`。**資料集用到的指標、面板、列表欄位都在 `vocab` 裡時，網站程式一行都不用改**——測試會對每個資料集每個指標畫一次地圖，確認沒有 `undefined`／`NaN`。
+
+**什麼時候還是要寫程式**（因為是「記錄的形狀」，不是設定）
+
+| 狀況 | 要做的事 |
+|---|---|
+| 新的記錄形狀（欄位跟現有的不同） | `build_site.py` 加一個 builder 登記到 `BUILDERS`（用 `assemble`／`share_rows`／`seat_list` 共用骨架，只寫 `pack`） |
+| 新的取值方式（`share` 的 `value`） | 網站 `model.ts` 的 `VALUES` 加一個函式，名字加進 `vocab.value`（兩邊的清單測試會逼你一起改） |
+| 新的明細面板區塊／列表欄位算法 | `ElectionPanel.tsx` 的 `BLOCKS`、`ElectionTable.tsx` 的 `LEAD`／`LAST` 加一個，名字加進 `vocab`，`model.ts` 的 `PANEL_BLOCKS／TABLE_LEADS／TABLE_LASTS` 也加 |
+| 全新的 `kind`（例如不是政黨也不是同意／不同意） | 網站 `view.ts`／面板要新增那一類的畫法，這是唯一還要動畫面邏輯的情況 |
 
 ## 檔案分工（改哪裡）
 
 | 要改的 | 在哪 |
 |---|---|
-| 資料集定義、政黨色 | `config/datasets.json`（`src/datasets.py` 讀） |
-| 縣市長／議員／村里長有哪幾輪 | `src/registry.py` |
+| 資料集、政黨色、輪次、更新組別、畫面文字 | `config/datasets.json`（`src/datasets.py` 讀；輪次由 `src/registry.py` 轉成 `MAYOR_CYCLES`） |
 | 人工註記（名義換黨、頁面註記） | `config/notes.json`（進 git；`data/` 不進 git） |
-| 一鍵更新與有哪幾組 | `src/update.py` |
+| 一鍵更新的流程 | `src/update.py`（組別在 `config/datasets.json` 的 `groups`） |
 | 驗證規則（會跑在每一屆） | `src/validate.py` |
 | 匯出給網站的格式 | `src/export_json.py` → `dist/election/*.json` |
 | 網站怎麼讀 | kbs0830：`src/lib/election/`（純函式＋單元測試）、`src/components/election/` |

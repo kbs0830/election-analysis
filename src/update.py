@@ -16,23 +16,18 @@ import time
 
 import requests
 
-from datasets import DATASETS, DIST
+from datasets import CONFIG, DATASETS, DIST
 from paths import ROOT
 
 SRC = ROOT / "src"
 DB = "https://db.cec.gov.tw/static"
 
 # 每一組：[抓取腳本…]、[清理腳本…]。順序有關：prepare_town 要在 fetch_more／fetch_town 之後，立委、公投各自獨立。
-GROUPS: dict[str, tuple[list[str], list[str]]] = {
-    "president": (["fetch_more", "fetch_town"], ["prepare_town"]),
-    "legislator": (["fetch_legislator"], ["prepare_legislator"]),
-    "ref": (["fetch_ref"], ["prepare_ref"]),
-    # 縣市長、議員、村里長：2026 起仍有一部分來自計票網站（fetch_*2026），中選會資料庫上線後可併進同一條自動流程
-    "local": (["fetch_cec", "fetch_cec2026", "fetch_history", "fetch_council", "fetch_council2026", "fetch_village"], ["prepare", "analysis", "prepare_council", "prepare_village"]),
-}
+# 組別定義在 config/datasets.json 的 groups（縣市長、議員、村里長那組 2026 起仍有一部分來自計票網站）
+GROUPS: dict[str, tuple[list[str], list[str]]] = {n: (g["fetch"], g["prepare"]) for n, g in CONFIG["groups"].items()}
 unknown = {d['group'] for d in DATASETS} - set(GROUPS)
 assert not unknown, f"config/datasets.json 的 group 不在 GROUPS：{unknown}"
-DEFAULT = ["president", "legislator", "ref"]
+DEFAULT = CONFIG["defaultGroups"]
 
 
 def get(url: str):

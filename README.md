@@ -46,7 +46,7 @@ GitHub：https://github.com/kbs0830/election-analysis （remote 用 HTTPS，桌�
 .venv\Scripts\python src\update.py           # 抓 → 清理 → 產生網站與 JSON → 驗證（總統、立委、公投）
 ```
 
-年份與輪次集中在 `src/registry.py`，人工註記在 `config/notes.json`，驗證規則在 `src/validate.py`。下面是各步驟個別怎麼跑。
+資料集、政黨色、輪次、更新組別、畫面文字集中在 `config/datasets.json`，人工註記在 `config/notes.json`，驗證規則在 `src/validate.py`。下面是各步驟個別怎麼跑。
 
 
 ```powershell

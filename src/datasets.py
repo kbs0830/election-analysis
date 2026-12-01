@@ -56,4 +56,47 @@ def problems() -> list[str]:
         mids = [m["id"] for m in d.get("metrics", [])]
         if len(set(mids)) != len(mids):
             out.append(f"datasets.json {d['id']}：metrics 的 id 重複")
+        out += ui_problems(d)
+    out += group_problems()
+    return out
+
+
+def ui_problems(d: dict) -> list[str]:
+    """畫面設定（指標類型、面板區塊、列表欄位）只能用 vocab 裡列的名字；網站端有同一份清單的測試。"""
+    v, i, out = CONFIG["vocab"], d["id"], []
+    ui = d.get("ui", {})
+    for m in d.get("metrics", []):
+        if d["kind"] == "referendum":
+            continue
+        if m.get("kind") not in v["metricKind"]:
+            out.append(f"datasets.json {i}.{m['id']}：kind 要是 {v['metricKind']}")
+        if m.get("kind") == "share" and (m.get("value") not in v["value"] or not m.get("hi")):
+            out.append(f"datasets.json {i}.{m['id']}：share 要有 value（{v['value']}）與 hi")
+    for b in ui.get("panel", []):
+        if b not in v["panel"]:
+            out.append(f"datasets.json {i}：panel 的 {b} 不在 {v['panel']}")
+    for r in ui.get("relation", []):
+        if r not in v["relation"]:
+            out.append(f"datasets.json {i}：relation 的 {r} 不在 {v['relation']}")
+    t = ui.get("table")
+    if d["kind"] != "referendum" and t:
+        if t["lead"]["value"] not in v["tableLead"] or t["last"]["value"] not in v["tableLast"]:
+            out.append(f"datasets.json {i}：table 的 lead／last 要是 {v['tableLead']}／{v['tableLast']}")
+    return out
+
+
+def group_problems() -> list[str]:
+    """update.py 的組別：每個資料集的 group 要有定義，每支腳本要存在。"""
+    out = []
+    src = ROOT / "src"
+    for name, g in CONFIG["groups"].items():
+        for script in g["fetch"] + g["prepare"]:
+            if not (src / f"{script}.py").exists():
+                out.append(f"datasets.json groups.{name}：找不到 src/{script}.py")
+    for d in DATASETS:
+        if d["group"] not in CONFIG["groups"]:
+            out.append(f"datasets.json {d['id']}：group {d['group']} 沒有定義")
+    for n in CONFIG["defaultGroups"]:
+        if n not in CONFIG["groups"]:
+            out.append(f"datasets.json defaultGroups：{n} 沒有定義")
     return out

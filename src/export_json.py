@@ -7,6 +7,7 @@
 
 用法：python src/export_json.py   （先跑 build_site.py）
 """
+import hashlib
 import json
 from datetime import date
 
@@ -25,6 +26,7 @@ def write(name: str, obj: dict) -> None:
 def web_config() -> dict:
     return {
         "parties": CONFIG["parties"],
+        "vocab": CONFIG["vocab"],
         "datasets": [{k: v for k, v in d.items() if k not in PY_ONLY} for d in DATASETS],
     }
 
@@ -43,7 +45,9 @@ def main() -> None:
     write("datasets.json", web_config())
     files = {f.name: f.stat().st_size for f in sorted(DIST.glob("*.json")) if f.name != "meta.json"}
     info = {d["id"]: dataset_info(d) for d in DATASETS if (DIST / f"{d['file']}.json").exists()}
-    write("meta.json", {"generated": date.today().isoformat(), "files": files, "datasets": info, "caveats": notes.get("caveats", [])})
+    # 網站裡的 datasets.json 是複製過去的；hash 讓網站端測試抓得到「沒同步」或「被手改」
+    config_hash = hashlib.sha1((DIST / "datasets.json").read_text(encoding="utf-8").encode()).hexdigest()
+    write("meta.json", {"generated": date.today().isoformat(), "configHash": config_hash, "files": files, "datasets": info, "caveats": notes.get("caveats", [])})
     for n, size in files.items():
         print(f"{n:16s} {size / 1024:7.0f} KB")
     assert set(info) <= set(BY_ID)
