@@ -3,8 +3,7 @@
 自己無聊研究的個人專案（**不是學校專案**）：用 Python 分析台灣選舉，把每個分析寫成部落格文章。
 今年（2026）是九合一地方選舉，先從上一屆（2022）縣市長選舉開始。
 
-位置：`C:\Users\user\Desktop\election-analysis`（獨立專案，不在網站 repo 裡；寫好的文章再複製到網站的 `content/blog/`，frontmatter 用 `series: "選舉數據分析"`）。
-GitHub：https://github.com/kbs0830/election-analysis （remote 用 HTTPS，桌機沒有 SSH 金鑰）
+獨立專案（不在網站 repo 裡）：寫好的文章再放到 [kbs0830.com 部落格](https://kbs0830.com/blog)，系列名稱「選舉數據分析」。
 
 ## 看成果（互動網站）
 
