@@ -499,10 +499,8 @@
     "local": {
       "fetch": [
         "fetch_cec",
-        "fetch_cec2026",
         "fetch_history",
         "fetch_council",
-        "fetch_council2026",
         "fetch_village"
       ],
       "prepare": [

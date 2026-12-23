@@ -39,10 +39,10 @@ node scripts/test-server.js start; node scripts/test-server.js e2e --port <port>
 
 ## 縣市長、議員、村里長（2030 才輪到）
 
-四年一輪，三個選舉同一天。目前 2026 一部分來自計票網站（`fetch_*2026.py`，HTML），中選會資料庫上線後就能改成跟 2022 以前同一條自動流程（`fetch_town`、`fetch_council`、`fetch_village` 都是列表驅動）。
+四年一輪，三個選舉同一天。2026 已全部改用中選會選舉資料庫，跟歷屆同一套資料夾與清理程式；抓取用 `src/fetch_official.py <投票日>`（一次一個、間隔 2 秒以上，被擋會停下來。資料庫會擋連續請求，不要用 8 條同時抓的舊腳本去抓新的一屆）。
 
 1. `config/datasets.json` 的 `mayorCycles` 加一列 `("2030", "2030-11-28")`（投票日以中選會公告為準）。`update.py --check` 發現新的縣市長屆次但沒登記時會提醒。
-2. `python src\update.py --local`（會跑 `local` 組：縣市長、歷屆分析、議員、村里長）。2030 若又是先出現在計票網站，要複製 `fetch_cec2026.py`／`fetch_council2026.py` 的做法（改網址的年份與代碼），之後再換成資料庫版。
+2. 資料庫有資料之後：`python src\fetch_official.py 2030-11-xx --stage check` 看欄位，再不加 `--stage` 抓全部，然後 `python src\update.py --only president,local --skip-fetch` 重產（縣市長的鄉鎮資料在 `prepare_town`，屬 president 組）。以前的做法是 `python src\update.py --local`（會跑 `local` 組：縣市長、歷屆分析、議員、村里長）。2030 若又是先出現在計票網站，要複製 `fetch_cec2026.py`／`fetch_council2026.py` 的做法（改網址的年份與代碼），之後再換成資料庫版。村里長同票的官方檔只標「?」、不註記抽籤結果，`prepare_village.py` 記成 pending；計票網站沒辦選舉的村里會出現「方零二」這種測試名字，不要當真。
 3. `analysis.py` 的 `END`（連續執政年數的終點）會自動取 `MAYOR_CYCLES` 最後一輪的投票日，不用改。
 4. `config/notes.json` 的 `nominal`：先看新一屆「換黨」的縣市，有人只是登記的政黨欄改變（同一人改登記）才補一條，地圖會用虛線標出。
 

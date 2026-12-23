@@ -53,13 +53,13 @@ def load_elections() -> pd.DataFrame:
     old = pd.concat(frames).rename(columns={"ticket_num": "votes", "ticket_percent": "pct", "is_victor": "mark"})
     old["is_winner"] = old["mark"].str.strip() == "*"
     old["area"] = old["area_name"].str.replace("臺", "台")
-    new = pd.read_csv(PROCESSED / "mayor_all.csv")
-    new = new[new.year == 2026].assign(date=pd.Timestamp("2026-11-28"))
     cols = ["date", "area", "cand_name", "party_name", "votes", "pct", "is_winner"]
-    df = pd.concat([old[cols], new[cols]], ignore_index=True)
+    df = old[cols].copy()  # 2026 也在 history/ 裡（正式資料），不要再從 mayor_all.csv 併一次
+    assert not df.duplicated(["date", "area", "cand_name"]).any(), "同一位候選人出現兩次：某一屆被重複讀進來"
+    current = set(df[df.date == df.date.max()].area)
     df["area"] = df["area"].replace(RENAME)
     # 只留現行 22 縣市，且邊界一致的選舉
-    df = df[df.area.isin(set(new.area))]
+    df = df[df.area.isin(current)]
     df = df[~(df.area.isin(MERGED_FROM_2010) & (df.date < "2010-01-01"))]
     df["year"] = df.date.dt.year
     return df.sort_values(["area", "date", "votes"], ascending=[True, True, False]).reset_index(drop=True)

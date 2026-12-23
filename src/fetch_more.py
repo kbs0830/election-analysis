@@ -1,12 +1,11 @@
-"""補抓：總統副總統選舉（1996–2024）得票與選舉概況、歷屆縣市長／直轄市長選舉概況（投票率）、2026 選舉概況。
+"""補抓：總統副總統選舉（1996–2024）得票與選舉概況、歷屆縣市長／直轄市長選舉概況（投票率）。
 
-資料來源與 fetch_cec.py 相同（中選會選舉資料庫靜態 JSON，C 層級＝全國各縣市一次拿到），2026 來自計票網站的 SC 頁。
+資料來源與 fetch_cec.py 相同（中選會選舉資料庫靜態 JSON，C 層級＝全國各縣市一次拿到）。
 """
 import json
 
 import requests
 
-from fetch_cec2026 import AREAS
 from paths import RAW
 
 DB = "https://db.cec.gov.tw/static/elections"
@@ -43,14 +42,6 @@ def main() -> None:
         for t in get(f"{DB}/list/ELC_{code}.json").json()[0]["theme_items"]:
             if t["has_data"]:
                 save_json(f"{DB}/data/profiles/ELC/{code}/00/{t['theme_id']}/C/{ALL_TW}", f"{code}_profiles_{t['vote_date']}.json")
-
-    # 3. 2026：計票網站的選舉概況頁（SC）。「總計」那列＝全縣市
-    for code, name in AREAS.items():
-        r = get(f"https://vote.cec.gov.tw/2026-local/zh-TW/SC/{code}000000000000.html")
-        r.encoding = "utf-8"
-        assert name in r.text
-        (OUT / f"SC2026_{code}.html").write_text(r.text, encoding="utf-8")
-    print("OK 2026 SC x", len(AREAS))
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ SRC = ROOT / "src"
 DB = "https://db.cec.gov.tw/static"
 
 # 每一組：[抓取腳本…]、[清理腳本…]。順序有關：prepare_town 要在 fetch_more／fetch_town 之後，立委、公投各自獨立。
-# 組別定義在 config/datasets.json 的 groups（縣市長、議員、村里長那組 2026 起仍有一部分來自計票網站）
+# 組別定義在 config/datasets.json 的 groups（縣市長、議員、村里長那組叫 local）
 GROUPS: dict[str, tuple[list[str], list[str]]] = {n: (g["fetch"], g["prepare"]) for n, g in CONFIG["groups"].items()}
 unknown = {d['group'] for d in DATASETS} - set(GROUPS)
 assert not unknown, f"config/datasets.json 的 group 不在 GROUPS：{unknown}"

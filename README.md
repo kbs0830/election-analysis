@@ -52,7 +52,7 @@
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python src\fetch_cec.py       # 1a. 抓 2022 縣市長／直轄市長得票（舊資料庫 JSON）
-.venv\Scripts\python src\fetch_cec2026.py   # 1b. 抓 2026 得票（115年計票網站 HTML 表格）
+.venv\Scripts\python src\fetch_official.py 2026-11-28   # 1b. 抓 2026 縣市長、議員、村里長的正式檔（約 9 分鐘）
 .venv\Scripts\python src\prepare.py         # 2. 合併清理 → data/processed/mayor_all.csv（含當選人檢查）
 .venv\Scripts\python src\map_mayor.py 2022  # 3. 畫版圖：2022／2026／diff（換黨對照）
 # 4. 歷屆分析（先 fetch_history.py 抓 1994–2018）→ docs/tenure_analysis.md
@@ -66,11 +66,10 @@ python -m venv .venv
 # 4c. 公投（22 案，約 1000 個檔案）
 .venv\Scripts\python src\fetch_ref.py
 .venv\Scripts\python src\prepare_ref.py
-# 4d. 議員（約 2900 個請求、多為 404；2026 約 600 頁）
+# 4d. 議員（約 2900 個請求、多為 404）
 .venv\Scripts\python src\fetch_council.py
-.venv\Scripts\python src\fetch_council2026.py
 .venv\Scripts\python src\prepare_council.py
-# 4e. 村里長（歷屆 + 2026 的 7,781 頁，約 15 分鐘）
+# 4e. 村里長
 .venv\Scripts\python src\fetch_village.py
 .venv\Scripts\python src\prepare_village.py
 # 4f. 立委（約 660 個檔案）
@@ -95,10 +94,12 @@ python -m venv .venv
 - 政治立場中立：只呈現資料，不評論候選人或政黨
 - 不寫死使用者路徑，用 `src/paths.py`
 
-## 2026 資料（2026-11-29 完成）
+## 2026 資料（2026-12-23 換成正式資料）
 
-- 舊的「選舉資料庫」（db.cec.gov.tw）到 2022 為止，2026 在**另一個網站**：`https://vote.cec.gov.tw/2026-local/zh-TW/TC/<地區代碼>000000000000.html`（TC＝縣市長／直轄市長候選人得票數，每縣市一個 HTML 表格）。地區代碼見 `src/fetch_cec2026.py`
-- `prepare.py` 會檢查：已送投票所數 = 總投票所數、22 縣市各 1 位當選人、當選標記（◎）= 該縣市最高票
+- 來源是中選會「選舉資料庫」，跟歷屆同一套檔案與清理程式；抓取用 `src/fetch_official.py 2026-11-28`（176 檔、10.9 MB，一次一個、間隔 2 秒以上）
+- 跟 11-29 開票夜快照（計票網站 HTML，原始檔還留在 `data/raw/`）比：只有台北市中山區兩位候選人差 353 票，議員完全相同；村里長 7,770 → 7,767（快照裡有 3 個村里看起來是計票網站的測試資料，候選人叫「方零二」這類名字，正式檔沒有這幾個村里）
+- `prepare.py` 會檢查：22 縣市各 1 位當選人、當選標記 = 該縣市最高票
+- 雲林縣長（差 173 票）、花蓮縣長（差 357 票）選後有重新計票；資料庫的檔更新於 11-30，應不含重新計票的結果
 - 結果：2026 國民黨 11、民進黨 10、無黨籍 1（新竹市）；對 2022 有 10 個縣市當選人所屬政黨不同
 
 **解讀注意（寫文章時要交代）**：「換黨」是看當選人登記的政黨欄，有些不等於政治陣營真的變了
@@ -113,7 +114,7 @@ python -m venv .venv
 
 ## 路線圖：還沒做的資料（2026-11-29 評估）
 
-使用者要求「包含公投、議員、村里長、總統，並細到每個鄉鎮」。**已完成：縣市長、總統、立委、議員、村里長、公投（縣市＋鄉鎮）、投票率。**立委：`fetch_legislator.py`（路徑 `tickets|profiles/ELC/L0/<L1 區域｜L4 不分區政黨>/<theme>/<A|C|D>/…`；各屆縣市代碼不同〔1995–2001 是 01／02／03_xxx，2004 起 09／10／63／64〕，所以用該屆自己的 C 層級檔取得代碼與名稱）、`prepare_legislator.py`（驗證：2008 政黨票國民黨 51.23%、民進黨 36.91%，2024 民進黨 36.16%、國民黨 34.58%、民眾黨 22.07%，與官方一致；區域席次 1998／2001／2004 各 168、2008 起 73；2004 雲林縣、台東縣的鄉鎮資料中選會不完整〔鄉鎮加總≠選區加總〕，鄉鎮層級略過、縣市層級改用選區加總；原住民立委不收）。村里長：`fetch_village.py`（歷屆 `tickets/ELC/V0/00/<theme>/L/<prv>_<city>_00_000_0000.json` 一個縣市一個檔含全部村里；2026 計票網站 `TV/<縣市 5><00><dept 3><li 4>000.html` 一個村里一頁，共 7,781 頁）、`prepare_village.py`；2010 縣市村長（6 月）tickets 沒有資料，只有五都里長；2026 有 11 個村里尚未決定（9 個同票待抽籤、2 個投開票所未送完）不計入；各鄉鎮的村里數 2014 年 7,848、2018 年 7,754、2022 年 7,748、2026 年 7,770（另 11 個未決）。議員：`fetch_council.py`（1998–2022，選舉資料庫 T1／T2）、`fetch_council2026.py`（2026，計票網站，選區與鄉鎮對應來自 tree-compiled json）、`prepare_council.py`；鄉鎮得票只計區域議員（原住民議員另一張選票，只算席次）；註記 ◎當選／●婦女保障當選／「-」排擠／「＜」未達最低票數，2022 全國 910 席、2026 全國 919 席。公投：`fetch_ref.py`、`prepare_ref.py`（路徑 `/static/referendums/data/tickets|profiles/<case_type>/<theme_id>/<C|D>/<prv>_<city>_00_000_0000.json`；22 案、縣市加總與官方 C 層級完全一致）；地方性公投（`list/L.json`，目前只有 2021 新竹市 1 案）未收錄。 其餘還沒做，評估如下：
+使用者要求「包含公投、議員、村里長、總統，並細到每個鄉鎮」。**已完成：縣市長、總統、立委、議員、村里長、公投（縣市＋鄉鎮）、投票率。**立委：`fetch_legislator.py`（路徑 `tickets|profiles/ELC/L0/<L1 區域｜L4 不分區政黨>/<theme>/<A|C|D>/…`；各屆縣市代碼不同〔1995–2001 是 01／02／03_xxx，2004 起 09／10／63／64〕，所以用該屆自己的 C 層級檔取得代碼與名稱）、`prepare_legislator.py`（驗證：2008 政黨票國民黨 51.23%、民進黨 36.91%，2024 民進黨 36.16%、國民黨 34.58%、民眾黨 22.07%，與官方一致；區域席次 1998／2001／2004 各 168、2008 起 73；2004 雲林縣、台東縣的鄉鎮資料中選會不完整〔鄉鎮加總≠選區加總〕，鄉鎮層級略過、縣市層級改用選區加總；原住民立委不收）。村里長：`fetch_village.py`（歷屆 `tickets/ELC/V0/00/<theme>/L/<prv>_<city>_00_000_0000.json` 一個縣市一個檔含全部村里）、`prepare_village.py`；2010 縣市村長（6 月）tickets 沒有資料，只有五都里長；2026 有 9 個村里同票、官方檔沒有註記誰當選，另有 5 個村里官方檔沒有資料，都不計入；各鄉鎮的村里數 2014 年 7,848、2018 年 7,754、2022 年 7,748、2026 年 7,767（另 9 個同票，官方檔沒有註記抽籤結果）。議員：`fetch_council.py`（1998–2026，選舉資料庫 T1／T2）、`prepare_council.py`；鄉鎮得票只計區域議員（原住民議員另一張選票，只算席次）；註記 * 當選／! 婦女保障當選，2022 全國 910 席、2026 全國 919 席。公投：`fetch_ref.py`、`prepare_ref.py`（路徑 `/static/referendums/data/tickets|profiles/<case_type>/<theme_id>/<C|D>/<prv>_<city>_00_000_0000.json`；22 案、縣市加總與官方 C 層級完全一致）；地方性公投（`list/L.json`，目前只有 2021 新竹市 1 案）未收錄。 其餘還沒做，評估如下：
 
 | 項目 | 資料來源（已確認可取得） | 難點 / 做法 |
 |---|---|---|

@@ -5,9 +5,7 @@
 規則同其他資料：縣市統一成「台」；台北縣→新北市、桃園縣→桃園市；台中／台南／高雄 2010 年縣市合併前，縣議會與市議會是不同的選舉，不併入。
 鄉鎮得票只算區域議員（原住民議員是另一張選票）；同一鄉鎮若被切到多個選區，各選區得票加總。
 """
-import io
 import json
-import re
 
 import pandas as pd
 
@@ -49,7 +47,7 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame]:
                 continue
             rows = next(iter(json.loads(f.read_text(encoding="utf-8")).values()))
             for r in rows:
-                if (r["is_victor"] or "").strip() in ("*", "!"):  # ! 同票抽籤當選
+                if (r["is_victor"] or "").strip() in ("*", "!"):  # ! 婦女保障名額當選（2026 對得上計票網站的 ●）
                     seats.append({"date": date, "county": county, "legis": legis, "party": r["party_name"], "seats": 1})
         if legis != "T1":
             continue
@@ -67,40 +65,15 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame]:
     return t, s
 
 
-def load_2026() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """2026：計票網站 HTML。選區頁（A）算席次（註記 ◎ ＝當選），鄉鎮頁（D，只有區域議員）算各政黨得票。"""
-    base = COUNCIL / "2026"
-    town, seats, marks = [], [], set()
-    for j in json.loads((base / "targets.json").read_text(encoding="utf-8")):
-        county = current(j["county"], "2026-11-28")
-        html = (base / f"{j['kind']}_{j['pre']}_{j['url']}.html").read_text(encoding="utf-8")
-        tb = pd.read_html(io.StringIO(html))[0]
-        tb = tb.rename(columns={"推薦之政黨": "party", "得票數": "votes", "註記": "mark"})
-        if j["kind"] == "A":
-            marks |= set(tb.mark.dropna().unique())
-            done, total = re.search(r"已送投票所數/總投票所數:\s*(\d+)/(\d+)", html.replace("&nbsp;", " ")).groups()
-            assert done == total, f"{j['county']} 第{j['area']}選區 還沒開完票 {done}/{total}"
-            for p in tb[tb.mark.isin(["◎", "●"])].party:  # ◎ 當選、● 婦女保障當選；「-」排擠、「＜」未達最低票數都不是當選
-                seats.append({"date": "2026-11-28", "county": county, "legis": j["pre"], "party": p, "seats": 1})
-        else:
-            tn = j["town"]
-            for p, v in tb.groupby("party").votes.sum().items():
-                town.append({"date": "2026-11-28", "county": county, "town": tn, "tkey": town_key(county, tn), "party": p, "votes": int(v)})
-    print("2026 當選註記符號：", marks)
-    t = pd.DataFrame(town).groupby(["date", "county", "tkey", "party"], as_index=False).agg(votes=("votes", "sum"), town=("town", "first"))
-    return t, pd.DataFrame(seats).groupby(["date", "county", "party"], as_index=False).seats.sum()
-
-
 def main() -> None:
     t, s = load()
-    t2, s2 = load_2026()
-    t, s = pd.concat([t, t2], ignore_index=True), pd.concat([s, s2], ignore_index=True)
     t.to_csv(PROCESSED / "council_town.csv", index=False, encoding="utf-8-sig")
     s.to_csv(PROCESSED / "council_seats.csv", index=False, encoding="utf-8-sig")
     print("town rows", len(t), "seat rows", len(s))
     print(t.groupby("date").agg(counties=("county", "nunique"), towns=("tkey", "count")).to_string())
-    last = s[s.date == "2022-11-26"].groupby("party").seats.sum().sort_values(ascending=False)
-    print("2022 全國席次（合計）:\n", last.head(8).to_string(), "\n總席次", last.sum())
+    for d in sorted(s.date.unique())[-2:]:
+        last = s[s.date == d].groupby("party").seats.sum().sort_values(ascending=False)
+        print(d, "全國席次（合計）:\n", last.head(8).to_string(), "\n總席次", last.sum())
 
 
 if __name__ == "__main__":
