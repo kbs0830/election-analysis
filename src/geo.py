@@ -103,5 +103,5 @@ def load_towns(tol: float = 0.0012, min_span: float = 0.004) -> dict[str, dict[s
 
 def base_name(name: str) -> str:
     """鄉鎮名去掉最後的「區鄉鎮市」，用來跨年代（鄉→鎮→區）配對。"""
-    n = name.replace("臺", "台")
+    n = name.replace("臺", "台").replace("褔", "福")  # 2008-01-12 公投的原始檔把福興鄉打成「褔」興鄉
     return n[:-1] if n[-1] in "區鄉鎮市" else n

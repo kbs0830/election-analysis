@@ -31,7 +31,7 @@ node scripts/test-server.js start; node scripts/test-server.js e2e --port <port>
 | 狀況 | 做法 |
 |---|---|
 | 出現新政黨，顏色是備用的米色 | 在 `config/datasets.json` 的 `parties` 加色（Python 與網站讀同一份，重跑 `update.py --skip-fetch` 再 sync） |
-| `validate` 說「縣市有效票 ≠ 鄉鎮加總」 | 中選會那個縣市的鄉鎮檔不完整（2004 雲林、台東是這樣）。先看是不是 `prepare_*` 把鄉鎮配錯，確定是官方資料就比照 `leg_county_extra.csv` 的做法，縣市層級改用選區加總 |
+| `validate` 說「縣市有效票 ≠ 鄉鎮加總」 | 中選會那個縣市的鄉鎮檔不完整（例：2005 新竹市議員）。先看是不是 `prepare_*` 把鄉鎮配錯，確定是官方資料就比照 `council_county_extra.csv` 的做法，縣市層級改用選區加總 |
 | `validate` 說「地圖找不到這些鄉鎮」 | 行政區改名或新設。`geo.py` 用「去掉區鄉鎮市的名字」配對；真的是新區要更新邊界檔（`SOURCES.md` 的 g0v 來源是 2010 年版） |
 | 總統當年有重新計票／補選 | 照 `fetch_cec.py` 的 `REDO` 做法補一筆 theme |
 | 公投（不是每年有） | 同上自動；`config/notes.json` 的 `caveats` 若有舊的「快照」說明，官方數字到了就刪掉那一條 |

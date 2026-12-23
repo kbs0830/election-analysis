@@ -11,15 +11,12 @@ import json
 
 import pandas as pd
 
+from cec_rows import district_rows, missing_town, rows_of
 from paths import PROCESSED, RAW
 from prepare_ref import to_current
 from prepare_town import town_key
 
 L = RAW / "legislator"
-
-
-def rows_of(path):
-    return [r for rs in json.loads(path.read_text(encoding="utf-8")).values() for r in rs]
 
 
 def main() -> None:
@@ -32,13 +29,15 @@ def main() -> None:
             code = f.stem[len("tickets_D_"):]
             county = to_current(c2n[code])
             rd = rows_of(f)
-            # 交叉檢查：鄉鎮層級加總要等於選區層級（A）加總；不等代表中選會該縣市的鄉鎮資料不完整（2004 雲林縣、台東縣），整個縣市不收
+            # 交叉檢查：鄉鎮層級加總要等於選區層級（A）加總；不等代表中選會該縣市的鄉鎮資料不完整，整個縣市不收；只漏一個鄉鎮的（2004 雲林縣、台東縣）先從 A 檔還原
             ra = rows_of(d / f"tickets_A_{code}.json")
-            a_sum = sum(r["ticket_num"] for r in ([r for r in ra if "選舉區" in r["area_name"]] or ra))
+            rd += missing_town(ra, rd)
+            districts = district_rows(ra)
+            a_sum = sum(r["ticket_num"] for r in districts)
             d_sum = sum(r["ticket_num"] for r in rd)
             if abs(a_sum - d_sum) > max(50, 0.002 * a_sum):
                 print(f"鄉鎮層級略過 {date} {county}：鄉鎮加總 {d_sum:,} ≠ 選區加總 {a_sum:,}（中選會鄉鎮資料不完整），改用選區層級的縣市加總")
-                for r in [r for r in ra if "選舉區" in r["area_name"]]:
+                for r in districts:
                     extra.append({"date": date, "county": county, "party": r["party_name"], "votes": r["ticket_num"]})
                 continue
             for r in rd:
@@ -67,7 +66,7 @@ def main() -> None:
     s = pd.DataFrame(seats).groupby(["date", "county", "party"], as_index=False).seats.sum()
     p = pd.DataFrame(pv).groupby(keys + ["party"], as_index=False).agg(votes=("votes", "sum"), town=("town", "first"))
     u = pd.DataFrame(turn).groupby(keys, as_index=False).agg(electors=("electors", "sum"), ballots=("ballots", "sum"), town=("town", "first"))
-    e = pd.DataFrame(extra).groupby(["date", "county", "party"], as_index=False).votes.sum()
+    e = pd.DataFrame(extra, columns=["date", "county", "party", "votes"]).groupby(["date", "county", "party"], as_index=False).votes.sum()
     for name, df in [("leg_town", t), ("leg_seats", s), ("leg_pv", p), ("leg_turnout", u), ("leg_county_extra", e)]:
         df.to_csv(PROCESSED / f"{name}.csv", index=False, encoding="utf-8-sig")
     print("區域票 鄉鎮數／屆：", t.groupby("date").tkey.nunique().to_dict())

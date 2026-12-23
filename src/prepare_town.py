@@ -6,6 +6,7 @@
   * 鄉鎮用「去掉區鄉鎮市後的名字」配對地圖（鄉→鎮→區 改名也配得到）；舊台南市「中區＋西區」→ 現行「中西區」
   * 總統：只留正總統候選人那一列（is_vice != Y）
 """
+import functools
 import json
 
 import pandas as pd
@@ -23,6 +24,7 @@ def norm(s: str) -> str:
     return s.replace("臺", "台")
 
 
+@functools.cache
 def county_names() -> dict[tuple[str, str, str], str]:
     """(代碼, 日期, prv_city) → 縣市名，來自各選舉的 C 層級資料。"""
     out = {}
@@ -46,6 +48,8 @@ def to_current(county: str, code: str) -> str | None:
 
 
 def town_key(county: str, name: str) -> str:
+    if county == "高雄市" and name == "三民鄉":  # 原高雄縣三民鄉，2008-01-01 改名那瑪夏；去掉尾字會跟高雄市三民區同名
+        return "那瑪夏"
     b = base_name(name)
     if county == "台南市" and b in ("中", "西"):  # 舊台南市中區、西區 2010 併為中西區
         return "中西"

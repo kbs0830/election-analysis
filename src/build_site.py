@@ -164,7 +164,8 @@ def build_referendum(cfgs: list[dict]) -> dict[str, dict]:
 
 
 def share_rows(g: pd.DataFrame, pidx: dict, drop_indep: bool = True):
-    """政黨得票表 → (前三名[[政黨, 序號, %]], 領先 pt, 領先票數, 合計, 無黨籍票)。無黨籍不是一個政黨，預設不參與排名。"""
+    """政黨得票表 → (前三名[[政黨, 序號, %]], 領先 pt, 領先票數, 合計, 無黨籍票)。無黨籍不是一個政黨，預設不參與排名。
+    整個單位只有無黨籍時沒有政黨可比：領先一律 0（議員、立委、村里長同一規則），呼叫端再把無黨籍補在最後一列。"""
     g = g.groupby("party", as_index=False).votes.sum()
     total = int(g.votes.sum())
     indep = int(g[g.party == INDEP].votes.sum())
@@ -189,19 +190,26 @@ def build_council(cfgs: list[dict]) -> dict[str, dict]:
     cyc = cycle_fn(cfg["cycles"])
     tv = pd.read_csv(PROCESSED / "council_town.csv")
     seats = pd.read_csv(PROCESSED / "council_seats.csv")
-    parties, pidx = party_index(tv.party, seats.party)
-    tv["cyc"], seats["cyc"] = tv.date.map(cyc), seats.date.map(cyc)
-    tv, seats = tv[tv.cyc.notna()], seats[seats.cyc.notna()]
+    ex = pd.read_csv(PROCESSED / "council_county_extra.csv")  # 鄉鎮資料不完整的縣市：縣市層級改用選區加總
+    parties, pidx = party_index(tv.party, seats.party, ex.party)
+    for df in (tv, seats, ex):
+        df["cyc"] = df.date.map(cyc)
+    tv, seats, ex = (df[df.cyc.notna()] for df in (tv, seats, ex))
 
     def pack(g: pd.DataFrame, st: pd.DataFrame | None) -> list:
         rows, m, mv, total, indep = share_rows(g, pidx)
-        if not rows:  # 這個單位只有無黨籍：占 100%
-            rows, m = [[INDEP, pidx[INDEP], 100.0]], 100.0
-        elif indep:
+        if indep:
             rows.append([INDEP, pidx[INDEP], round(indep / total * 100, 2)])
         return [rows, m, None, mv, total, seat_list(st, pidx), round(indep / total * 100, 2)]
 
-    nat, town, tname = assemble(tv, lambda cy, county, g: pack(g, pick(seats, cy, county)), lambda cy, county, tk, g: pack(g, None))
+    def county_pack(cy, county, g):
+        return pack(g, pick(seats, cy, county))
+
+    def add_extra(nat: dict) -> None:
+        for (cy, county), g in ex.groupby(["cyc", "county"]):
+            nat.setdefault(cy, {})[county] = county_pack(cy, county, g)
+
+    nat, town, tname = assemble(tv, county_pack, lambda cy, county, tk, g: pack(g, None), add_extra)
     cycles, dates = mayor_axis(nat)
     return {cfg["id"]: finish(parties, cycles, dates, nat, town, tname)}
 

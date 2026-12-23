@@ -1,7 +1,7 @@
 """驗證 dist/election/*.json：對每個資料集、每一屆都跑同一套檢查，不寫死年份。新增一屆（例：2028）後自動套用。
 
-錯誤（exit 1）：資料不可能是對的 — 縣市層級跟鄉鎮加總對不起來、得票率加起來超過 100%、地圖找不到對應的縣市／鄉鎮、輪次沒排序。
-警告（不擋）：值得看一眼 — 最新一屆縣市數不是 22、某屆沒有鄉鎮資料、第一名與第二名的領先幅度跟票數不一致。
+錯誤（exit 1）：資料不可能是對的 — 縣市層級跟鄉鎮加總對不起來、得票率加起來超過 100%、地圖找不到對應的縣市／鄉鎮、輪次沒排序、任何一屆缺縣市或缺鄉鎮（查過原因的例外列在 KNOWN_MISSING）。
+警告（不擋）：值得看一眼 — 某屆沒有鄉鎮資料、第一名與第二名的領先幅度跟票數不一致。
 最後印出「每個資料集最新一屆」的摘要，肉眼對一下新聞上的數字。
 
   python src/validate.py
@@ -12,6 +12,10 @@ import sys
 from datasets import DATASETS, DIST, problems
 # 地圖上本來就沒有多邊形的鄉鎮（太小，邊界檔沒有）：資料有、畫不出來，只在縣市層級與列表看得到
 NO_POLYGON = {("金門縣", "烏坵")}
+MERGED = {"台中市", "台南市", "高雄市"}  # 2010 縣市合併；縣市長、議員在那之前是不同的選舉，不收
+FIVE_CITIES = {"台北市", "新北市", "台中市", "台南市", "高雄市"}
+# 已知、查過原因的缺縣市：(資料集檔名, 輪次) → 缺的縣市（其餘輪次缺任何一個縣市都算錯誤）
+KNOWN_MISSING = {("v", "2009/10"): lambda counties: counties - FIVE_CITIES}  # 2010 年 6 月的縣市村里長，中選會沒有得票資料
 errors: list[str] = []
 warns: list[str] = []
 
@@ -47,14 +51,18 @@ def check_party(name: str, d: dict, counties: set[str], towns: dict, exact: bool
                 if tsum != rec[4]:
                     msg = f"{name} {cy} {county}: 縣市有效票 {rec[4]:,} ≠ 鄉鎮加總 {tsum:,}（差 {rec[4] - tsum:+,}）"
                     (errors if exact else warns).append(msg)
+                gone = set(towns.get(county, {}).get("t", {})) - set(tdata)
+                if gone:  # 每一屆都查：鄉鎮撞名合併、原始檔漏一個鄉鎮，都會在這裡現形
+                    errors.append(f"{name} {cy} {county}: 缺鄉鎮 {sorted(gone)}")
                 bad = [k for k in tdata if k not in towns.get(county, {}).get("t", {}) and (county, k) not in NO_POLYGON]
                 if bad:
                     errors.append(f"{name} {cy} {county}: 地圖找不到這些鄉鎮 {bad}")
             elif d["town"]:
                 warns.append(f"{name} {cy} {county}: 沒有鄉鎮資料")
-    last = cycles[-1]
-    if len(d["nat"][last]) != len(counties):
-        warns.append(f"{name} 最新一屆 {last}：只有 {len(d['nat'][last])} 個縣市（地圖上有 {len(counties)}）")
+        allowed = KNOWN_MISSING[name, cy](counties) if (name, cy) in KNOWN_MISSING else (MERGED if name in ("m", "c") and d["dates"][cy] < "2010-01-01" else set())
+        lost = counties - set(d["nat"][cy]) - allowed
+        if lost:
+            errors.append(f"{name} {cy}: 缺縣市 {sorted(lost)}")
 
 
 def check_ref(d: dict, counties: set[str], towns: dict) -> None:
@@ -64,6 +72,12 @@ def check_ref(d: dict, counties: set[str], towns: dict) -> None:
         if len(nat) != len(counties):
             errors.append(f"ref {k}: 縣市數 {len(nat)}（地圖上有 {len(counties)}）")
         for county, rec in nat.items():
+            gone = set(towns.get(county, {}).get("t", {})) - set(d["town"].get(county, {}).get(k, {}))
+            if gone:
+                errors.append(f"ref {k} {county}: 缺鄉鎮 {sorted(gone)}")
+            bad = [t for t in d["town"].get(county, {}).get(k, {}) if t not in towns.get(county, {}).get("t", {}) and (county, t) not in NO_POLYGON]
+            if bad:
+                errors.append(f"ref {k} {county}: 地圖找不到這些鄉鎮 {bad}")
             tsum = [sum(t[i] for t in d["town"].get(county, {}).get(k, {}).values()) for i in range(4)]
             if tsum != rec:
                 errors.append(f"ref {k} {county}: 縣市 {rec} ≠ 鄉鎮加總 {tsum}")
