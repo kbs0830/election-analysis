@@ -1,17 +1,19 @@
 """地圖幾何：簡化後的縣市界與鄉鎮界 → SVG path（等距投影，經度乘 cos24°）。
 
-縣市界：g0v/twgeojson twCounty2010（22 縣市；金門、連江另放左側當小圖）
-鄉鎮界：g0v/twgeojson twTown1982（2010 縣市合併後的邊界，377 塊，之後的行政區微調不一定反映）
+縣市界、鄉鎮界都來自內政部「鄉鎮市區界線(TWD97經緯度)」（data.gov.tw 資料集 7441，OGDL v1，2025-03-18 版，368 個鄉鎮市區）；
+縣市界由鄉鎮合併而成，金門、連江另放左側當小圖。
 """
-import json
 import math
 
 import numpy as np
 
+import shp
 from paths import RAW
 
 COS = math.cos(math.radians(24))
-GEO_RENAME = {"桃園縣": "桃園市"}
+SOURCE, LAYER = "moi_town_1140318.zip", "TOWN_MOI_1140318"
+FAR = 0.35  # 度；超過的不畫：東沙、南沙（旗津區）、釣魚臺（頭城鎮）、彭佳嶼等（基隆中正區）
+MOVE = {"烏坵鄉": (118.44, 24.33)}  # 移到金門旁邊的空白海面（示意位置）
 
 
 def rdp(pts: np.ndarray, eps: float) -> np.ndarray:
@@ -76,28 +78,41 @@ def to_path(rings: list[np.ndarray], digits: int = 3) -> str:
 
 
 def anchor(rings: list[np.ndarray]) -> list[float]:
-    big = max(rings, key=len)
-    return [round(float(big[:, 0].mean() * COS), 3), round(float(-big[:, 1].mean()), 3)]
+    x, y = shp.centroid(rings)
+    return [round(x * COS, 3), round(-y, 3)]
+
+
+def features() -> list[tuple[str, str, list[np.ndarray]]]:
+    """[(縣市, 鄉鎮, 環)]：內政部 368 個鄉鎮市區，縣市名統一成「台」。離本區主體太遠的島（FAR）不收，不然整張圖會被撐大。"""
+    out = []
+    for r, rings in shp.read(RAW / SOURCE, LAYER):
+        big = max(rings, key=lambda x: abs(shp.area2(x)))
+        mid = (big.min(0) + big.max(0)) / 2
+        near = [x for x in rings if np.hypot(*((x.min(0) + x.max(0)) / 2 - mid)) <= FAR]
+        out.append((r["COUNTYNAME"].replace("臺", "台"), r["TOWNNAME"].replace("臺", "台"), near))
+    return out
+
+
+def load_counties() -> dict[str, dict]:
+    """縣市 → GeoJSON 幾何，由鄉鎮合併而成（跟鄉鎮圖同一份來源）。烏坵離金門約 130 公里，縣市圖不畫。"""
+    by: dict[str, list] = {}
+    for county, town, rings in features():
+        if town != "烏坵鄉":
+            by.setdefault(county, []).extend(rings)
+    return {c: shp.geometry(shp.dissolve(rs)) for c, rs in by.items()}
 
 
 def load_towns(tol: float = 0.0012, min_span: float = 0.004) -> dict[str, dict[str, dict]]:
-    """縣市 → 鄉鎮名 → {rings}。縣市名已統一成「台」、桃園縣→桃園市。"""
-    geo = json.loads((RAW / "twTown1982.geo.json").read_text(encoding="utf-8"))
+    """縣市 → 鄉鎮名 → {rings, holes}。"""
     out: dict[str, dict[str, dict]] = {}
-    for f in geo["features"]:
-        county = GEO_RENAME.get(f["properties"]["COUNTYNAME"], f["properties"]["COUNTYNAME"])
-        name = f["properties"]["TOWNNAME"]
-        if "(" in name:  # 「…區(海)」是海域範圍，不畫
-            continue
-        rings = rings_of(f["geometry"], tol, min_span)
-        holes = hole_rings(f["geometry"], tol, min_span)
-        if county == "高雄市" and name == "三民區":  # 原始檔把 三民鄉（現那瑪夏區）併進三民區，依位置拆開
-            far = [r for r in rings if r[:, 0].mean() > 120.5]
-            rings = [r for r in rings if r[:, 0].mean() <= 120.5]
-            if far:
-                out.setdefault(county, {})["那瑪夏區"] = {"rings": far}
+    for county, name, raw in features():
+        if name in MOVE:
+            lo = np.vstack(raw).min(0)
+            raw = [r - lo + MOVE[name] for r in raw]
+        g = shp.geometry(raw)
+        rings = rings_of(g, tol, min_span)
         if rings:
-            out.setdefault(county, {})[name] = {"rings": rings, "holes": holes}
+            out.setdefault(county, {})[name] = {"rings": rings, "holes": hole_rings(g, tol, min_span)}
     return out
 
 

@@ -16,6 +16,14 @@ def area2(r: np.ndarray) -> float:
     return float(np.sum(x[:-1] * y[1:] - x[1:] * y[:-1]))
 
 
+def centroid(rings: list[np.ndarray]) -> tuple[float, float]:
+    """最大一塊的面積重心（標籤位置）。不用頂點平均：頂點疏密不均會偏向海岸線。"""
+    r = max(rings, key=lambda x: abs(area2(x)))
+    x, y = (r - r[0]).T
+    c = x[:-1] * y[1:] - x[1:] * y[:-1]
+    return float(((x[:-1] + x[1:]) * c).sum() / (3 * c.sum()) + r[0, 0]), float(((y[:-1] + y[1:]) * c).sum() / (3 * c.sum()) + r[0, 1])
+
+
 def _records(dbf: bytes) -> list[dict[str, str]]:
     n, head, size = struct.unpack("<IHH", dbf[4:12])
     fields, o = [], 32

@@ -13,8 +13,7 @@
 | 議員 1994–2022 | 選舉資料庫 `T1`、`T2`，`src/fetch_council.py` | 2026-11-29；2002-01-26 縣市議員 2026-12-23 | 9 處鄉鎮檔不完整，只用縣市層級 |
 | 村里長 2010–2022 | 選舉資料庫 `V0`，`src/fetch_village.py` | 2026-11-29 | 2010 只有五都 |
 | 公投 2004–2026（23 案） | 選舉資料庫 `referendums`，`src/fetch_ref.py` | 2026-11-29～30 | 不含地方性公投 |
-| 縣市界地圖 | g0v/twgeojson `twCounty2010.geo.json`（CC0），`src/fetch_geo.py` | 2026-11-28 | 22 縣市；固定 commit 與 SHA-256 |
-| 鄉鎮界地圖 | g0v/twgeojson `twTown1982.geo.json`（CC0），`src/fetch_geo.py` | 2026-11-29 | 2010 年版界線，沒有金門縣烏坵鄉；原始界線來自內政部，該版授權未能證實，見 docs/LICENSES.md |
+| 縣市界、鄉鎮界地圖（**現行使用**） | 內政部「鄉鎮市區界線(TWD97經緯度)」，data.gov.tw 資料集 7441（OGDL v1），`src/fetch_geo.py`（核對 SHA-256） | 2026-12-23 | 2025-03-18 版，368 個鄉鎮市區；縣市界由鄉鎮合併。2026-12-23 前用的是 g0v/twgeojson 2010 年版 |
 
 ## 顯名聲明
 

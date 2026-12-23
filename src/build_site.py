@@ -16,7 +16,7 @@ import pandas as pd
 
 import geo
 from datasets import DATASETS, DIST, PARTY_COLOR, PARTY_SHORT, of_builder
-from paths import PROCESSED, RAW, ROOT
+from paths import PROCESSED, ROOT
 from prepare_town import town_key
 from registry import M_DATES, M_KEYS, m_cycle, nominal_notes
 
@@ -29,12 +29,10 @@ INDEP = "無黨籍及未經政黨推薦"
 
 # ---------- 地圖 ----------
 def county_geo() -> dict:
-    g = json.loads((RAW / "twCounty2010.geo.json").read_text(encoding="utf-8"))
     out = {}
-    for f in g["features"]:
-        name = geo.GEO_RENAME.get(f["properties"]["name"], f["properties"]["name"])
-        rings = geo.rings_of(f["geometry"], 0.004, 0.012)
-        holes = geo.hole_rings(f["geometry"], 0.004, 0.012)
+    for name, g in geo.load_counties().items():
+        rings = geo.rings_of(g, 0.004, 0.012)
+        holes = geo.hole_rings(g, 0.004, 0.012)
         if name in INSETS:
             lon0, lat0, k = INSETS[name]
             allp = np.vstack(rings)
@@ -73,10 +71,16 @@ def cycle_fn(rule: str) -> Callable[[str], str | None]:
     return m_cycle if rule == "mayor" else (lambda d: d[:4])
 
 
+_index: dict[tuple[int, bool], tuple[pd.DataFrame, dict]] = {}  # 表 → (輪次, 縣市（, 鄉鎮）) 的列號；連表一起存，id 才不會被重用
+
+
 def pick(df: pd.DataFrame, cy: str, county: str, tk: str | None = None) -> pd.DataFrame:
-    """某輪、某縣市（、某鄉鎮）的列。"""
-    m = (df.cyc == cy) & (df.county == county)
-    return df[m & (df.tkey == tk)] if tk is not None else df[m]
+    """某輪、某縣市（、某鄉鎮）的列。先建好索引再查，不要每個鄉鎮都掃整張表（全部有上萬個鄉鎮次）。"""
+    k = (id(df), tk is not None)
+    if k not in _index:
+        _index[k] = (df, df.groupby(["cyc", "county"] + (["tkey"] if tk is not None else [])).indices)
+    rows = _index[k][1].get((cy, county) if tk is None else (cy, county, tk))
+    return df.iloc[rows if rows is not None else []]
 
 
 def assemble(tv: pd.DataFrame, nat_pack: Callable, town_pack: Callable, extra_nat: Callable | None = None):
@@ -168,13 +172,14 @@ def build_referendum(cfgs: list[dict]) -> dict[str, dict]:
 def share_rows(g: pd.DataFrame, pidx: dict, drop_indep: bool = True):
     """政黨得票表 → (前三名[[政黨, 序號, %]], 領先 pt, 領先票數, 合計, 無黨籍票)。無黨籍不是一個政黨，預設不參與排名。
     整個單位只有無黨籍時沒有政黨可比：領先一律 0（議員、立委、村里長同一規則），呼叫端再把無黨籍補在最後一列。"""
-    g = g.groupby("party", as_index=False).votes.sum()
-    total = int(g.votes.sum())
-    indep = int(g[g.party == INDEP].votes.sum())
-    reg = (g[g.party != INDEP] if drop_indep else g).sort_values("votes", ascending=False)
-    rows = [[p, pidx[p], round(v / total * 100, 2)] for p, v in zip(reg.party.head(3), reg.votes.head(3))]
-    m = round(rows[0][2] - rows[1][2], 2) if len(reg) > 1 else (round(rows[0][2], 2) if len(reg) else 0.0)
-    mv = int(reg.votes.iloc[0] - reg.votes.iloc[1]) if len(reg) > 1 else (int(reg.votes.iloc[0]) if len(reg) else 0)
+    votes: dict[str, int] = {}
+    for p, v in zip(g.party.tolist(), g.votes.tolist()):
+        votes[p] = votes.get(p, 0) + int(v)
+    total, indep = sum(votes.values()), votes.get(INDEP, 0)
+    reg = sorted(((p, v) for p, v in votes.items() if not (drop_indep and p == INDEP)), key=lambda x: (-x[1], x[0]))  # 同票照政黨名稱排
+    rows = [[p, pidx[p], round(v / total * 100, 2)] for p, v in reg[:3]]
+    m = round(rows[0][2] - rows[1][2], 2) if len(reg) > 1 else (round(rows[0][2], 2) if reg else 0.0)
+    mv = reg[0][1] - reg[1][1] if len(reg) > 1 else (reg[0][1] if reg else 0)
     return rows, m, mv, total, indep
 
 

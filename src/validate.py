@@ -14,8 +14,7 @@ import pandas as pd
 from datasets import DATASETS, DIST, problems
 from paths import PROCESSED
 
-# 地圖上本來就沒有多邊形的鄉鎮（太小，邊界檔沒有）：資料有、畫不出來，只在縣市層級與列表看得到
-NO_POLYGON = {("金門縣", "烏坵")}
+NO_POLYGON: set[tuple[str, str]] = set()  # 資料有、地圖上沒有多邊形的 (縣市, 鄉鎮)；2026-12-23 換成內政部界線後沒有例外
 MERGED = {"台中市", "台南市", "高雄市"}  # 2010 縣市合併；縣市長、議員在那之前是不同的選舉，不收
 FIVE_CITIES = {"台北市", "新北市", "台中市", "台南市", "高雄市"}
 # 已知、查過原因的缺縣市：(資料集檔名, 輪次) → 缺的縣市（其餘輪次缺任何一個縣市都算錯誤）

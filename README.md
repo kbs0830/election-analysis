@@ -51,7 +51,7 @@
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python src\fetch_geo.py       # 0. 縣市界、鄉鎮界（約 30 MB，核對 SHA-256）
+.venv\Scripts\python src\fetch_geo.py       # 0. 縣市界、鄉鎮界（約 13 MB，核對 SHA-256）
 .venv\Scripts\python src\fetch_cec.py       # 1a. 抓 2022 縣市長／直轄市長得票（舊資料庫 JSON）
 .venv\Scripts\python src\fetch_official.py 2026-11-28   # 1b. 抓 2026 縣市長、議員、村里長的正式檔（約 9 分鐘）
 .venv\Scripts\python src\prepare.py         # 2. 合併清理 → data/processed/mayor_all.csv（含當選人檢查）
@@ -103,7 +103,7 @@ python -m venv .venv
 
 程式碼採 [MIT 授權](LICENSE)；MIT 只涵蓋程式碼，資料與地圖界線依各自的授權。
 
-地圖界線：[g0v/twgeojson](https://github.com/g0v/twgeojson)（CC0）。完整清單見 [SOURCES.md](SOURCES.md)。本專案非官方，結果以中選會公告為準。
+地圖界線：內政部「鄉鎮市區界線(TWD97經緯度)」（2025-03-18 版，已簡化）。此開放資料依政府資料開放授權條款進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。完整清單見 [SOURCES.md](SOURCES.md)。本專案非官方，結果以中選會公告為準。
 
 ## 規則
 
@@ -128,7 +128,7 @@ python -m venv .venv
 
 1. 寫第 1 篇文章（2022 版圖：怎麼抓資料、怎麼畫台灣地圖、離島小圖、顏色深淺代表領先幅度）
 2. 第 2 篇：各縣市得票差、搖擺縣市（2022 vs 2026 得票率變化）
-3. 地圖解析度：`twCounty2010.geo.json` 有 9MB，放網站前要簡化或轉成 SVG
+3. 地圖解析度：內政部界線檔解壓後約 18 MB，`geo.py` 簡化後才輸出
 
 ## 路線圖：還沒做的資料（2026-11-29 評估）
 

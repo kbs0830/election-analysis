@@ -6,7 +6,6 @@
     python src/map_mayor.py diff      # 2022 → 2026 換黨的縣市
 顏色＝當選人所屬政黨，越深＝領先第二名越多。
 """
-import json
 import sys
 
 import matplotlib.pyplot as plt
@@ -17,14 +16,15 @@ from matplotlib.patches import Patch, PathPatch
 from matplotlib.path import Path as MplPath
 
 import charts
+import geo
+import shp
 from datasets import PARTY_COLOR, PARTY_SHORT  # 政黨色與簡稱在 config/datasets.json（網站讀同一份）
-from paths import FIGURES, PROCESSED, RAW
+from paths import FIGURES, PROCESSED
 from registry import M_KEYS
 
 charts.setup()
 
-MANUAL_CENTER = {"新北市": (121.53, 24.84), "屏東縣": (120.62, 22.6), "台中市": (120.78, 24.25), "嘉義縣": (120.62, 23.43), "宜蘭縣": (121.62, 24.55), "雲林縣": (120.38, 23.74)}  # 自動算的中心壓到邊界線時手動挪
-GEO_RENAME = {"桃園縣": "桃園市"}  # 地圖資料是 2010 年版，桃園 2014 年才改制
+MANUAL_CENTER = {"新北市": (121.53, 24.84), "屏東縣": (120.62, 22.6), "台中市": (120.8, 24.22), "嘉義縣": (120.62, 23.43), "宜蘭縣": (121.62, 24.55), "雲林縣": (120.38, 23.74)}  # 自動算的中心壓到邊界線時手動挪
 OUTSIDE = {  # 太小的縣市，標籤放海上用引線連回去
     "台北市": (122.05, 24.85), "基隆市": (122.05, 25.2), "新竹市": (119.95, 24.95), "嘉義市": (119.3, 23.98), "澎湖縣": (119.2, 22.95),
 }
@@ -64,7 +64,7 @@ def area_path(rings: list[np.ndarray]) -> MplPath:
 
 
 def geo_name(f: dict) -> str:
-    return GEO_RENAME.get(f["properties"]["name"], f["properties"]["name"])
+    return f["properties"]["name"]
 
 
 def draw(ax, feats, win, xlim, ylim, edge=0.6, flipped=()):
@@ -84,7 +84,7 @@ def draw(ax, feats, win, xlim, ylim, edge=0.6, flipped=()):
 def render(win: pd.DataFrame, title: str, footnote: str, out_name: str, flipped=(), labels=None) -> None:
     """labels：縣市 → 標籤文字（預設「縣名＋得票率」）。"""
     FIGURES.mkdir(exist_ok=True)
-    feats = json.loads((RAW / "twCounty2010.geo.json").read_text(encoding="utf-8"))["features"]
+    feats = [{"properties": {"name": n}, "geometry": g} for n, g in geo.load_counties().items()]
 
     fig, ax = plt.subplots(figsize=(8, 10), dpi=200)
     fig.patch.set_facecolor("#fafaf8")
@@ -105,8 +105,7 @@ def render(win: pd.DataFrame, title: str, footnote: str, out_name: str, flipped=
         name = geo_name(f)
         if name in ("金門縣", "連江縣"):
             continue
-        ring = max((rings[0] for rings in polygons(f["geometry"])), key=len)
-        cx, cy = MANUAL_CENTER.get(name, (ring[:, 0].mean(), ring[:, 1].mean()))
+        cx, cy = MANUAL_CENTER.get(name) or shp.centroid([rings[0] for rings in polygons(f["geometry"])])
         w = win.loc[name]
         short = name if name in FULL_NAME else name[:-1]
         text = labels[name] if labels and name in labels else f"{short}\n{w.pct:.0f}%"
@@ -131,7 +130,7 @@ def render(win: pd.DataFrame, title: str, footnote: str, out_name: str, flipped=
 
 
 NOTE = "顏色＝當選人所屬政黨，越深＝領先第二名越多"
-SRC = "金門、連江為示意位置，與本島比例不同。縣市界：g0v/twgeojson（CC0）\n" + charts.SOURCE
+SRC = "金門、連江為示意位置，與本島比例不同。縣市界：內政部鄉鎮市區界線（2025-03-18 版，已簡化）\n" + charts.SOURCE
 
 
 def year_map(year: int) -> None:

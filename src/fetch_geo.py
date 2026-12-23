@@ -1,5 +1,6 @@
-"""下載縣市界與鄉鎮界（g0v/twgeojson，CC0；約 30 MB）。固定在一個 commit 並核對 SHA-256，已存在且正確就跳過。
+"""下載鄉鎮市區界線（內政部，data.gov.tw 資料集 7441，OGDL v1；約 13 MB）。核對 SHA-256，已存在且正確就跳過。
 
+縣市界由鄉鎮合併而成（geo.py），不另外下載。內政部改版時檔名會變：到資料集頁面找新網址，更新 URL、SHA256 與 geo.py 的 SOURCE、LAYER。
 用法：python src/fetch_geo.py
 """
 import hashlib
@@ -7,13 +8,11 @@ from pathlib import Path
 
 import requests
 
+from geo import SOURCE
 from paths import RAW
 
-COMMIT = "85212c5cff73b706730e624024120b134c15f861"
-FILES = {
-    "twCounty2010.geo.json": "3e4d89394c7f6a9687ef6cf17bca0c40c710a93b376d40e685ec83dc015123ac",
-    "twTown1982.geo.json": "e8f6e19f1b41513818f287543f3be3a96ca7731e8e108715426efb6b2e0fcbb2",
-}
+URL = "https://www.tgos.tw/tgos/VirtualDir/Product/3fe61d4a-ca23-4f45-8aca-4a536f40f290/鄉(鎮、市、區)界線1140318.zip"
+SHA256 = "c5dc6c0f9a8cc1aad6758a0a6fb81b203718b37f42c5aa8e684262ca24a7d9dd"
 
 
 def ok(path: Path, sha256: str) -> bool:
@@ -22,18 +21,17 @@ def ok(path: Path, sha256: str) -> bool:
 
 def main() -> None:
     RAW.mkdir(parents=True, exist_ok=True)
-    for name, sha in FILES.items():
-        dest = RAW / name
-        if ok(dest, sha):
-            print("已有", name)
-            continue
-        r = requests.get(f"https://raw.githubusercontent.com/g0v/twgeojson/{COMMIT}/json/{name}", timeout=180)
-        r.raise_for_status()
-        got = hashlib.sha256(r.content).hexdigest()
-        if got != sha:
-            raise SystemExit(f"{name} 的 SHA-256 不對（{got}），沒有存檔")
-        dest.write_bytes(r.content)
-        print(f"OK {name} ({len(r.content):,} bytes)")
+    dest = RAW / SOURCE
+    if ok(dest, SHA256):
+        print("已有", SOURCE)
+        return
+    r = requests.get(URL, timeout=180)
+    r.raise_for_status()
+    got = hashlib.sha256(r.content).hexdigest()
+    if got != SHA256:
+        raise SystemExit(f"{SOURCE} 的 SHA-256 不對（{got}），沒有存檔")
+    dest.write_bytes(r.content)
+    print(f"OK {SOURCE} ({len(r.content):,} bytes)")
 
 
 if __name__ == "__main__":
