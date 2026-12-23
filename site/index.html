@@ -196,7 +196,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
   <div class="tblwrap"><table class="list" id="tbl"></table></div>
 
   <footer>資料：中央選舉委員會選舉資料庫（1996–2026）；縣市界、鄉鎮界：g0v/twgeojson（已簡化，鄉鎮界為 2010 年版，之後的行政區微調未反映；離島為示意位置與大小）。<br>
-  台中、台南、高雄 2010 年縣市合併，縣市長選舉 2010 前邊界不同，地圖標灰色不比較；總統與公投把合併前的縣與市加總。烏坵鄉有資料但地圖上沒有畫。公投涵蓋全國性公投 21 案與 2022 年修憲複決，地方性公投未收錄。村里長是一個村里一場選舉，政黨欄是候選人登記的政黨（絕大多數是無黨籍），所以用「占比」呈現；2026 沒有各村里投票率，投票率圖顯示灰色；2010 年縣市的村長資料中選會沒有提供（只有五都的里長），其他縣市顯示灰色；2026 有 11 個村里尚未決定（同票待抽籤或投開票所未送完），不計入。立委：區域立委（各選區候選人得票依政黨加總到鄉鎮）與不分區政黨票（2008 起），不含原住民立委（全國單一選區的另一張選票）。議員只計區域議員的政黨得票（原住民議員是另一張選票，只計入縣市的席次）；有 9 處中選會的鄉鎮檔漏掉部分候選人（1997/98 桃園；2001/02 嘉義市；2005/06 桃園、宜蘭縣、新竹縣、新竹市、嘉義市、屏東縣、澎湖縣），只有縣市層級，用選區得票加總，「最大政黨」不含無黨籍。<br>
+  台中、台南、高雄 2010 年縣市合併，縣市長選舉 2010 前邊界不同，地圖標灰色不比較；總統與公投把合併前的縣與市加總。烏坵鄉有資料但地圖上沒有畫。公投涵蓋全國性公投與 2022 年修憲複決（案數隨資料更新），地方性公投未收錄。村里長是一個村里一場選舉，政黨欄是候選人登記的政黨（絕大多數是無黨籍），所以用「占比」呈現；2026 沒有各村里投票率，投票率圖顯示灰色；2010 年縣市的村長資料中選會沒有提供（只有五都的里長），其他縣市顯示灰色；村里長同票時官方檔沒有註記抽籤結果，不計入（2018 年 10 個、2022 年 8 個、2026 年 9 個）。立委：區域立委（各選區候選人得票依政黨加總到鄉鎮）與不分區政黨票（2008 起），不含原住民立委（全國單一選區的另一張選票）。議員只計區域議員的政黨得票（原住民議員是另一張選票，只計入縣市的席次）；有 9 處中選會的鄉鎮檔漏掉部分候選人（1997/98 桃園；2001/02 嘉義市；2005/06 桃園、宜蘭縣、新竹縣、新竹市、嘉義市、屏東縣、澎湖縣），只有縣市層級，用選區得票加總，「最大政黨」不含無黨籍。<br>
   個人興趣專案，僅呈現資料，非官方公告；結果與通過與否以中央選舉委員會公告為準。</footer>
 </main>
 <script src="data/geo.js"></script>
@@ -212,7 +212,9 @@ const PL=()=>PD()?D[S.ds].P:D.P_;
 const pcol=i=>{const n=PL()[i];return COL[n]||(PD()&&D[S.ds].colors[n])||"#b9a98a"}, pname=i=>{const n=PL()[i];return SH[n]||n};
 const mix=(hex,s)=>{const n=parseInt(hex.slice(1),16);return"rgb("+[16,8,0].map(b=>Math.round(255-s*(255-((n>>b)&255)))).join(",")+")"};
 const shade=(hex,m)=>mix(hex,.45+.55*Math.min(m/25,1));
-const RANGE={M:[45,90],P:[45,90],L:[45,90],R:[20,75]};
+const RANGE={M:[45,90],P:[45,90],L:[45,90],V:[45,90],R:[20,75]};
+const nominal=k=>!S.county&&S.ds==="M"?D.nominal[S.cyc]?.[k]:undefined;   // {輪次:{縣市:說明}}
+const topOf=r=>S.ds==="L"&&S.metric==="pv"?r?.[7]?.[0]?.[0]:r?.[0]?.[0];   // 目前指標的第一名（立委政黨票是另一張選票）
 const turnCol=t=>{const [lo,hi]=RANGE[S.ds],k=Math.max(0,Math.min(1,(t-lo)/(hi-lo))),a=[238,243,248],b=[45,90,142];return"rgb("+a.map((x,i)=>Math.round(x+(b[i]-x)*k)).join(",")+")"};
 const thrCol=t=>{const k=Math.max(0,Math.min(1,t/50)),a=[238,243,248],b=[45,90,142];return"rgb("+a.map((x,i)=>Math.round(x+(b[i]-x)*k)).join(",")+")"};
 const agreeCol=p=>mix(p>=50?YES:NO,.25+.75*Math.min(Math.abs(p-50)/30,1));
@@ -244,7 +246,7 @@ const units=()=>S.county?Object.keys(G.town[S.county].t):Object.keys(G.county);
 const tname=k=>(isR()?window.REF.tname:D[S.ds].tname)[S.county+"/"+k]||G.town[S.county].t[k].n;
 const unitName=k=>S.county?tname(k):k;
 const hasData=k=>isR()?!!rr(k):!!rec(S.ds,S.cyc,k);
-const changedFlag=k=>{if(isR()||!S.flip)return false;const pc=prevCyc(S.ds,S.cyc);if(!pc)return false;const a=win(rec(S.ds,S.cyc,k)),b=win(rec(S.ds,pc,k));return a&&b&&a[1]!==b[1]};
+const changedFlag=k=>{if(isR()||!S.flip)return false;const pc=prevCyc(S.ds,S.cyc);if(!pc)return false;const a=topOf(rec(S.ds,S.cyc,k)),b=topOf(rec(S.ds,pc,k));return a&&b&&a[1]!==b[1]};
 const dateOf=(ds,c)=>D[ds].dates[c];
 const yf=d=>{const t=new Date(d);return t.getFullYear()+(t-new Date(t.getFullYear(),0,1))/31557600000};
 const metricVal=k=>{const r=rr(k);return r&&(S.metric==="agree"?r.ag:S.metric==="turnout"?r.to:r.th)};
@@ -314,7 +316,7 @@ function render(){
       }
     }
     if(S.sel===k)cls+=" sel";
-    if(changedFlag(k))cls+=" flip"+(!S.county&&S.ds==="M"&&S.cyc==="2026"&&D.nominal[k]?" nominal":"");
+    if(changedFlag(k))cls+=" flip"+(nominal(k)?" nominal":"");
     html+=`<path data-k="${esc(k)}" d="${it.d}" class="${cls}" style="${fill?`fill:${fill}`:""}" tabindex="${cls.includes("nodata")?-1:0}" aria-label="${esc(tip)}"><title>${esc(tip)}</title></path>`;
     const big=S.county?it.w>vb[2]*0.07:!["台北市","基隆市","新竹市","嘉義市"].includes(k);
     if(big&&!cls.includes("nodata")){labels+=`<text x="${it.a[0]}" y="${it.a[1]}" font-size="${fs}" class="${dark?"dark":""}" dy=".35em">${esc(S.county?unitName(k):(["新竹縣","嘉義縣"].includes(k)?k:k.replace(/[縣市]$/,"")))}</text>`}
@@ -337,7 +339,7 @@ function legend(counts,nodata){
     lg=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<span><i style="background:${pcol(+p)}"></i>${pname(+p)} ${n}</span>`).join("")+(S.flip?'<span><i class="gold"></i>金框＝與上一屆不同黨</span>':"");
     note=`圖例數字＝${unit}數；顏色越深＝第一名領先第二名越多。`;
   }else if(S.ds==="V"&&VLAB[S.metric]){lg=`<span class="pt">${VLAB[S.metric]}</span><span>0%</span><span class="grad"></span><span>${VHI[S.metric]}%</span>`;note="一個村里一場選舉；占比＝該地區所有村里當選人中的比例。"}
-  else if(S.metric==="indep"){lg=`<span class="pt">無黨籍議員得票占比</span><span>0%</span><span class="grad"></span><span>60%</span>`}
+  else if(S.metric==="indep"){lg=`<span class="pt">無黨籍${S.ds==="L"?"區域立委":"議員"}得票占比</span><span>0%</span><span class="grad"></span><span>60%</span>`}
   else lg=`<span class="pt">投票率</span><span>${RANGE[S.ds][0]}%</span><span class="grad"></span><span>${RANGE[S.ds][1]}%</span>`;
   if(S.ds==="L"&&S.metric==="party")note="區域立委：該地區所有選區的候選人得票依政黨加總；無黨籍不參與排名（占比另列）。選區不等於行政區，這是「各政黨在這個地區拿到多少區域票」。圖例數字＝"+unit+"數。";
   if(S.ds==="L"&&S.metric==="pv")note="不分區政黨票（2008 年起的兩票制，另一張選票）：該地區得票最多的政黨；2008 前沒有。圖例數字＝"+unit+"數。";
@@ -402,7 +404,7 @@ function panel(){
     else{
       h+=`<div class="yr"><h3>${S.cyc} 年</h3>${cands(r)}${S.ds==="V"?villageStats(r):`<div class="stats"><span>領先 <b>${r[3].toLocaleString()}</b> 票</span>${r[2]!=null?`<span>投票率 <b>${r[2].toFixed(1)}%</b></span>`:""}<span>有效票 <b>${r[4].toLocaleString()}</b></span></div>`}${S.ds==="V"?"":""}${S.ds==="L"&&r[7]?pvBlock(r[7]):""}${(S.ds==="C"||S.ds==="L")&&r[5]?`<div class="stats"><span>${S.ds==="L"?"區域立委席次":"席次"} ${r[5].map(([p,n])=>`${esc(pname(p))} <b>${n}</b>`).join(" · ")}（共 ${r[5].reduce((a,x)=>a+x[1],0)}）</span></div>`:""}</div>`;
       const pc=prevCyc(S.ds,S.cyc),pr=pc&&rec(S.ds,pc,k);
-      if(pr&&pr[0][0][1]!==r[0][0][1])h+=`<div class="chg">與 ${pc} 比：${pname(pr[0][0][1])} → ${pname(r[0][0][1])}${!S.county&&S.ds==="M"&&S.cyc==="2026"&&D.nominal[k]?`<br><span class="pt">${D.nominal[k]}</span>`:""}</div>`;
+      if(pr&&pr[0][0][1]!==r[0][0][1])h+=`<div class="chg">與 ${pc} 比：${pname(pr[0][0][1])} → ${pname(r[0][0][1])}${nominal(k)?`<br><span class="pt">${esc(nominal(k))}</span>`:""}</div>`;
     }
     h+=history(k);
   }
@@ -423,8 +425,8 @@ function table(){
     rows=ks.map(k=>{const r=rr(k);return`<tr class="row ${k===S.sel?"on":""}" data-k="${esc(k)}"><td>${esc(unitName(k))}</td><td>${r?`<span class="chip" style="background:${r.ag>=50?YES:NO}"></span>${r.ag.toFixed(1)}%`:"—"}</td><td>${r&&r.to!=null?r.to.toFixed(1)+"%":"—"}</td><td>${r&&r.th!=null?r.th.toFixed(1)+"%":"—"}</td></tr>`}).join("");
   }else{
     head=`<th>${S.county?"鄉鎮市區":"縣市"}</th><th>${S.ds==="C"?"最大政黨":S.ds==="L"?(S.metric==="pv"?"政黨票最大政黨":"區域最大政黨"):S.ds==="V"?"最多里長政黨":"當選"}</th><th>${S.ds==="V"?"村里數":"領先(pt)"}</th><th>${S.ds==="C"?"無黨籍占比":S.ds==="V"?"政黨籍／女性":"投票率"}</th>`;
-    rows=ks.map(k=>{const r=rec(S.ds,S.cyc,k),pc=prevCyc(S.ds,S.cyc),pr=pc&&rec(S.ds,pc,k),w=r&&(S.ds==="L"&&S.metric==="pv"?(r[7]&&r[7][0][0]):r[0][0]);
-      return`<tr class="row ${k===S.sel?"on":""}" data-k="${esc(k)}"><td>${esc(unitName(k))}</td><td>${w?`<span class="chip" style="background:${pcol(w[1])}"></span>${PD()?esc(pname(w[1])):`${esc(w[0])} <span class="pt">${esc(pname(w[1]))}</span>`}`:'<span class="pt">—</span>'}${pr&&w&&pr[0][0][1]!==w[1]?'<span class="tag">換黨</span>':""}</td><td>${r?(S.ds==="V"?r[4]:r[1].toFixed(1)):"—"}</td><td>${r?(S.ds==="C"?r[6].toFixed(1)+"%":S.ds==="V"?`${(100-r[6]).toFixed(0)}% · ${(r[5][2]/r[5][0]*100).toFixed(0)}%`:(r[2]!=null?r[2].toFixed(1)+"%":"—")):"—"}</td></tr>`}).join("");
+    rows=ks.map(k=>{const r=rec(S.ds,S.cyc,k),pc=prevCyc(S.ds,S.cyc),pr=pc&&rec(S.ds,pc,k),w=topOf(r),pw=topOf(pr),lead=S.ds==="L"&&S.metric==="pv"?r?.[7]?.[1]:r?.[1];
+      return`<tr class="row ${k===S.sel?"on":""}" data-k="${esc(k)}"><td>${esc(unitName(k))}</td><td>${w?`<span class="chip" style="background:${pcol(w[1])}"></span>${PD()?esc(pname(w[1])):`${esc(w[0])} <span class="pt">${esc(pname(w[1]))}</span>`}`:'<span class="pt">—</span>'}${pw&&w&&pw[1]!==w[1]?'<span class="tag">換黨</span>':""}</td><td>${r?(S.ds==="V"?r[4]:lead!=null?lead.toFixed(1):"—"):"—"}</td><td>${r?(S.ds==="C"?r[6].toFixed(1)+"%":S.ds==="V"?`${(100-r[6]).toFixed(0)}% · ${(r[5][2]/r[5][0]*100).toFixed(0)}%`:(r[2]!=null?r[2].toFixed(1)+"%":"—")):"—"}</td></tr>`}).join("");
   }
   const title=isR()?`公投 ${S.cyc} 案${caseOf(S.kase).no}`:`${DSN[S.ds]} ${S.cyc}`;
   $("#tbl").innerHTML=`<caption>${S.county?S.county+" 各鄉鎮市區":"各縣市"} · ${title}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody>`;
