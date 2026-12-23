@@ -8,30 +8,51 @@
   * 只缺一個鄉鎮（2005 雲林縣台西鄉、台東縣台東市）：從 A 檔還原，逐位候選人核對（見 cec_rows.py）
   * 缺候選人（2005 新竹市等、1998 桃園縣）：鄉鎮層級不收，縣市層級改用選區加總 → council_county_extra.csv
 """
-import json
 
 import pandas as pd
 
-from cec_rows import district_rows, missing_town, rows_of
+from cec_rows import by_votes, district_rows, missing_town, rows_of, top_by_district
 from paths import PROCESSED, RAW
-from prepare_town import MERGED_MAYOR, RENAME, county_names, norm, town_key
+from prepare_town import MERGED_MAYOR, RENAME, norm, town_key
 
 COUNCIL = RAW / "council"
 
 
-def code_to_county(date: str, subj: str) -> dict[str, str]:
-    """縣市代碼 → 縣市名。有 fetch_council.py 存的該屆代碼表就用它，沒有才從鄰近的縣市長／總統選舉推：
-    縣市代碼 → 縣市名。同一個代碼在不同年代可能是不同縣市（02_000 在 2006 前是舊高雄市、2010 起是新北市），
-    所以只看跟這場議員選舉相隔 1 年內的縣市長／總統選舉裡的名字（議員與縣市長同年選，縣市議員早 11 個月）。"""
-    f = COUNCIL / f"names_{subj}_{date}.json"
-    if f.exists():
-        return {pc: norm(n) for pc, n in json.loads(f.read_text(encoding="utf-8")).items()}
-    m: dict[str, set] = {}
-    y = int(date[:4])
-    for (_, d, pc), name in county_names().items():
-        if abs(int(d[:4]) - y) <= 1:
-            m.setdefault(pc, set()).add(name)
-    return {pc: sorted(v)[0] for pc, v in m.items()}
+def official(subj: str, date: str, legis: str) -> tuple[dict[str, str], dict[str, int]]:
+    """這一場選舉自己的（代碼 → 縣市名、代碼 → 官方當選人數）。代碼不能跨屆、也不能跨區域／平地／山地共用。"""
+    rows = rows_of(COUNCIL / f"official_{subj}_{date}_{legis}.json")
+    return {f"{r['prv_code']}_{r['city_code']}": norm(r["area_name"]) for r in rows}, {f"{r['prv_code']}_{r['city_code']}": r["elected_num"] for r in rows}
+
+
+# 查過原因、跟官方縣市概況不同的席次：(投票日, 選舉別, 代碼) → 這裡算得出的席次
+KNOWN_SEATS = {
+    ("1998-01-24", "T1", "10_004"): 31,  # 新竹縣：概況寫 32 席，但九個選區加起來 31 席、當選註記也是 31 席
+    ("2005-12-03", "T3", "10_013"): 7,  # 屏東縣山地：官方 8 席；第 16 選區（1 人參選、1 人當選）的候選人不在得票檔裡，政黨不明，不列入
+}
+
+
+def winners(subj: str, date: str, legis: str, names: dict[str, str], elected: dict[str, int]) -> list[tuple[str, str]]:
+    """這一場的當選人 [(縣市, 政黨)]。席次跟官方當選人數不一致就停。"""
+    groups: dict[str, dict] = {c: {} for c in names}
+    for r in rows_of(COUNCIL / f"cands_{subj}_{date}_{legis}.json"):
+        if (r["is_victor"] or "").strip() in ("*", "!"):  # ! 婦女保障名額當選
+            groups[f"{r['prv_code']}_{r['city_code']}"][r["cand_id"]] = r["party_name"]  # 2005 雲林、台東同一人會重複出現
+    out, bad = [], []
+    for code, won in groups.items():
+        county = current(names[code], date)
+        if not county:
+            continue
+        parties = list(won.values())
+        if by_votes(date, legis, code):
+            parties = [r["party_name"] for r in top_by_district(rows_of(COUNCIL / f"{subj}_{date}_{legis}" / f"A_{code}.json"),
+                                                               rows_of(COUNCIL / f"official_{subj}_{date}_{legis}_A_{code}.json"))]
+        want = KNOWN_SEATS.get((date, legis, code), elected[code])
+        if len(parties) != want:
+            bad.append(f"{names[code]} 算出 {len(parties)} 席、官方 {want} 席")
+        out += [(county, p) for p in parties]
+    if bad:
+        raise SystemExit(f"{subj} {date} {legis} 席次跟官方當選人數不一致：" + "；".join(bad))
+    return out
 
 
 def current(county: str, date: str):
@@ -45,21 +66,15 @@ def current(county: str, date: str):
 
 def load() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     town, seats, extra = [], [], []
-    for d in sorted(COUNCIL.glob("T[12]_*_T[123]")):
-        subj, date, legis = d.name.split("_")
-        c2n = code_to_county(date, subj)
-        for f in sorted(d.glob("A_*.json")):
-            code = f.stem[2:]
-            county = current(c2n.get(code, ""), date) if code in c2n else None
-            if not county:
-                continue
-            won = {}
-            for r in rows_of(f):  # 2005 年雲林、台東的 A 檔同一位候選人會重複出現，用 cand_id 去重
-                if (r["is_victor"] or "").strip() in ("*", "!"):  # ! 婦女保障名額當選（2026 對得上計票網站的 ●）
-                    won[r["cand_id"]] = r["party_name"]
-            seats += [{"date": date, "county": county, "legis": legis, "party": p, "seats": 1} for p in won.values()]
-        if legis != "T1":
-            continue
+    for f in sorted(COUNCIL.glob("cands_*.json")):
+        _, subj, date, legis = f.stem.split("_")
+        seats += [{"date": date, "county": c, "legis": legis, "party": p, "seats": 1} for c, p in winners(subj, date, legis, *official(subj, date, legis))]
+    for d in sorted(COUNCIL.glob("T[12]_*_T1")):
+        subj, date, _ = d.name.split("_")
+        c2n = official(subj, date, "T1")[0]
+        for c in c2n:
+            if not (d / f"A_{c}.json").exists():
+                raise SystemExit(f"{d.name} 缺 {c2n[c]} 的檔案，先跑 fetch_council.py")
         for f in sorted(d.glob("D_*.json")):
             code = f.stem[2:]
             county = current(c2n.get(code, ""), date) if code in c2n else None
@@ -77,7 +92,7 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                       "party": r["party_name"], "votes": r["ticket_num"]} for r in rd]
     t = pd.DataFrame(town).groupby(["date", "county", "tkey", "party"], as_index=False).agg(votes=("votes", "sum"), town=("town", "first"))
     s = pd.DataFrame(seats).groupby(["date", "county", "party"], as_index=False).seats.sum()
-    e = pd.DataFrame(extra).groupby(["date", "county", "party"], as_index=False).votes.sum()
+    e = pd.DataFrame(extra, columns=["date", "county", "party", "votes"]).groupby(["date", "county", "party"], as_index=False).votes.sum()
     return t, s, e
 
 

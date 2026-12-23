@@ -7,28 +7,26 @@
   tickets/ELC/<T1 直轄市議員 | T2 縣市議員>/<legis>/<theme>/<D|A>/<prv>_<city>_00_000_0000.json
   legis：T1＝區域、T2＝平地原住民、T3＝山地原住民。
   鄉鎮得票只用區域議員（T1）：原住民議員是另一張選票、由原住民選民跨鄉鎮選出，不能併進鄉鎮的政黨得票；但席次（A 層級）三種都抓。
-縣市代碼每屆不同（2002 年縣市議員是 01_001～01_023，2005 年是 10_xxx），所以用該屆自己的全國縣市層級檔（C）取得代碼與名稱，
-存成 data/raw/council/names_<T1|T2>_<日期>.json（prepare_council.py 也用它）。拿別屆的代碼去試會全部 404、整屆靜靜消失。
+縣市代碼每屆不同，同一屆的區域、平地、山地原住民也各編各的（2002-01-26 的 01_002：區域是宜蘭縣、平地是桃園縣），
+所以每一場都用自己的全國縣市層級概況檔（profiles C）取得代碼、名稱與官方當選人數，存成 data/raw/council/official_<T1|T2>_<日期>_<legis>.json。
+prepare_council.py 用它對縣市，並核對席次。
 """
 import argparse
-import json
 
+from cec_rows import by_votes, rows_of
 from fetch_official import ALL_TW, Polite
 from paths import RAW
 
 OUT = RAW / "council"
 
 
-def theme_counties(web: Polite, subj: str, theme: str, date: str) -> dict[str, str]:
-    """這一屆的縣市代碼 → 縣市名。"""
-    f = OUT / f"names_{subj}_{date}.json"
+def theme_counties(web: Polite, subj: str, legis: str, theme: str, date: str) -> list[str]:
+    """這一場選舉有哪些縣市代碼。"""
+    f = OUT / f"official_{subj}_{date}_{legis}.json"
+    web.save(f"data/profiles/ELC/{subj}/{legis}/{theme}/C/{ALL_TW}.json", f)
     if not f.exists():
-        got = web.json(f"data/tickets/ELC/{subj}/T1/{theme}/C/{ALL_TW}.json")
-        if got is None:
-            raise SystemExit(f"{subj} {date} 沒有全國縣市層級檔，無法得知縣市代碼")
-        names = {f"{r['prv_code']}_{r['city_code']}": r["area_name"] for rows in got[1].values() for r in rows}
-        f.write_text(json.dumps(names, ensure_ascii=False, indent=1), encoding="utf-8")
-    return json.loads(f.read_text(encoding="utf-8"))
+        raise SystemExit(f"{subj} {date} {legis} 沒有全國縣市層級檔，無法得知縣市代碼")
+    return [f"{r['prv_code']}_{r['city_code']}" for r in rows_of(f)]
 
 
 def main() -> None:
@@ -40,17 +38,20 @@ def main() -> None:
     for subj in ("T1", "T2"):
         _, groups = web.json(f"list/ELC_{subj}.json")
         items = [t for g in groups for t in g["theme_items"] if t["has_data"] and a.date in (None, t["vote_date"])]
-        area = {t["vote_date"]: t["theme_id"] for t in items if t["legislator_type_id"] == "T1"}
         for t in items:
             legis, theme, date = t["legislator_type_id"], t["theme_id"], t["vote_date"]
-            got = 0
-            for code in theme_counties(web, subj, area[date], date):
-                for lvl in ("A", "D") if legis == "T1" else ("A",):  # 沒有原住民選區的縣市會回 404，略過
+            codes = theme_counties(web, subj, legis, theme, date)
+            cands = OUT / f"cands_{subj}_{date}_{legis}.json"  # 全國一檔：每位候選人的縣市、得票、當選註記（席次用這個）
+            web.save(f"data/tickets/ELC/{subj}/{legis}/{theme}/C/{ALL_TW}.json", cands)
+            if not cands.exists():
+                raise SystemExit(f"{subj} {date} {legis}：清單說有資料，卻沒有全國候選人檔")
+            for code in codes:
+                redo = by_votes(date, legis, code)
+                if redo:  # 當選註記不能用的：多抓選區層級的概況（各選區當選人數）
+                    web.save(f"data/profiles/ELC/{subj}/{legis}/{theme}/A/{code}_00_000_0000.json", OUT / f"official_{subj}_{date}_{legis}_A_{code}.json")
+                for lvl in ("A", "D") if legis == "T1" else ("A",) if redo else ():  # 原住民選區只算席次，平常不需要選區檔
                     dest = OUT / f"{subj}_{date}_{legis}" / f"{lvl}_{code}.json"
                     web.save(f"data/tickets/ELC/{subj}/{legis}/{theme}/{lvl}/{code}_00_000_0000.json", dest)
-                    got += dest.exists()
-            if not got:
-                raise SystemExit(f"{subj} {date} {legis}：清單說有資料，卻一個檔都沒抓到")
     print(f"完成：這次抓 {web.n} 個檔、{web.bytes:,} bytes")
 
 

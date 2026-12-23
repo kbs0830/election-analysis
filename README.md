@@ -101,6 +101,8 @@ python -m venv .venv
 
 中央選舉委員會 2024 選舉資料庫(含選舉區資料)。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：https://data.gov.tw/license
 
+程式碼採 [MIT 授權](LICENSE)；MIT 只涵蓋程式碼，資料與地圖界線依各自的授權。
+
 地圖界線：[g0v/twgeojson](https://github.com/g0v/twgeojson)（CC0）。完整清單見 [SOURCES.md](SOURCES.md)。本專案非官方，結果以中選會公告為準。
 
 ## 規則

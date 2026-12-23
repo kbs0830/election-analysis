@@ -2,7 +2,7 @@
 
 輸出到 dist/election/：
   nominal.json    名義換黨說明 {輪次: {縣市: 說明}}（來自 config/notes.json 的 nominal）
-  meta.json       {generated, files, datasets, caveats}：資料版本、每個資料集的屆數與起訖年、頁面註記
+  meta.json       {generated, files, datasets, countyOnly, caveats}：資料版本、每個資料集的屆數與起訖年、頁面註記
   datasets.json   網站用的資料集定義（config/datasets.json 去掉 Python 才用的欄位）；kbs0830 的 sync-election.js 會複製到 src/lib/election/
 
 用法：python src/export_json.py   （先跑 build_site.py）
@@ -39,15 +39,26 @@ def dataset_info(d: dict) -> dict:
     return {"n": len(dates), "first": int(dates[0][:4]), "last": int(dates[-1][:4])}
 
 
+def county_only(x: dict) -> dict[str, list[str]]:
+    """有縣市層級、但整個縣市沒有鄉鎮資料的：{輪次: [縣市]}（中選會的鄉鎮檔不完整，所以不收）。網站用它寫「沒有鄉鎮資料」。"""
+    out = {}
+    for cy in x["cycles"]:
+        lost = sorted(c for c in x["nat"][cy] if not x["town"].get(c, {}).get(cy))
+        if lost:
+            out[cy] = lost
+    return out
+
+
 def main() -> None:
     notes = json.loads((ROOT / "config" / "notes.json").read_text(encoding="utf-8"))
     write("nominal.json", nominal_notes())
     write("datasets.json", web_config())
     files = {f.name: f.stat().st_size for f in sorted(DIST.glob("*.json")) if f.name != "meta.json"}
     info = {d["id"]: dataset_info(d) for d in DATASETS if (DIST / f"{d['file']}.json").exists()}
+    only = {d["id"]: county_only(json.loads((DIST / f"{d['file']}.json").read_text(encoding="utf-8"))) for d in DATASETS if d["id"] in info and d["kind"] != "referendum"}
     # 網站裡的 datasets.json 是複製過去的；hash 讓網站端測試抓得到「沒同步」或「被手改」
     config_hash = hashlib.sha1((DIST / "datasets.json").read_text(encoding="utf-8").encode()).hexdigest()
-    write("meta.json", {"generated": date.today().isoformat(), "configHash": config_hash, "files": files, "datasets": info, "caveats": notes.get("caveats", [])})
+    write("meta.json", {"generated": date.today().isoformat(), "configHash": config_hash, "files": files, "datasets": info, "countyOnly": {k: v for k, v in only.items() if v}, "caveats": notes.get("caveats", [])})
     for n, size in files.items():
         print(f"{n:16s} {size / 1024:7.0f} KB")
     assert set(info) <= set(BY_ID)
