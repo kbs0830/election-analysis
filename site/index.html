@@ -116,6 +116,7 @@ table.list tr.row{cursor:pointer}table.list tr.row:hover,table.list tr.row.on{ba
 .extra{margin:18px 0 0}.extra h3{font-size:15px;margin:0 0 6px}.extra svg{max-height:none;min-height:0}
 .extra table{border-collapse:collapse;font-size:13px;width:100%}.extra th,.extra td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line)}.extra th{font-weight:500;color:var(--muted)}.extra th:first-child,.extra td:first-child{text-align:left}
 .dum{display:grid;grid-template-columns:5.5em 1fr 3.2em;gap:0 8px;font-size:13px;align-items:center}.dum .ln{position:relative;height:20px;border-bottom:1px solid var(--line)}.dum .ln i{position:absolute;top:5px;width:10px;height:10px;border-radius:50%;margin-left:-5px;border:2px solid;box-sizing:border-box;background:var(--bg)}.dum .ln b{position:absolute;top:9px;height:2px}.dum>span:nth-child(3n){text-align:right}
+.more{display:none}
 footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
 [hidden]{display:none!important}
 @media (width < 820px){
@@ -126,6 +127,12 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
   .controls{padding:6px 8px;gap:4px;border-radius:10px;margin:0 0 8px}
   .ctl{gap:0}
   .ctl .lab{display:none}
+  /* 手機：搜尋、地圖形式、對照、跳到收進「更多」，第一屏留給地圖 */
+  .more{display:block;flex:none;margin-left:6px;border:1px solid var(--line);background:#fff;border-radius:999px;min-height:34px;padding:0 11px;font-size:13px;cursor:pointer}
+  .more[aria-expanded=true]{background:var(--text);color:#fff}
+  .more.on::after{content:" ●";color:var(--gold);font-size:10px}
+  .controls:not(.open) .opts{display:none}
+  .play [data-p=s]{display:none}
   .seg button{padding:6px 12px;min-height:34px;font-size:13.5px}
   .chips button{min-height:32px;padding:4px 12px;font-size:13px}
   .controls .opts{gap:4px 14px;padding-top:6px;font-size:13px}
@@ -179,6 +186,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
         <button data-ds="C" aria-pressed="false">議員</button>
         <button data-ds="V" aria-pressed="false">村里長</button>
       </div>
+      <button class="more" id="more" aria-expanded="false" aria-controls="opts">更多</button>
     </div>
     <div class="ctl"><span class="lab">顯示</span>
       <div class="seg scroll" role="group" aria-label="顯示內容" id="metricSeg"></div>
@@ -195,7 +203,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
       <div class="chips" id="chips2" role="group" aria-label="公投案件"></div>
     </div>
     <p class="caseTitle" id="caseTitle" hidden></p>
-    <div class="opts">
+    <div class="opts" id="opts">
       <label id="flipLabel"><input type="checkbox" id="flip"> 標出與上一屆不同黨的地方</label>
       <div class="find"><input id="q" type="search" role="combobox" aria-label="搜尋縣市或鄉鎮市區" aria-expanded="false" aria-controls="qlist" aria-autocomplete="list" autocomplete="off" placeholder="搜尋，例如 板橋"><ul id="qlist" role="listbox" aria-label="搜尋結果" hidden></ul></div>
       <div class="seg" role="group" aria-label="地圖形式" id="viewSeg"><button data-v="geo">地理</button><button data-v="hex">六角格</button><button data-v="pop">人口圓</button></div>
@@ -398,6 +406,7 @@ function render(){
   const {counts,nodata}=drawMap(svg), two=!!S.cmp;
   $("#maps").classList.toggle("two",two);$("#side2").hidden=$("#cmpBar").hidden=$("#ttl1").hidden=!two;
   if(two){$("#ttl1").textContent=headOf();asRight(()=>{$("#ttl2").textContent=headOf();drawMap($("#svg2"))})}else $("#svg2").innerHTML="";
+  $("#more").classList.toggle("on",!!S.cmp||S.flip||S.view!=="geo");   // 收起來時也看得出有開著的選項
   legend(counts,nodata);
   panel();table();extra();cmpBar();save();
 }
@@ -641,6 +650,7 @@ maps.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&hit(e)){e
 maps.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const k=hit(e);if(k&&k!==S.sel){S.sel=k;hoverRender()}});
 function hoverRender(){maps.querySelectorAll("path.sel").forEach(p=>p.classList.remove("sel"));raise(svg);raise($("#svg2"));panel();cmpBar();save();document.querySelectorAll("#tbl tr.on").forEach(t=>t.classList.remove("on"));$(`#tbl tr[data-k="${CSS.escape(S.sel)}"]`)?.classList.add("on");$("#jump").value=S.sel}
 $("#tbl").addEventListener("click",e=>{const r=e.target.closest("tr.row");if(r){go({sel:r.dataset.k});scrollTo({top:0,behavior:"smooth"})}});
+$("#more").addEventListener("click",e=>{const on=$(".controls").classList.toggle("open");e.currentTarget.setAttribute("aria-expanded",on)});
 btn("#quick",d=>go({sel:d.k}));
 btn("#chips",d=>{stopPlay();go({cyc:d.c})});
 btn("#chips2",d=>go({kase:d.k}));
