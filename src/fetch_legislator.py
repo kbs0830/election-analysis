@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
+import http_client
 from paths import RAW
 
 DB = "https://db.cec.gov.tw/static/elections"
@@ -21,7 +22,7 @@ ALL_TW = "00_000"
 def get(url: str) -> requests.Response:
     for _ in range(3):
         try:
-            r = requests.get(url, timeout=60)
+            r = http_client.get(url, timeout=60)
             r.raise_for_status()
             return r
         except requests.RequestException:
@@ -34,7 +35,7 @@ def fetch_one(job: tuple) -> str:
     dest = OUT / f"{legis}_{date}" / f"{kind}_{lvl}_{code}.json"
     if dest.exists():
         return "skip"
-    r = requests.get(f"{DB}/data/{kind}/ELC/L0/{legis}/{theme}/{lvl}/{code}_00_000_0000.json", timeout=60)
+    r = http_client.get(f"{DB}/data/{kind}/ELC/L0/{legis}/{theme}/{lvl}/{code}_00_000_0000.json", timeout=60)
     if r.status_code == 404:
         return "404"
     r.raise_for_status()
@@ -52,7 +53,7 @@ def theme_counties(legis: str, theme: str) -> dict[str, str]:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     jobs, names = [], {}
-    for t in requests.get(f"{DB}/list/ELC_L0.json", timeout=30).json()[0]["theme_items"]:
+    for t in http_client.get(f"{DB}/list/ELC_L0.json", timeout=30).json()[0]["theme_items"]:
         legis, theme, date = t["legislator_type_id"], t["theme_id"], t["vote_date"]
         if not t["has_data"] or legis not in ("L1", "L4"):
             continue

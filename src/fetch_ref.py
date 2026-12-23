@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
+import http_client
 from paths import RAW
 
 B = "https://db.cec.gov.tw/static/referendums"
@@ -20,7 +21,7 @@ ALL_TW = "00_000_00_000_0000.json"
 def get(url: str) -> requests.Response:
     for _ in range(3):
         try:
-            r = requests.get(url, timeout=60)
+            r = http_client.get(url, timeout=60)
             r.raise_for_status()
             return r
         except requests.RequestException:
@@ -34,7 +35,7 @@ def fetch_one(job: tuple) -> str:
     if dest.exists():
         return "skip"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    r = requests.get(f"{B}/data/{kind}/{case['case_type']}/{case['theme_id']}/{lvl}/{prv}_{city}_00_000_0000.json", timeout=60)
+    r = http_client.get(f"{B}/data/{kind}/{case['case_type']}/{case['theme_id']}/{lvl}/{prv}_{city}_00_000_0000.json", timeout=60)
     if r.status_code == 404:
         return "404"
     r.raise_for_status()

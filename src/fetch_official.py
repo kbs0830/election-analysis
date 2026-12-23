@@ -17,6 +17,7 @@ from pathlib import Path
 
 import requests
 
+import http_client
 from paths import RAW
 
 DB = "https://db.cec.gov.tw/static/elections"
@@ -35,12 +36,13 @@ class Blocked(SystemExit):
 class Polite:
     def __init__(self, log: Path, max_files: int = MAX_FILES, max_bytes: int = MAX_BYTES):
         self.max_files, self.max_bytes = max_files, max_bytes
+        self.session = http_client.session(retry=0)  # 只重用連線；重試與停止的規則在 json()
         self.log, self.last, self.n, self.bytes = log, 0.0, 0, 0
 
     def _get(self, url: str) -> requests.Response:
         time.sleep(max(0.0, self.last + GAP - time.monotonic()))
         try:
-            return requests.get(url, timeout=90, allow_redirects=False)
+            return self.session.get(url, timeout=90, allow_redirects=False)
         finally:
             self.last = time.monotonic()
 

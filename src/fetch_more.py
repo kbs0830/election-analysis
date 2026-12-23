@@ -6,6 +6,7 @@ import json
 
 import requests
 
+import http_client
 from paths import RAW
 
 DB = "https://db.cec.gov.tw/static/elections"
@@ -15,7 +16,7 @@ REDO_CHIAYI = "1275d73551f2c0caf202e803b1766057"  # 嘉義市長重行選舉 202
 
 
 def get(url: str) -> requests.Response:
-    r = requests.get(url, timeout=60)
+    r = http_client.get(url, timeout=60)
     r.raise_for_status()
     return r
 

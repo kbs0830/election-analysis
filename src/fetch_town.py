@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
+import http_client
 from paths import RAW
 
 DB = "https://db.cec.gov.tw/static/elections"
@@ -20,7 +21,7 @@ REDO = ("C2", "1275d73551f2c0caf202e803b1766057", "2022-12-18")
 def get(url: str) -> requests.Response:
     for _ in range(3):
         try:
-            r = requests.get(url, timeout=60)
+            r = http_client.get(url, timeout=60)
             r.raise_for_status()
             return r
         except requests.RequestException:
@@ -44,7 +45,7 @@ def fetch_one(job: tuple) -> str:
     if dest.exists():
         return "skip"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    r = requests.get(f"{DB}/data/{kind}/ELC/{code}/00/{theme}/D/{prv}_{city}_00_000_0000.json", timeout=60)
+    r = http_client.get(f"{DB}/data/{kind}/ELC/{code}/00/{theme}/D/{prv}_{city}_00_000_0000.json", timeout=60)
     if r.status_code == 404:  # 少數縣市沒有鄉鎮層級（例：直轄市在早期只有 C 層級）
         return "404"
     r.raise_for_status()
@@ -54,9 +55,8 @@ def fetch_one(job: tuple) -> str:
 
 def main() -> None:
     jobs = []
-    for code, theme, date in elections() + [REDO]:
-        rows = next(iter(get(f"{DB}/data/tickets/ELC/{code}/00/{theme}/C/{ALL_TW}").json().values())) if code != "P0" else \
-            next(iter(get(f"{DB}/data/tickets/ELC/P0/00/{theme}/C/{ALL_TW}").json().values()))
+    for code, theme, date in dict.fromkeys(elections() + [REDO]):  # 清單裡可能已經有重行選舉，不要排兩次
+        rows = next(iter(get(f"{DB}/data/tickets/ELC/{code}/00/{theme}/C/{ALL_TW}").json().values()))
         for prv, city in sorted({(r["prv_code"], r["city_code"]) for r in rows}):
             for kind in ("tickets", "profiles"):
                 jobs.append((code, theme, date, kind, prv, city))

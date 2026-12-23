@@ -1,6 +1,5 @@
 """從中選會選舉資料庫抓 2022 縣市長／直轄市長得票明細，並下載縣市界 GeoJSON。"""
-import requests
-
+import http_client
 from paths import RAW
 
 BASE = "https://db.cec.gov.tw/static/elections/data/tickets/ELC"
@@ -15,7 +14,7 @@ THEMES = [
 
 
 def download(url: str, dest) -> None:
-    r = requests.get(url, timeout=60)
+    r = http_client.get(url, timeout=60)
     r.raise_for_status()
     dest.write_bytes(r.content)
     print(f"OK {dest.name} ({len(r.content):,} bytes)")

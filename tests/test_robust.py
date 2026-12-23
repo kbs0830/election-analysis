@@ -1,4 +1,6 @@
 """少見但會發生的狀況（GitHub issue 7）：同額競選、整個鄉鎮同票未定、下載檔不對、圖形簡化。"""
+import threading
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -6,6 +8,7 @@ import pytest
 import analysis
 import build_site
 import fetch_geo
+import http_client
 from geo import rdp
 
 
@@ -29,7 +32,7 @@ def test_download_with_wrong_hash_is_not_saved(tmp_path, monkeypatch):
             pass
 
     monkeypatch.setattr(fetch_geo, "RAW", tmp_path)
-    monkeypatch.setattr(fetch_geo.requests, "get", lambda *a, **k: R())
+    monkeypatch.setattr(fetch_geo.http_client, "get", lambda *a, **k: R())
     with pytest.raises(SystemExit):
         fetch_geo.main()
     assert not list(tmp_path.iterdir())
@@ -42,3 +45,27 @@ def test_rdp_keeps_corners_and_drops_collinear():
 
 def test_runs():
     assert analysis.runs(list("AABA")) == [(0, 2), (2, 1), (3, 1)]
+
+
+def test_requests_are_spaced_and_refusal_stops(monkeypatch):
+    slept, clock = [], [100.0]
+    monkeypatch.setattr(http_client, "_next", 0.0)
+    monkeypatch.setattr(http_client.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(http_client.time, "sleep", slept.append)
+    for _ in range(3):
+        http_client._wait_turn()
+    assert [round(x, 6) for x in slept] == [0, http_client.GAP, 2 * http_client.GAP]
+
+    sent = []
+    monkeypatch.setattr(http_client, "_refused", threading.Event())
+
+    class S:
+        def get(self, url, timeout):
+            sent.append(url)
+            return type("R", (), {"status_code": 429})()
+
+    monkeypatch.setattr(http_client._local, "session", S(), raising=False)
+    for _ in range(2):
+        with pytest.raises(SystemExit):
+            http_client.get("https://example.invalid")
+    assert len(sent) == 1  # 被拒絕之後就不再送

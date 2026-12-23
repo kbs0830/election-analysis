@@ -6,9 +6,8 @@
 import hashlib
 from pathlib import Path
 
-import requests
-
 from geo import SOURCE
+import http_client
 from paths import RAW
 
 URL = "https://www.tgos.tw/tgos/VirtualDir/Product/3fe61d4a-ca23-4f45-8aca-4a536f40f290/鄉(鎮、市、區)界線1140318.zip"
@@ -25,7 +24,7 @@ def main() -> None:
     if ok(dest, SHA256):
         print("已有", SOURCE)
         return
-    r = requests.get(URL, timeout=180)
+    r = http_client.get(URL, timeout=180)
     r.raise_for_status()
     got = hashlib.sha256(r.content).hexdigest()
     if got != SHA256:

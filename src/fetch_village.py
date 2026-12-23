@@ -6,8 +6,7 @@
 """
 from concurrent.futures import ThreadPoolExecutor
 
-import requests
-
+import http_client
 from paths import RAW
 
 DB = "https://db.cec.gov.tw/static/elections"
@@ -26,7 +25,7 @@ def fetch_hist_one(job: tuple) -> str:
     dest = OUT / f"hist_{date}" / f"{kind}_{code}.json"
     if dest.exists():
         return "skip"
-    r = requests.get(f"{DB}/data/{kind}/ELC/V0/00/{theme}/{lvl}/{code}_00_000_0000.json", timeout=90)
+    r = http_client.get(f"{DB}/data/{kind}/ELC/V0/00/{theme}/{lvl}/{code}_00_000_0000.json", timeout=90)
     if r.status_code == 404:
         return "404"
     r.raise_for_status()
@@ -38,7 +37,7 @@ def fetch_hist_one(job: tuple) -> str:
 def hist() -> None:
     cs = codes()
     jobs = []
-    for t in requests.get(f"{DB}/list/ELC_V0.json", timeout=30).json()[0]["theme_items"]:
+    for t in http_client.get(f"{DB}/list/ELC_V0.json", timeout=30).json()[0]["theme_items"]:
         if t["has_data"]:
             for c in cs:
                 jobs.append(("tickets", "L", t["theme_id"], t["vote_date"], c))

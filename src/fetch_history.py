@@ -1,8 +1,7 @@
 """抓歷屆（1994–2018）縣市長、直轄市長得票明細：中選會選舉資料庫的靜態 JSON，C 層級＝全國各縣市一次拿到。"""
 import json
 
-import requests
-
+import http_client
 from paths import RAW
 
 LIST = "https://db.cec.gov.tw/static/elections/list/ELC_{code}.json"
@@ -15,11 +14,11 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     index = []
     for code in ("C1", "C2"):  # C1 直轄市長、C2 縣市長
-        themes = requests.get(LIST.format(code=code), timeout=30).json()[0]["theme_items"]
+        themes = http_client.get(LIST.format(code=code), timeout=30).json()[0]["theme_items"]
         for t in themes:
             if t["theme_id"] in SKIP or not t["has_data"]:
                 continue
-            r = requests.get(DATA.format(code=code, theme=t["theme_id"]), timeout=60)
+            r = http_client.get(DATA.format(code=code, theme=t["theme_id"]), timeout=60)
             r.raise_for_status()
             name = f"{code}_{t['vote_date']}.json"
             (OUT / name).write_bytes(r.content)
