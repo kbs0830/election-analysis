@@ -78,7 +78,15 @@ python -m venv .venv
 .venv\Scripts\python src\prepare_legislator.py
 # 5. 產生互動網站 → site/index.html（預覽：cd site; python -m http.server 8765）
 .venv\Scripts\python src\build_site.py
+# 6. 地圖的進階功能（都要先有 build_site.py 的輸出；src\update.py 會自動依序跑）
+.venv\Scripts\python src\fetch_demographics.py     # 所得、教育、年齡（約 6.5 MB，已有就跳過）
+.venv\Scripts\python src\prepare_demographics.py
+.venv\Scripts\python src\swing.py                  # 得票消長、波動指數、同日分裂投票
+.venv\Scripts\python src\cartogram.py              # 六角格、人口圓、全台鄉鎮底圖
+.venv\Scripts\python src\spatial_econ.py           # Moran's I、LISA、加權迴歸與殘差
 ```
+
+獨立版網頁的網址會記住畫面（`#ds=P&y=2024&m=swing&c=*&view=pop&cmp=M|2026|party`），可以直接分享；`[`、`]` 換屆，空白鍵播放。
 
 測試（合成資料，不需要下載任何東西；GitHub Actions 也跑同一組）：
 

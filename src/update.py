@@ -17,7 +17,7 @@ import time
 import requests
 
 from datasets import CONFIG, DATASETS, DIST
-from paths import ROOT
+from paths import PROCESSED, ROOT
 
 SRC = ROOT / "src"
 DB = "https://db.cec.gov.tw/static"
@@ -109,6 +109,12 @@ def main() -> int:
         for s in prep:
             run(s)
     run("build_site")
+    if not (PROCESSED / "demographics.csv").exists():  # 人口、教育、所得是固定年度，有了就不重抓
+        if not a.skip_fetch:
+            run("fetch_demographics")
+        run("prepare_demographics")
+    for s in ("swing", "cartogram", "spatial_econ"):
+        run(s)
     run("export_json")
     if not a.no_validate:
         run("validate")

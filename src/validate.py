@@ -125,6 +125,25 @@ def check_nominal(nominal: dict, m: dict, counties: set[str]) -> None:
                 errors.append(f"nominal[{cy}] {county}: 不是「同一人換政黨欄」（{a} → {b}）")
 
 
+def check_extra(counties: set[str], towns: dict) -> None:
+    """消長、分裂投票、變形地圖、空間分析：每個鍵都要在地圖上，變形地圖與空間分析要一個不漏。"""
+    names = [n for n in ("swing", "split", "geo-cartogram", "spatial") if not (DIST / f"{n}.json").exists()]
+    if names:
+        warns.append(f"沒有 {names}（先跑 swing.py、cartogram.py、spatial_econ.py）")
+        return
+    full = {f"{c}/{t}" for c, g in towns.items() for t in g["t"]}
+    swing, split, carto, spatial = (load(f"{n}.json") for n in ("swing", "split", "geo-cartogram", "spatial"))
+    layers = [(f"swing.{d} {cy}", x["nat"][cy], x["town"][cy]) for d, x in swing["ds"].items() for cy in x["nat"]]
+    layers += [(f"split.{p['a']}{p['b']} {cy}", x["nat"], x["town"]) for p in split["pairs"] for cy, x in p["cycles"].items()]
+    for label, nat, town in layers:
+        bad = (set(nat) - counties) | ({f"{c}/{t}" for c, x in town.items() for t in x} - full)
+        if bad:
+            errors.append(f"{label}: 地圖上沒有 {sorted(bad)[:5]}")
+    for label, keys, want in (("六角格", carto["hex"], counties), ("縣市圓", carto["circle"][""], counties), ("鄉鎮圓", carto["circle"]["*"], full), ("全台鄉鎮底圖", carto["nation"], full), ("社經資料", spatial["demo"], full), *((f"模型差距 {p}", r, full) for p, r in spatial["resid"].items())):
+        if set(keys) != want:
+            errors.append(f"{label}: 少 {sorted(want - set(keys))[:5]}、多 {sorted(set(keys) - want)[:5]}")
+
+
 def summary(name: str, label: str, d: dict) -> str:
     last = d["cycles"][-1]
     nat = d["nat"][last]
@@ -153,6 +172,7 @@ def main() -> int:
     nominal = load("nominal.json")
     check_nominal(nominal, load("m.json"), counties)
     check_processed()
+    check_extra(counties, towns)
 
     print("── 各資料集最新一屆（對一下新聞上的數字）──")
     print("\n".join(lines))
