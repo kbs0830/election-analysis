@@ -86,6 +86,8 @@ python -m venv .venv
 .venv\Scripts\python src\spatial_econ.py           # Moran's I、LISA、加權迴歸與殘差
 ```
 
+獨立版網頁放在 <https://election.kbs0830.com>（Cloudflare 靜態網頁）。改了網頁不會自動更新：先跑 `python src/make_public.py`，再到 `deploy/` 跑 `npx wrangler@4 deploy`。
+
 獨立版網頁的網址會記住畫面（`#ds=P&y=2024&m=swing&c=*&view=pop&cmp=M|2026|party`），可以直接分享；`[`、`]` 換屆，空白鍵播放。
 
 測試（合成資料，不需要下載任何東西；GitHub Actions 也跑同一組）：
