@@ -57,7 +57,7 @@ svg path.sel{stroke:var(--text);stroke-width:2.2px}
 svg path.flip{stroke:var(--gold);stroke-width:2.4px}
 svg path.nominal{stroke-dasharray:4 3}
 svg text{fill:#fff;text-anchor:middle;pointer-events:none;font-weight:500;stroke:none}
-svg text.dark{fill:#1a1a1a}
+svg text.dark{fill:#000}
 .legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13.5px;margin:12px 0 0;align-items:center}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .legend .gold{background:transparent;border:2px solid var(--gold)}
@@ -212,6 +212,9 @@ const PL=()=>PD()?D[S.ds].P:D.P_;
 const pcol=i=>{const n=PL()[i];return COL[n]||(PD()&&D[S.ds].colors[n])||"#b9a98a"}, pname=i=>{const n=PL()[i];return SH[n]||n};
 const mix=(hex,s)=>{const n=parseInt(hex.slice(1),16);return"rgb("+[16,8,0].map(b=>Math.round(255-s*(255-((n>>b)&255)))).join(",")+")"};
 const shade=(hex,m)=>mix(hex,.45+.55*Math.min(m/25,1));
+// 依實際底色選字色：深字與白字哪個對比高用哪個（WCAG 相對亮度）
+const lum=c=>{const [r,g,b]=(c[0]==="#"?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):c.match(/\d+/g).map(Number)).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+const darkText=fill=>{const l=lum(fill);return (l+.05)/.05>=1.05/(l+.05)};
 const RANGE={M:[45,90],P:[45,90],L:[45,90],V:[45,90],R:[20,75]};
 const nominal=k=>!S.county&&S.ds==="M"?D.nominal[S.cyc]?.[k]:undefined;   // {輪次:{縣市:說明}}
 const topOf=r=>S.ds==="L"&&S.metric==="pv"?r?.[7]?.[0]?.[0]:r?.[0]?.[0];   // 目前指標的第一名（立委政黨票是另一張選票）
@@ -295,31 +298,31 @@ function render(){
   const counts={}; let nodata=0, html="", labels="";
   const fs=vb[2]*(S.county?0.03:0.022);
   for(const k of Object.keys(items)){
-    const it=items[k]; let fill="",cls="",dark=false,tip=`${unitName(k)}：無可比資料`;
+    const it=items[k]; let fill="",cls="",tip=`${unitName(k)}：無可比資料`;
     if(isR()){
       const r=rr(k), v=r&&metricVal(k);
       if(!r||v==null){cls="nodata";nodata++}
-      else if(S.metric==="agree"){fill=agreeCol(v);dark=Math.abs(v-50)<15;const key=v>=50?"y":"n";counts[key]=(counts[key]||0)+1;tip=`${unitName(k)}：同意 ${r.ag.toFixed(1)}% / 不同意 ${(100-r.ag).toFixed(1)}%`}
-      else if(S.metric==="turnout"){fill=turnCol(v);dark=v<RANGE.R[0]+(RANGE.R[1]-RANGE.R[0])*.55;tip=`${unitName(k)}：投票率 ${v.toFixed(1)}%`}
-      else{fill=thrCol(v);dark=v<27;tip=`${unitName(k)}：同意票占選舉人 ${v.toFixed(1)}%`}
+      else if(S.metric==="agree"){fill=agreeCol(v);const key=v>=50?"y":"n";counts[key]=(counts[key]||0)+1;tip=`${unitName(k)}：同意 ${r.ag.toFixed(1)}% / 不同意 ${(100-r.ag).toFixed(1)}%`}
+      else if(S.metric==="turnout"){fill=turnCol(v);tip=`${unitName(k)}：投票率 ${v.toFixed(1)}%`}
+      else{fill=thrCol(v);tip=`${unitName(k)}：同意票占選舉人 ${v.toFixed(1)}%`}
     }else{
       const r=rec(S.ds,S.cyc,k);
       if(!r)cls="nodata",nodata++;
       else{
         const w=r[0][0];
-        if(S.metric==="party"){fill=shade(pcol(w[1]),r[1]);dark=r[1]<=10;counts[w[1]]=(counts[w[1]]||0)+1;tip=S.ds==="C"?`${unitName(k)}：${pname(w[1])} ${w[2].toFixed(1)}%（議員得票）`:`${unitName(k)}：${w[0]}（${pname(w[1])}）${w[2].toFixed(1)}%`}
-        else if(S.metric==="indep"){fill=thrCol(r[6]*50/60);dark=r[6]<32;tip=`${unitName(k)}：無黨籍${S.ds==="L"?"區域立委":"議員"}得票 ${r[6].toFixed(1)}%`}
-        else if(S.metric==="pv"){const q=r[7];if(!q){cls="nodata";nodata++}else{fill=shade(pcol(q[0][0][1]),q[1]);dark=q[1]<=10;counts[q[0][0][1]]=(counts[q[0][0][1]]||0)+1;tip=`${unitName(k)}：政黨票 ${pname(q[0][0][1])} ${q[0][0][2].toFixed(1)}%`}}
-        else if(S.ds==="V"&&["affil","female","unopp"].includes(S.metric)){const v=vVal(r),hi=VHI[S.metric];fill=thrCol(Math.min(v,hi)/hi*50);dark=v<hi*.55;tip=`${unitName(k)}：${VLAB[S.metric]} ${v.toFixed(1)}%（${r[5][0]} 個村里）`}
+        if(S.metric==="party"){fill=shade(pcol(w[1]),r[1]);counts[w[1]]=(counts[w[1]]||0)+1;tip=S.ds==="C"?`${unitName(k)}：${pname(w[1])} ${w[2].toFixed(1)}%（議員得票）`:`${unitName(k)}：${w[0]}（${pname(w[1])}）${w[2].toFixed(1)}%`}
+        else if(S.metric==="indep"){fill=thrCol(r[6]*50/60);tip=`${unitName(k)}：無黨籍${S.ds==="L"?"區域立委":"議員"}得票 ${r[6].toFixed(1)}%`}
+        else if(S.metric==="pv"){const q=r[7];if(!q){cls="nodata";nodata++}else{fill=shade(pcol(q[0][0][1]),q[1]);counts[q[0][0][1]]=(counts[q[0][0][1]]||0)+1;tip=`${unitName(k)}：政黨票 ${pname(q[0][0][1])} ${q[0][0][2].toFixed(1)}%`}}
+        else if(S.ds==="V"&&["affil","female","unopp"].includes(S.metric)){const v=vVal(r),hi=VHI[S.metric];fill=thrCol(Math.min(v,hi)/hi*50);tip=`${unitName(k)}：${VLAB[S.metric]} ${v.toFixed(1)}%（${r[5][0]} 個村里）`}
         else if(r[2]==null){cls="nodata";nodata++}
-        else{const [lo,hi]=RANGE[S.ds];fill=turnCol(r[2]);dark=r[2]<(lo+(hi-lo)*.55);tip=`${unitName(k)}：投票率 ${r[2].toFixed(1)}%`}
+        else{const [lo,hi]=RANGE[S.ds];fill=turnCol(r[2]);tip=`${unitName(k)}：投票率 ${r[2].toFixed(1)}%`}
       }
     }
     if(S.sel===k)cls+=" sel";
     if(changedFlag(k))cls+=" flip"+(nominal(k)?" nominal":"");
     html+=`<path data-k="${esc(k)}" d="${it.d}" class="${cls}" style="${fill?`fill:${fill}`:""}" tabindex="${cls.includes("nodata")?-1:0}" aria-label="${esc(tip)}"><title>${esc(tip)}</title></path>`;
     const big=S.county?it.w>vb[2]*0.07:!["台北市","基隆市","新竹市","嘉義市"].includes(k);
-    if(big&&!cls.includes("nodata")){labels+=`<text x="${it.a[0]}" y="${it.a[1]}" font-size="${fs}" class="${dark?"dark":""}" dy=".35em">${esc(S.county?unitName(k):(["新竹縣","嘉義縣"].includes(k)?k:k.replace(/[縣市]$/,"")))}</text>`}
+    if(big&&!cls.includes("nodata")){labels+=`<text x="${it.a[0]}" y="${it.a[1]}" font-size="${fs}" class="${darkText(fill)?"dark":""}" dy=".35em">${esc(S.county?unitName(k):(["新竹縣","嘉義縣"].includes(k)?k:k.replace(/[縣市]$/,"")))}</text>`}
   }
   svg.innerHTML=html+labels;
   const sel=svg.querySelector(`path[data-k="${CSS.escape(S.sel||"")}"]`); if(sel)svg.insertBefore(sel,svg.querySelector("text"));

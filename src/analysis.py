@@ -19,12 +19,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+import charts
 from datasets import FALLBACK_COLOR, PARTY_COLOR, PARTY_SHORT
 from paths import FIGURES, PROCESSED, RAW
 from registry import M_DATES, M_KEYS
 
-plt.rcParams["font.sans-serif"] = ["Microsoft JhengHei", "Noto Sans CJK TC", "sans-serif"]
-plt.rcParams["axes.unicode_minus"] = False
+charts.setup()
 
 END = pd.Timestamp(M_DATES[M_KEYS[-1]])  # 最新一輪的投票日（registry.py）；連續執政年數算到這天
 RENAME = {"台北縣": "新北市", "桃園縣": "桃園市"}  # 邊界相同，只是改名／改制
@@ -171,7 +171,7 @@ def fig_timeline(res: pd.DataFrame, ten: pd.DataFrame) -> None:
     ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=color(p)) for p in parties], labels=[short(p) for p in parties],
               loc="upper left", bbox_to_anchor=(0, -0.04), frameon=False, fontsize=9, ncol=len(parties))
     ax.set_title("各縣市歷屆縣市長所屬政黨（每段＝一屆任期；斜線＝2026 新當選、尚未就任）", fontsize=13, loc="left", pad=12)
-    fig.text(0.01, -0.03, "台中、台南、高雄 2010 年縣市合併後起算；新北＝原台北縣。資料：中央選舉委員會", fontsize=8, color="#6b6b6b")
+    fig.text(0.01, -0.03, "台中、台南、高雄 2010 年縣市合併後起算；新北＝原台北縣" + "\n" + charts.SOURCE, va="top", fontsize=8, color="#6b6b6b")
     fig.savefig(FIGURES / "tenure_timeline.png", facecolor=fig.get_facecolor(), bbox_inches="tight")
     plt.close(fig)
 
@@ -192,7 +192,7 @@ def fig_years(ten: pd.DataFrame) -> None:
     style(ax, left=True)
     ax.tick_params(axis="y", length=0)
     ax.set_title("目前這個政黨在該縣市連續執政多久（到 2026-11-28）", fontsize=13, loc="left", pad=10)
-    fig.text(0.01, 0.0, "實心＝2026 當選人所屬政黨的連續執政；斜線淺色＝2026 換黨的縣市，改畫前任政黨的連續執政年數。屆數含 2026，年數不含 2026 新任期", fontsize=7.5, color="#6b6b6b")
+    fig.text(0.01, 0.0, "實心＝2026 當選人所屬政黨的連續執政；斜線淺色＝2026 換黨的縣市，改畫前任政黨的連續執政年數。屆數含 2026，年數不含 2026 新任期" + "\n" + charts.SOURCE, va="top", fontsize=7.5, color="#6b6b6b")
     fig.savefig(FIGURES / "tenure_years.png", facecolor=fig.get_facecolor(), bbox_inches="tight")
     plt.close(fig)
 
@@ -212,7 +212,7 @@ def fig_margins(ten: pd.DataFrame) -> None:
     ax.set_xlabel("第一名領先第二名的得票率差（百分點）")
     ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2)
     ax.set_title("各縣市當選人領先幅度：2026 vs 2022", fontsize=13, loc="left", pad=10)
-    fig.text(0.01, 0.0, "右側數字＝2026 領先票數", fontsize=8, color="#6b6b6b")
+    fig.text(0.01, 0.0, "右側數字＝2026 領先票數" + "\n" + charts.SOURCE, va="top", fontsize=8, color="#6b6b6b")
     fig.savefig(FIGURES / "margins.png", facecolor=fig.get_facecolor(), bbox_inches="tight")
     plt.close(fig)
 
@@ -243,7 +243,7 @@ def fig_streak_margin(d: pd.DataFrame) -> None:
     ax.set_ylabel("領先第二名的得票率差（百分點）")
     ax.set_xticks(range(1, int(d.terms_in_office.max()) + 1))
     ax.set_title("連續執政越久，領先幅度有變大嗎？", fontsize=13, loc="left", pad=10)
-    fig.text(0.01, -0.01, "每點＝一個縣市的一屆選舉；黑線＝各屆數的平均值", fontsize=8, color="#6b6b6b")
+    fig.text(0.01, -0.01, "每點＝一個縣市的一屆選舉；黑線＝各屆數的平均值" + "\n" + charts.SOURCE, va="top", fontsize=8, color="#6b6b6b")
     fig.savefig(FIGURES / "streak_vs_margin.png", facecolor=fig.get_facecolor(), bbox_inches="tight")
     plt.close(fig)
 
@@ -286,7 +286,7 @@ def fig_retention(by_terms: pd.DataFrame, by_margin: pd.DataFrame) -> None:
         ax.set_title(title, fontsize=11.5, loc="left")
         style(ax)
     axes[0].set_ylabel("下一屆同一政黨續任的比例（%）")
-    fig.text(0.01, -0.02, "每個樣本＝一個縣市的一次「前一屆→下一屆」；1997–2026，現行 22 縣市，邊界一致才相連", fontsize=8, color="#6b6b6b")
+    fig.text(0.01, -0.02, "每個樣本＝一個縣市的一次「前一屆→下一屆」；1997–2026，現行 22 縣市，邊界一致才相連" + "\n" + charts.SOURCE, va="top", fontsize=8, color="#6b6b6b")
     fig.tight_layout()
     fig.savefig(FIGURES / "retention.png", facecolor=fig.get_facecolor(), bbox_inches="tight")
     plt.close(fig)

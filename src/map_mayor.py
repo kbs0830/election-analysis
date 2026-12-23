@@ -13,18 +13,19 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import to_rgb
-from matplotlib.patches import Patch, Polygon
+from matplotlib.patches import Patch, PathPatch
+from matplotlib.path import Path as MplPath
 
+import charts
 from datasets import PARTY_COLOR, PARTY_SHORT  # 政黨色與簡稱在 config/datasets.json（網站讀同一份）
 from paths import FIGURES, PROCESSED, RAW
 
-plt.rcParams["font.sans-serif"] = ["Microsoft JhengHei", "Noto Sans CJK TC", "sans-serif"]
-plt.rcParams["axes.unicode_minus"] = False
+charts.setup()
 
-MANUAL_CENTER = {"新北市": (121.72, 24.88), "屏東縣": (120.62, 22.6), "台中市": (120.78, 24.25)}  # 自動算的中心壓到邊界線時手動挪
+MANUAL_CENTER = {"新北市": (121.53, 24.84), "屏東縣": (120.62, 22.6), "台中市": (120.78, 24.25), "嘉義縣": (120.62, 23.43), "宜蘭縣": (121.62, 24.55), "雲林縣": (120.38, 23.74)}  # 自動算的中心壓到邊界線時手動挪
 GEO_RENAME = {"桃園縣": "桃園市"}  # 地圖資料是 2010 年版，桃園 2014 年才改制
 OUTSIDE = {  # 太小的縣市，標籤放海上用引線連回去
-    "台北市": (122.05, 24.85), "基隆市": (122.05, 25.2), "新竹市": (119.95, 24.95), "嘉義市": (119.85, 23.6), "澎湖縣": (119.2, 22.95),
+    "台北市": (122.05, 24.85), "基隆市": (122.05, 25.2), "新竹市": (119.95, 24.95), "嘉義市": (119.3, 23.42), "澎湖縣": (119.2, 22.95),
 }
 FULL_NAME = ("新竹縣", "新竹市", "嘉義縣", "嘉義市")  # 縣市同名，標籤要寫全名
 
@@ -47,9 +48,18 @@ def winners(year: int) -> pd.DataFrame:
 
 
 def polygons(geom: dict):
-    parts = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
-    for poly in parts:
-        yield np.array(poly[0])  # 只畫外環，不畫洞
+    """每塊多邊形的所有環：第一個是外環，其餘是洞（新北市包著台北市、嘉義縣包著嘉義市）。"""
+    for poly in [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]:
+        yield [np.array(ring) for ring in poly]
+
+
+def area_path(rings: list[np.ndarray]) -> MplPath:
+    """外環逆時針、洞順時針，填色時洞才會真的挖空。"""
+    def turn(r, ccw):
+        x, y = r[:, 0], r[:, 1]
+        return r if (np.dot(x[:-1], y[1:]) - np.dot(x[1:], y[:-1]) > 0) == ccw else r[::-1]
+
+    return MplPath.make_compound_path(*(MplPath(turn(r[:, :2], i == 0), closed=True) for i, r in enumerate(rings)))
 
 
 def geo_name(f: dict) -> str:
@@ -62,8 +72,8 @@ def draw(ax, feats, win, xlim, ylim, edge=0.6, flipped=()):
         w = win.loc[name]
         color = shade(PARTY_COLOR[w.party], w.margin)
         flip = name in flipped
-        for ring in polygons(f["geometry"]):
-            ax.add_patch(Polygon(ring, closed=True, facecolor=color, edgecolor="#d4a017" if flip else "white", linewidth=(2.2 if len(ring) > 200 else 0.8) if flip else edge, zorder=3 if flip else 1))
+        for rings in polygons(f["geometry"]):
+            ax.add_patch(PathPatch(area_path(rings), facecolor=color, edgecolor="#d4a017" if flip else "white", linewidth=(2.2 if len(rings[0]) > 200 else 0.8) if flip else edge, zorder=3 if flip else 1))
     ax.set_xlim(*xlim)
     ax.set_ylim(*ylim)
     ax.set_aspect(1 / np.cos(np.radians(24)))  # 緯度 24° 的比例修正
@@ -86,23 +96,24 @@ def render(win: pd.DataFrame, title: str, footnote: str, out_name: str, flipped=
     ]:
         sub = fig.add_axes(pos)
         draw(sub, [f for f in feats if f["properties"]["name"] == name_box], win, xlim, ylim, edge=0.1, flipped=flipped)
-        sub.set_title(name_box + (" ★" if name_box in flipped else ""), fontsize=8, color="#6b6b6b", pad=2)
+        note = "".join(labels[name_box].split("\n")[1:]) if labels and name_box in labels else f"{win.loc[name_box].pct:.0f}%"
+        sub.set_title(f"{name_box} {note}", fontsize=8, color="#6b6b6b", pad=2)
 
     # 標籤放在最大一塊陸地的中心（避免離島把位置拉歪）；太小的縣市用引線標在海上
     for f in feats:
         name = geo_name(f)
         if name in ("金門縣", "連江縣"):
             continue
-        ring = max(polygons(f["geometry"]), key=len)
+        ring = max((rings[0] for rings in polygons(f["geometry"])), key=len)
         cx, cy = MANUAL_CENTER.get(name, (ring[:, 0].mean(), ring[:, 1].mean()))
         w = win.loc[name]
         short = name if name in FULL_NAME else name[:-1]
         text = labels[name] if labels and name in labels else f"{short}\n{w.pct:.0f}%"
         if name in OUTSIDE:
-            ax.annotate(text.replace("\n", " "), xy=(cx, cy), xytext=OUTSIDE[name], fontsize=6.5, color="#222222", va="center",
+            ax.annotate(text.replace("\n→", "→").replace("\n", " "), xy=(cx, cy), xytext=OUTSIDE[name], fontsize=6.5, color="#222222", va="center",
                         arrowprops=dict(arrowstyle="-", color="#999999", lw=0.5))
         else:
-            ax.text(cx, cy, text, ha="center", va="center", fontsize=6.5, color="white" if w.margin > 10 else "#222222", linespacing=1.1, zorder=5)
+            ax.text(cx, cy, text, ha="center", va="center", fontsize=6.5, color=charts.text_on(shade(PARTY_COLOR[w.party], w.margin)), linespacing=1.1, zorder=5)
 
     ax.set_title(title, fontsize=16, pad=14, color="#1a1a1a")
     counts = win.party.value_counts()
@@ -110,7 +121,7 @@ def render(win: pd.DataFrame, title: str, footnote: str, out_name: str, flipped=
     if flipped:
         handles.append(Patch(facecolor="white", edgecolor="#d4a017", linewidth=2, label="金框＝換黨"))
     ax.legend(handles=handles, loc="lower right", bbox_to_anchor=(1.0, 0.0), frameon=False, fontsize=10)
-    fig.text(0.5, 0.025, footnote, ha="center", fontsize=8, color="#6b6b6b")
+    fig.text(0.5, 0.0, footnote, ha="center", fontsize=8, color="#6b6b6b")
 
     out = FIGURES / out_name
     fig.savefig(out, facecolor=fig.get_facecolor(), bbox_inches="tight")
@@ -119,7 +130,7 @@ def render(win: pd.DataFrame, title: str, footnote: str, out_name: str, flipped=
 
 
 NOTE = "顏色＝當選人所屬政黨，越深＝領先第二名越多"
-SRC = "資料：中央選舉委員會、g0v/twgeojson"
+SRC = "金門、連江為示意位置，與本島比例不同。縣市界：g0v/twgeojson（CC0）\n" + charts.SOURCE
 
 
 def year_map(year: int) -> None:
@@ -129,7 +140,7 @@ def year_map(year: int) -> None:
 def diff_map() -> None:
     old, new = winners(2022), winners(2026)
     changed = [a for a in new.index if new.party[a] != old.party[a]]
-    labels = {a: f"{(a if a in FULL_NAME else a[:-1])}\n{PARTY_SHORT[old.party[a]]}→{PARTY_SHORT[new.party[a]]}" for a in changed}
+    labels = {a: f"{(a if a in FULL_NAME else a[:-1])}\n{PARTY_SHORT[old.party[a]]}\n→{PARTY_SHORT[new.party[a]]}" for a in changed}
     print("換黨：", {a: f"{PARTY_SHORT[old.party[a]]}→{PARTY_SHORT[new.party[a]]}" for a in changed})
     render(new, "2026 縣市長選舉 · 哪些縣市換了黨", f"{NOTE}（2026 結果）；金框＝與 2022 當選人所屬政黨不同，標籤為 2022→2026\n{SRC}",
            "map_2026_vs_2022_flips.png", flipped=changed, labels=labels)
