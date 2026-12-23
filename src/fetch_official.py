@@ -33,7 +33,8 @@ class Blocked(SystemExit):
 
 
 class Polite:
-    def __init__(self, log: Path):
+    def __init__(self, log: Path, max_files: int = MAX_FILES, max_bytes: int = MAX_BYTES):
+        self.max_files, self.max_bytes = max_files, max_bytes
         self.log, self.last, self.n, self.bytes = log, 0.0, 0, 0
 
     def _get(self, url: str) -> requests.Response:
@@ -46,7 +47,7 @@ class Polite:
     def json(self, path: str):
         """回傳 (原始位元組, 解析後)；404 回 None。"""
         url = f"{DB}/{path}"
-        if self.n >= MAX_FILES or self.bytes >= MAX_BYTES:
+        if self.n >= self.max_files or self.bytes >= self.max_bytes:
             raise Blocked(f"超過上限（{self.n} 個檔、{self.bytes:,} bytes），停下來")
         r = self._get(url)
         if 300 <= r.status_code < 400 or r.status_code in (403, 429):

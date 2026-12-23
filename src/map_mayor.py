@@ -19,13 +19,14 @@ from matplotlib.path import Path as MplPath
 import charts
 from datasets import PARTY_COLOR, PARTY_SHORT  # 政黨色與簡稱在 config/datasets.json（網站讀同一份）
 from paths import FIGURES, PROCESSED, RAW
+from registry import M_KEYS
 
 charts.setup()
 
 MANUAL_CENTER = {"新北市": (121.53, 24.84), "屏東縣": (120.62, 22.6), "台中市": (120.78, 24.25), "嘉義縣": (120.62, 23.43), "宜蘭縣": (121.62, 24.55), "雲林縣": (120.38, 23.74)}  # 自動算的中心壓到邊界線時手動挪
 GEO_RENAME = {"桃園縣": "桃園市"}  # 地圖資料是 2010 年版，桃園 2014 年才改制
 OUTSIDE = {  # 太小的縣市，標籤放海上用引線連回去
-    "台北市": (122.05, 24.85), "基隆市": (122.05, 25.2), "新竹市": (119.95, 24.95), "嘉義市": (119.3, 23.42), "澎湖縣": (119.2, 22.95),
+    "台北市": (122.05, 24.85), "基隆市": (122.05, 25.2), "新竹市": (119.95, 24.95), "嘉義市": (119.3, 23.98), "澎湖縣": (119.2, 22.95),
 }
 FULL_NAME = ("新竹縣", "新竹市", "嘉義縣", "嘉義市")  # 縣市同名，標籤要寫全名
 
@@ -138,14 +139,15 @@ def year_map(year: int) -> None:
 
 
 def diff_map() -> None:
-    old, new = winners(2022), winners(2026)
+    y0, y1 = (int(k[:4]) for k in M_KEYS[-2:])
+    old, new = winners(y0), winners(y1)
     changed = [a for a in new.index if new.party[a] != old.party[a]]
     labels = {a: f"{(a if a in FULL_NAME else a[:-1])}\n{PARTY_SHORT[old.party[a]]}\n→{PARTY_SHORT[new.party[a]]}" for a in changed}
     print("換黨：", {a: f"{PARTY_SHORT[old.party[a]]}→{PARTY_SHORT[new.party[a]]}" for a in changed})
-    render(new, "2026 縣市長選舉 · 哪些縣市換了黨", f"{NOTE}（2026 結果）；金框＝與 2022 當選人所屬政黨不同，標籤為 2022→2026\n{SRC}",
-           "map_2026_vs_2022_flips.png", flipped=changed, labels=labels)
+    render(new, f"{y1} 縣市長選舉 · 哪些縣市換了黨", f"{NOTE}（{y1} 結果）；金框＝與 {y0} 當選人所屬政黨不同，標籤為 {y0}→{y1}\n{SRC}",
+           f"map_{y1}_vs_{y0}_flips.png", flipped=changed, labels=labels)
 
 
 if __name__ == "__main__":
-    arg = sys.argv[1] if len(sys.argv) > 1 else "2026"
+    arg = sys.argv[1] if len(sys.argv) > 1 else M_KEYS[-1]
     diff_map() if arg == "diff" else year_map(int(arg))

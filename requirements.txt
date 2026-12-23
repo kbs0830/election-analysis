@@ -1,5 +1,6 @@
-pandas
-numpy
-matplotlib
-requests
-lxml
+# 直接用到的套件（測過的版本，Python 3.14）；開發工具在 requirements-dev.txt
+pandas==3.1.1
+numpy==2.5.5
+matplotlib==3.11.2
+requests==2.34.2
+lxml==6.2.0

@@ -27,6 +27,7 @@ from registry import M_DATES, M_KEYS
 charts.setup()
 
 END = pd.Timestamp(M_DATES[M_KEYS[-1]])  # 最新一輪的投票日（registry.py）；連續執政年數算到這天
+PREV, LAST = (int(k[:4]) for k in M_KEYS[-2:])  # 最近兩輪的年份
 RENAME = {"台北縣": "新北市", "桃園縣": "桃園市"}  # 邊界相同，只是改名／改制
 MERGED_FROM_2010 = {"台中市", "台南市", "高雄市"}  # 2010 縣市合併，邊界改變 → 2010 起算
 
@@ -69,7 +70,8 @@ def build_results(el: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for (area, d), g in el.groupby(["area", "date"]):
         g = g.sort_values("votes", ascending=False)
-        top, sec = g.iloc[0], g.iloc[1]
+        top = g.iloc[0]
+        sec = g.iloc[1] if len(g) > 1 else pd.Series({"cand_name": "", "party_name": "", "pct": 0.0, "votes": 0})  # 同額競選：沒有第二名
         assert g.is_winner.sum() == 1 and top.is_winner, f"{area} {d.date()} 當選標記與最高票不一致"
         rows.append({
             "area": area, "date": d, "year": d.year, "winner": top.cand_name, "party": top.party_name, "pct": top.pct,
@@ -125,18 +127,18 @@ def build_tenure(res: pd.DataFrame, el: pd.DataFrame) -> tuple[pd.DataFrame, pd.
         ps, pn = rs[-2] if len(rs) > 1 else (None, 0)
         rows.append({
             "area": area, "first_election": g.date[0].date(), "elections": len(g),
-            "party_2026": cur.party, "winner_2026": cur.winner,
+            "party_last": cur.party, "winner_last": cur.winner,
             "streak_terms": n, "streak_since": g.date[s].date(), "streak_years": round((END - g.date[s]).days / 365.25, 1),
             "prev_party": g.party[ps] if pn else "", "prev_run_terms": pn,
             "prev_run_years": round((g.date[s] - g.date[ps]).days / 365.25, 1) if pn else 0.0,
             "flips": len(rs) - 1, "avg_terms_per_party_run": round(len(g) / len(rs), 2),
             "longest_run_party": g.party[ls], "longest_run_terms": ln, "longest_run_years": round((l_end - g.date[ls]).days / 365.25, 1),
             "person_changes": int((g.winner != g.winner.shift()).sum() - 1),
-            "margin_pct_2026": cur.margin_pct, "margin_votes_2026": cur.margin_votes,
-            "margin_pct_2022": prev.margin_pct, "margin_votes_2022": prev.margin_votes,
+            "margin_pct_last": cur.margin_pct, "margin_votes_last": cur.margin_votes,
+            "margin_pct_prev": prev.margin_pct, "margin_votes_prev": prev.margin_votes,
             "margin_pct_mean": round(g.margin_pct.mean(), 1), "margin_pct_min": g.margin_pct.min(), "margin_pct_max": g.margin_pct.max(),
-            "kmt_pct_2022": party_pct(e, 2022, "中國國民黨"), "kmt_pct_2026": party_pct(e, 2026, "中國國民黨"),
-            "dpp_pct_2022": party_pct(e, 2022, "民主進步黨"), "dpp_pct_2026": party_pct(e, 2026, "民主進步黨"),
+            "kmt_pct_prev": party_pct(e, PREV, "中國國民黨"), "kmt_pct_last": party_pct(e, LAST, "中國國民黨"),
+            "dpp_pct_prev": party_pct(e, PREV, "民主進步黨"), "dpp_pct_last": party_pct(e, LAST, "民主進步黨"),
         })
     ten = pd.DataFrame(rows).sort_values(["streak_years", "area"], ascending=[False, True]).reset_index(drop=True)
     return ten, pd.DataFrame(flips)
@@ -155,14 +157,14 @@ def fig_timeline(res: pd.DataFrame, ten: pd.DataFrame) -> None:
     for yi, area in enumerate(order):
         g = res[res.area == area].reset_index(drop=True)
         for k, r in g.iterrows():
-            pending = k + 1 == len(g)  # 2026 新當選、尚未就任：用 2030-12 當示意終點
-            end = pd.Timestamp("2030-12-25") if pending else g.date[k + 1]
+            pending = k + 1 == len(g)  # 最新一屆新當選、尚未就任：用四年後的就任日當示意終點
+            end = END + pd.DateOffset(years=4, days=27) if pending else g.date[k + 1]
             ax.barh(yi, (end - r.date).days / 365.25, left=r.date.year + r.date.day_of_year / 365.25, height=0.72, color=color(r.party),
                     alpha=0.5 if pending else 1, edgecolor="#fafaf8", linewidth=1.2, hatch="////" if pending else None)
-    ax.axvline(2026.9, color="#1a1a1a", lw=0.8, ls="--")
-    ax.text(2026.9, len(order) - 0.3, " 2026 選舉", fontsize=8, va="bottom")
+    ax.axvline(END.year + 0.9, color="#1a1a1a", lw=0.8, ls="--")
+    ax.text(END.year + 0.9, len(order) - 0.3, f" {LAST} 選舉", fontsize=8, va="bottom")
     ax.set_yticks(range(len(order)), order, fontsize=9)
-    ax.set_xlim(1994, 2031)
+    ax.set_xlim(1994, END.year + 5)
     ax.set_ylim(-0.7, len(order) + 0.4)
     ax.grid(axis="x", color="#e2dfd9", lw=0.6)
     ax.set_axisbelow(True)
@@ -170,7 +172,7 @@ def fig_timeline(res: pd.DataFrame, ten: pd.DataFrame) -> None:
     parties = list(res.party.value_counts().index)
     ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=color(p)) for p in parties], labels=[short(p) for p in parties],
               loc="upper left", bbox_to_anchor=(0, -0.04), frameon=False, fontsize=9, ncol=len(parties))
-    ax.set_title("各縣市歷屆縣市長所屬政黨（每段＝一屆任期；斜線＝2026 新當選、尚未就任）", fontsize=13, loc="left", pad=12)
+    ax.set_title(f"各縣市歷屆縣市長所屬政黨（每段＝一屆任期；斜線＝{LAST} 新當選、尚未就任）", fontsize=13, loc="left", pad=12)
     fig.text(0.01, -0.03, "台中、台南、高雄 2010 年縣市合併後起算；新北＝原台北縣" + "\n" + charts.SOURCE, va="top", fontsize=8, color="#6b6b6b")
     fig.savefig(FIGURES / "tenure_timeline.png", facecolor=fig.get_facecolor(), bbox_inches="tight")
     plt.close(fig)
@@ -181,38 +183,38 @@ def fig_years(ten: pd.DataFrame) -> None:
     fig, ax = plt.subplots(figsize=(8, 7.2), dpi=200)
     fig.patch.set_facecolor("#fafaf8")
     for i, r in enumerate(t.itertuples()):
-        if r.streak_terms == 1:  # 2026 才換黨：本屆還沒有執政年數，用淺色斜線畫出前任政黨的連續執政年數當對照
+        if r.streak_terms == 1:  # 最新一屆才換黨：本屆還沒有執政年數，用淺色斜線畫出前任政黨的連續執政年數當對照
             ax.barh(i, r.prev_run_years, color=color(r.prev_party), alpha=0.3, hatch="////", edgecolor="#fafaf8", height=0.7)
-            ax.text(r.prev_run_years + 0.3, i, f"{short(r.party_2026)} 新當選（{short(r.prev_party)} 前任連續 {r.prev_run_terms} 屆 · {r.prev_run_years:.0f} 年）", va="center", fontsize=8, color="#555555")
+            ax.text(r.prev_run_years + 0.3, i, f"{short(r.party_last)} 新當選（{short(r.prev_party)} 前任連續 {r.prev_run_terms} 屆 · {r.prev_run_years:.0f} 年）", va="center", fontsize=8, color="#555555")
         else:
-            ax.barh(i, r.streak_years, color=color(r.party_2026), height=0.7)
+            ax.barh(i, r.streak_years, color=color(r.party_last), height=0.7)
             ax.text(r.streak_years + 0.3, i, f"{r.streak_terms} 屆 · {r.streak_years:.0f} 年", va="center", fontsize=8.5, color="#333333")
     ax.set_yticks(range(len(t)), t.area, fontsize=9)
     ax.set_xlim(0, 42)
     style(ax, left=True)
     ax.tick_params(axis="y", length=0)
-    ax.set_title("目前這個政黨在該縣市連續執政多久（到 2026-11-28）", fontsize=13, loc="left", pad=10)
-    fig.text(0.01, 0.0, "實心＝2026 當選人所屬政黨的連續執政；斜線淺色＝2026 換黨的縣市，改畫前任政黨的連續執政年數。屆數含 2026，年數不含 2026 新任期" + "\n" + charts.SOURCE, va="top", fontsize=7.5, color="#6b6b6b")
+    ax.set_title(f"目前這個政黨在該縣市連續執政多久（到 {END:%Y-%m-%d}）", fontsize=13, loc="left", pad=10)
+    fig.text(0.01, 0.0, f"實心＝{LAST} 當選人所屬政黨的連續執政；斜線淺色＝{LAST} 換黨的縣市，改畫前任政黨的連續執政年數。屆數含 {LAST}，年數不含 {LAST} 新任期" + "\n" + charts.SOURCE, va="top", fontsize=7.5, color="#6b6b6b")
     fig.savefig(FIGURES / "tenure_years.png", facecolor=fig.get_facecolor(), bbox_inches="tight")
     plt.close(fig)
 
 
 def fig_margins(ten: pd.DataFrame) -> None:
-    t = ten.sort_values("margin_pct_2026")
+    t = ten.sort_values("margin_pct_last")
     y = np.arange(len(t))
     fig, ax = plt.subplots(figsize=(8, 7.2), dpi=200)
     fig.patch.set_facecolor("#fafaf8")
-    ax.barh(y + 0.19, t.margin_pct_2026, height=0.36, color=[color(p) for p in t.party_2026], label="2026（顏色＝當選人政黨）")
-    ax.barh(y - 0.19, t.margin_pct_2022, height=0.36, color="#c9c5bd", label="2022")
+    ax.barh(y + 0.19, t.margin_pct_last, height=0.36, color=[color(p) for p in t.party_last], label=f"{LAST}（顏色＝當選人政黨）")
+    ax.barh(y - 0.19, t.margin_pct_prev, height=0.36, color="#c9c5bd", label=f"{PREV}")
     ax.set_yticks(y, t.area, fontsize=9)
     for i, r in enumerate(t.itertuples()):
-        ax.text(max(r.margin_pct_2026, r.margin_pct_2022) + 0.6, i, f"{r.margin_votes_2026:,} 票", va="center", fontsize=7.5, color="#555555")
+        ax.text(max(r.margin_pct_last, r.margin_pct_prev) + 0.6, i, f"{r.margin_votes_last:,} 票", va="center", fontsize=7.5, color="#555555")
     style(ax, left=True)
     ax.tick_params(axis="y", length=0)
     ax.set_xlabel("第一名領先第二名的得票率差（百分點）")
     ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2)
-    ax.set_title("各縣市當選人領先幅度：2026 vs 2022", fontsize=13, loc="left", pad=10)
-    fig.text(0.01, 0.0, "右側數字＝2026 領先票數" + "\n" + charts.SOURCE, va="top", fontsize=8, color="#6b6b6b")
+    ax.set_title(f"各縣市當選人領先幅度：{LAST} vs {PREV}", fontsize=13, loc="left", pad=10)
+    fig.text(0.01, 0.0, f"右側數字＝{LAST} 領先票數" + "\n" + charts.SOURCE, va="top", fontsize=8, color="#6b6b6b")
     fig.savefig(FIGURES / "margins.png", facecolor=fig.get_facecolor(), bbox_inches="tight")
     plt.close(fig)
 
@@ -286,7 +288,7 @@ def fig_retention(by_terms: pd.DataFrame, by_margin: pd.DataFrame) -> None:
         ax.set_title(title, fontsize=11.5, loc="left")
         style(ax)
     axes[0].set_ylabel("下一屆同一政黨續任的比例（%）")
-    fig.text(0.01, -0.02, "每個樣本＝一個縣市的一次「前一屆→下一屆」；1997–2026，現行 22 縣市，邊界一致才相連" + "\n" + charts.SOURCE, va="top", fontsize=8, color="#6b6b6b")
+    fig.text(0.01, -0.02, f"每個樣本＝一個縣市的一次「前一屆→下一屆」；1997–{LAST}，現行 22 縣市，邊界一致才相連" + "\n" + charts.SOURCE, va="top", fontsize=8, color="#6b6b6b")
     fig.tight_layout()
     fig.savefig(FIGURES / "retention.png", facecolor=fig.get_facecolor(), bbox_inches="tight")
     plt.close(fig)

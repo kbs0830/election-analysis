@@ -85,11 +85,13 @@ def assemble(tv: pd.DataFrame, nat_pack: Callable, town_pack: Callable, extra_na
     extra_nat(nat)：縣市層級要額外補的（立委 2004 兩縣鄉鎮資料不完整）。"""
     nat, town, tname = {}, {}, {}
     for (cy, county), g in tv.groupby(["cyc", "county"]):
-        nat.setdefault(cy, {})[county] = nat_pack(cy, county, g)
+        if (rec := nat_pack(cy, county, g)) is not None:
+            nat.setdefault(cy, {})[county] = rec
     if extra_nat:
         extra_nat(nat)
     for (cy, county, tk), g in tv.groupby(["cyc", "county", "tkey"]):
-        town.setdefault(county, {}).setdefault(cy, {})[tk] = town_pack(cy, county, tk, g)
+        if (rec := town_pack(cy, county, tk, g)) is not None:
+            town.setdefault(county, {}).setdefault(cy, {})[tk] = rec
         tname[f"{county}/{tk}"] = g.town.iloc[0]
     return nat, town, tname
 
@@ -229,6 +231,8 @@ def build_village(cfgs: list[dict]) -> dict[str, dict]:
 
     def pack(sg: pd.DataFrame, pg: pd.DataFrame) -> list:
         n, c, f, u, pend = (int(sg[k].sum()) for k in ("villages", "cands", "female", "unopposed", "pending"))
+        if not n:  # 全部村里都同票未定：沒有可算的占比，當成沒有資料
+            return None
         win = pg.groupby("party").winners.sum()
         indep = int(win.get(INDEP, 0))
         reg = win[win.index != INDEP].sort_values(ascending=False)

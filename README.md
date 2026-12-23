@@ -51,6 +51,7 @@
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python src\fetch_geo.py       # 0. 縣市界、鄉鎮界（約 30 MB，核對 SHA-256）
 .venv\Scripts\python src\fetch_cec.py       # 1a. 抓 2022 縣市長／直轄市長得票（舊資料庫 JSON）
 .venv\Scripts\python src\fetch_official.py 2026-11-28   # 1b. 抓 2026 縣市長、議員、村里長的正式檔（約 9 分鐘）
 .venv\Scripts\python src\prepare.py         # 2. 合併清理 → data/processed/mayor_all.csv（含當選人檢查）
@@ -77,6 +78,14 @@ python -m venv .venv
 .venv\Scripts\python src\prepare_legislator.py
 # 5. 產生互動網站 → site/index.html（預覽：cd site; python -m http.server 8765）
 .venv\Scripts\python src\build_site.py
+```
+
+測試（合成資料，不需要下載任何東西；GitHub Actions 也跑同一組）：
+
+```powershell
+.venv\Scripts\pip install -r requirements-dev.txt
+.venv\Scripts\python -m ruff check src tests
+.venv\Scripts\python -m pytest -q
 ```
 
 ## 系列文章計畫

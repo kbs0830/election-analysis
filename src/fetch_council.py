@@ -36,7 +36,7 @@ def main() -> None:
     ap.add_argument("--date", help="只抓這個投票日（YYYY-MM-DD）")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    web = Polite(OUT / "fetch.jsonl")
+    web = Polite(OUT / "fetch.jsonl", max_files=2000, max_bytes=200 * 1024 * 1024)  # 全部屆次從頭抓約千檔
     for subj in ("T1", "T2"):
         _, groups = web.json(f"list/ELC_{subj}.json")
         items = [t for g in groups for t in g["theme_items"] if t["has_data"] and a.date in (None, t["vote_date"])]

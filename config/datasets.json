@@ -473,6 +473,7 @@
   "groups": {
     "president": {
       "fetch": [
+        "fetch_geo",
         "fetch_more",
         "fetch_town"
       ],
@@ -506,6 +507,7 @@
       "prepare": [
         "prepare",
         "analysis",
+        "report",
         "prepare_council",
         "prepare_village"
       ]

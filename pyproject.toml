@@ -1,0 +1,15 @@
+[project]
+name = "election-analysis"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 240
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E9", "F", "B"]
+ignore = ["B905", "B023"]  # zip 不強制寫 strict；迴圈裡的 lambda 都是當場就用掉
