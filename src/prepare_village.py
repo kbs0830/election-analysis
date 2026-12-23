@@ -4,8 +4,8 @@
 規則同其他資料：縣市統一成「台」；台北縣→新北市、桃園縣→桃園市；台中／台南／高雄的舊縣、舊市不併入。
 2010 年有兩次（2010-06 縣市、2010-11 五都），同一縣市同一輪只保留日期最晚的那次。
 「無競爭」＝該村里只有 1 位候選人。
-同票：官方檔在同票的候選人標「?」，沒有註記抽籤後誰當選。2026 起這種村里不計入「村里數」，另記在 pending 欄；
-2018（10 個）、2022（8 個）沿用原本的算法（計入村里數、沒有當選人），歷屆數字不變。
+同票：官方檔在同票的候選人標「?」，沒有註記抽籤後誰當選。每一屆都不計入「村里數」，另記在 pending 欄
+（2018 年 10 個、2022 年 8 個、2026 年 9 個；官方概況檔的當選人數 elected_num 同樣不含它們，load 會檢查）。
 """
 import json
 
@@ -16,7 +16,6 @@ from prepare_council import code_to_county, current
 from prepare_town import town_key
 
 V = RAW / "village"
-TIE_PENDING_FROM = "2026-01-01"
 
 
 def first(path):
@@ -42,11 +41,12 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame]:
             for dept, g in df.groupby("dept_code"):
                 p = prof.get(dept, {})
                 town = p.get("area_name", dept)
-                tied = set(g[g.is_victor.fillna("").str.strip() == "?"].li_code) if date >= TIE_PENDING_FROM else set()
+                tied = set(g[g.is_victor.fillna("").str.strip() == "?"].li_code)
                 g = g[~g.li_code.isin(tied)]
                 villages = g.groupby("li_code")
                 n_c = villages.size()
                 w = g[g.win]
+                assert "elected_num" not in p or p["elected_num"] == len(w), f"{date} {county}{town}：當選人數跟官方概況檔不一致"
                 stats.append({"date": date, "county": county, "town": town, "tkey": town_key(county, town), "villages": len(n_c), "cands": len(g),
                               "unopposed": int((n_c == 1).sum()), "female": int((w.cand_sex == "2").sum()), "winners": len(w), "pending": len(tied),
                               "electors": p.get("votable_population"), "ballots": p.get("vote_ticket")})
