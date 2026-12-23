@@ -7,7 +7,7 @@
 
 ## 看成果（互動網站）
 
-最快：雙擊桌面的 **`選舉地圖.bat`**（或專案根目錄的 `啟動.bat`）→ 用預設瀏覽器直接開 `site/index.html`，**不需要伺服器、不需要 Python**。
+最快：雙擊專案根目錄的 **`啟動.bat`**→ 用預設瀏覽器直接開 `site/index.html`，**不需要伺服器、不需要 Python**。
 （真正的啟動邏輯在 ASCII 檔名的 `start-site.bat`：`.bat` 內容不能放中文，cmd 用系統 ANSI 碼頁讀檔，UTF-8 中文會變亂碼而找不到檔案。）
 手動：直接雙擊 `site/index.html`。要用本機伺服器預覽：`cd site; python -m http.server 8765`。
 
@@ -96,6 +96,12 @@ python -m venv .venv
 | 2 | 執政多久、多久換黨、得票差距（歷屆 1994–2026） | `analysis.py`、`report.py` → [docs/tenure_analysis.md](docs/tenure_analysis.md) | 數據分析完成，文章待寫 |
 | 3 | 2018 → 2022 版圖變化 | （待寫） | 規劃中 |
 | 4 | 2026 結果 vs 2022 | （待寫） | 圖已完成（`map_2026_mayor.png`、`map_2026_vs_2022_flips.png`），文章待寫 |
+
+## 資料來源與授權
+
+中央選舉委員會 2024 選舉資料庫(含選舉區資料)。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：https://data.gov.tw/license
+
+地圖界線：[g0v/twgeojson](https://github.com/g0v/twgeojson)（CC0）。完整清單見 [SOURCES.md](SOURCES.md)。本專案非官方，結果以中選會公告為準。
 
 ## 規則
 
