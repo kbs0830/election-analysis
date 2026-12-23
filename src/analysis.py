@@ -90,6 +90,20 @@ def runs(parties: list[str]) -> list[tuple[int, int]]:
     return out
 
 
+def run_table(res: pd.DataFrame) -> pd.DataFrame:
+    """每段「同一政黨連續執政」一列。status：已結束（後來換黨）／進行中（還沒結束，年數只算到最新一屆投票日）／新當選（最新一屆才開始，年數是 0）。
+    進行中與新當選的段不知道最後會多長，跟已結束的混著平均會低估。"""
+    rows = []
+    for area, g in res.groupby("area"):
+        g = g.reset_index(drop=True)
+        for s, n in runs(g.party.tolist()):
+            done = s + n < len(g)
+            end = g.date[s + n] if done else END
+            rows.append({"area": area, "party": g.party[s], "since": g.date[s].date(), "terms": n, "years": round((end - g.date[s]).days / 365.25, 2),
+                         "status": "已結束" if done else "進行中" if n > 1 else "新當選"})
+    return pd.DataFrame(rows)
+
+
 def party_pct(e: pd.DataFrame, year: int, party: str) -> float:
     s = e[(e.year == year) & (e.party_name == party)].pct
     return s.max() if len(s) else np.nan
@@ -284,7 +298,7 @@ def main() -> None:
     res = build_results(el)
     ten, flips = build_tenure(res, el)
     sm = streak_margin(res)
-    for name, df in [("elections", el), ("results", res), ("tenure", ten), ("flips", flips), ("streak_margin", sm)]:
+    for name, df in [("elections", el), ("results", res), ("tenure", ten), ("flips", flips), ("streak_margin", sm), ("runs", run_table(res))]:
         df.to_csv(PROCESSED / f"{name}.csv", index=False, encoding="utf-8-sig")
     fig_timeline(res, ten)
     fig_years(ten)

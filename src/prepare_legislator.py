@@ -60,12 +60,12 @@ def main() -> None:
                 pv.append({"date": date, "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]), "party": r["party_name"], "votes": r["ticket_num"]})
             pf = d / f"profiles_D_{code}.json"
             for r in rows_of(pf):
-                turn.append({"date": date, "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]), "electors": r["votable_population"], "ballots": r["vote_ticket"]})
+                turn.append({"date": date, "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]), "electors": r["votable_population"], "ballots": r["vote_ticket"], "valid": r["valid_ticket"], "invalid": r["invalid_ticket"]})
     keys = ["date", "county", "tkey"]
     t = pd.DataFrame(town).groupby(keys + ["party"], as_index=False).agg(votes=("votes", "sum"), town=("town", "first"))
     s = pd.DataFrame(seats).groupby(["date", "county", "party"], as_index=False).seats.sum()
     p = pd.DataFrame(pv).groupby(keys + ["party"], as_index=False).agg(votes=("votes", "sum"), town=("town", "first"))
-    u = pd.DataFrame(turn).groupby(keys, as_index=False).agg(electors=("electors", "sum"), ballots=("ballots", "sum"), town=("town", "first"))
+    u = pd.DataFrame(turn).groupby(keys, as_index=False).agg(electors=("electors", "sum"), ballots=("ballots", "sum"), valid=("valid", "sum"), invalid=("invalid", "sum"), town=("town", "first"))
     e = pd.DataFrame(extra, columns=["date", "county", "party", "votes"]).groupby(["date", "county", "party"], as_index=False).votes.sum()
     for name, df in [("leg_town", t), ("leg_seats", s), ("leg_pv", p), ("leg_turnout", u), ("leg_county_extra", e)]:
         df.to_csv(PROCESSED / f"{name}.csv", index=False, encoding="utf-8-sig")

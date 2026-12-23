@@ -81,7 +81,7 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame]:
             if pf.exists():
                 for r in next(iter(json.loads(pf.read_text(encoding="utf-8")).values())):
                     turn.append({"dataset": "P" if code == "P0" else "M", "date": date, "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]),
-                                 "electors": r["votable_population"], "ballots": r["vote_ticket"]})
+                                 "electors": r["votable_population"], "ballots": r["vote_ticket"], "valid": r["valid_ticket"], "invalid": r["invalid_ticket"]})
     return pd.DataFrame(votes), pd.DataFrame(turn)
 
 
@@ -90,7 +90,7 @@ def main() -> None:
     # 同縣市同鄉鎮同日期加總（舊台南市中區＋西區 → 中西區；台中／台南／高雄的縣與市併入總統資料）
     keys = ["dataset", "date", "county", "tkey"]
     votes = votes.groupby(keys + ["cand", "party"], as_index=False).agg(votes=("votes", "sum"), town=("town", "first"))
-    turn = turn.groupby(keys, as_index=False).agg(electors=("electors", "sum"), ballots=("ballots", "sum"), town=("town", "first"))
+    turn = turn.groupby(keys, as_index=False).agg(electors=("electors", "sum"), ballots=("ballots", "sum"), valid=("valid", "sum"), invalid=("invalid", "sum"), town=("town", "first"))
     turn["turnout"] = (turn.ballots / turn.electors * 100).round(2)
     votes.to_csv(PROCESSED / "town_votes.csv", index=False, encoding="utf-8-sig")
     turn.to_csv(PROCESSED / "town_turnout.csv", index=False, encoding="utf-8-sig")

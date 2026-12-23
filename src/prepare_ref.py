@@ -1,4 +1,4 @@
-"""公投資料清理：22 案 × 鄉鎮 → data/processed/ref_town.csv、ref_cases.csv。
+"""公投資料清理：每案 × 鄉鎮 → data/processed/ref_town.csv、ref_cases.csv。
 
 規則同總統選舉：2010 合併前的台北縣→新北市、桃園縣→桃園市、台中／台南／高雄的縣與市併入現行同名市（鄉鎮邊界不變，可加總）；
 舊台南市中區＋西區→中西區。縣市層級＝鄉鎮加總，並與 C 層級官方數字交叉檢查。
@@ -38,9 +38,9 @@ def main() -> None:
             for r in first(f):
                 p = prof[r["dept_code"]]
                 town.append({"date": c["vote_date"], "case": c["case_no"], "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]),
-                             "agree": r["agree_ticket"], "disagree": r["disagree_ticket"], "electors": p["votable_population"], "ballots": p["vote_ticket"]})
+                             "agree": r["agree_ticket"], "disagree": r["disagree_ticket"], "electors": p["votable_population"], "ballots": p["vote_ticket"], "valid": p["valid_ticket"], "invalid": p["invalid_ticket"]})
     df = pd.DataFrame(town).groupby(["date", "case", "county", "tkey"], as_index=False).agg(
-        town=("town", "first"), agree=("agree", "sum"), disagree=("disagree", "sum"), electors=("electors", "sum"), ballots=("ballots", "sum"))
+        town=("town", "first"), agree=("agree", "sum"), disagree=("disagree", "sum"), electors=("electors", "sum"), ballots=("ballots", "sum"), valid=("valid", "sum"), invalid=("invalid", "sum"))
     # 交叉檢查：鄉鎮加總 = C 層級官方
     off = pd.DataFrame(official).groupby(["date", "case", "county"], as_index=False)[["agree", "disagree"]].sum()
     agg = df.groupby(["date", "case", "county"], as_index=False)[["agree", "disagree"]].sum()

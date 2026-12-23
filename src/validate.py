@@ -9,7 +9,11 @@
 import json
 import sys
 
+import pandas as pd
+
 from datasets import DATASETS, DIST, problems
+from paths import PROCESSED
+
 # 地圖上本來就沒有多邊形的鄉鎮（太小，邊界檔沒有）：資料有、畫不出來，只在縣市層級與列表看得到
 NO_POLYGON = {("金門縣", "烏坵")}
 MERGED = {"台中市", "台南市", "高雄市"}  # 2010 縣市合併；縣市長、議員在那之前是不同的選舉，不收
@@ -87,6 +91,41 @@ def check_ref(d: dict, counties: set[str], towns: dict) -> None:
             warns.append(f"ref {k}: 通過與否欄位是 {c['res']!r}")
 
 
+def check_ballots(label: str, df: pd.DataFrame) -> None:
+    """每個鄉鎮：候選人（或同意＋不同意）得票合計＝有效票；有效票＋無效票＝投票數。df 要有 key、votes、valid、invalid、ballots。"""
+    for what, bad in (("得票合計 ≠ 有效票", df[df.votes != df.valid]), ("有效票＋無效票 ≠ 投票數", df[df.valid + df.invalid != df.ballots])):
+        for r in bad.itertuples():
+            warns.append(f"{label} {r.key}: {what}（得票 {r.votes:,}、有效 {r.valid:,}、無效 {r.invalid:,}、投票數 {r.ballots:,}）")
+
+
+def check_processed() -> None:
+    """清理後的 CSV 還有無效票，網站的 JSON 沒有，所以票數加總在這裡核對。"""
+    def csv(name: str) -> pd.DataFrame:
+        return pd.read_csv(PROCESSED / name)
+
+    for label, votes, turn, keys in (("縣市長／總統", "town_votes.csv", "town_turnout.csv", ["dataset", "date", "county", "tkey"]),
+                                     ("立委政黨票", "leg_pv.csv", "leg_turnout.csv", ["date", "county", "tkey"])):
+        if (PROCESSED / turn).exists():
+            j = csv(votes).groupby(keys, as_index=False).votes.sum().merge(csv(turn), on=keys)
+            check_ballots(label, j.assign(key=j[keys].agg(" ".join, axis=1)))
+    if (PROCESSED / "ref_town.csv").exists():
+        r = csv("ref_town.csv")
+        check_ballots("公投", r.assign(votes=r.agree + r.disagree, key=r.date + "#" + r.case.astype(str) + " " + r.county + " " + r.tkey))
+
+
+def check_nominal(nominal: dict, m: dict, counties: set[str]) -> None:
+    """名義換黨＝同一人連任、政黨欄改變。換了人就是真的換黨，不能寫進 notes.json 的 nominal。"""
+    for cy, notes in nominal.items():
+        if not isinstance(notes, dict) or set(notes) - counties:
+            errors.append(f"nominal[{cy}] 格式不對或有不存在的縣市（要 {{輪次: {{縣市: 說明}}}}）")
+            continue
+        i = m["cycles"].index(cy)
+        for county in notes:
+            (a, pa, _), (b, pb, _) = (m["nat"][m["cycles"][k]][county][0][0] for k in (i - 1, i))
+            if a != b or pa == pb:
+                errors.append(f"nominal[{cy}] {county}: 不是「同一人換政黨欄」（{a} → {b}）")
+
+
 def summary(name: str, label: str, d: dict) -> str:
     last = d["cycles"][-1]
     nat = d["nat"][last]
@@ -113,9 +152,8 @@ def main() -> int:
             check_party(name, x, counties, towns, exact=d.get("exactSums", True), candidate=d["kind"] == "candidate")
             lines.append(summary(name, d["label"], x))
     nominal = load("nominal.json")
-    for cy, notes in nominal.items():
-        if not isinstance(notes, dict) or set(notes) - counties:
-            errors.append(f"nominal[{cy}] 格式不對或有不存在的縣市（要 {{輪次: {{縣市: 說明}}}}）")
+    check_nominal(nominal, load("m.json"), counties)
+    check_processed()
 
     print("── 各資料集最新一屆（對一下新聞上的數字）──")
     print("\n".join(lines))
