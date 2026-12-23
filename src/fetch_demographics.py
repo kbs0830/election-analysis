@@ -1,0 +1,40 @@
+"""下載鄉鎮層級的社會經濟資料（data.gov.tw，授權都是 OGDL v1）。檔案已存在就跳過。
+
+  綜合所得（財政部，資料集 103066）、教育程度（內政部，8409）、單一年齡人口（內政部，77132）
+年度取最接近 2024-01-13 總統選舉的：112 年所得、112 年底教育程度、112 年 12 月人口。都是村里層級，prepare_demographics.py 加總到鄉鎮市區。
+
+用法：python src/fetch_demographics.py
+"""
+import http_client
+from paths import RAW
+
+OUT = RAW / "demographics"
+API = "https://data.gov.tw/api/v2/rest/dataset"
+FILES = {"income_112.csv": (103066, "112年度"), "education_112.csv": (8409, "112"), "age_11212.csv": (77132, "11212")}
+MAX_BYTES = 60 * 1024 * 1024
+
+
+def resource_url(dataset: int, prefix: str) -> str:
+    hit = [d["resourceDownloadUrl"] for d in http_client.get(f"{API}/{dataset}").json()["result"]["distribution"] if d["resourceDescription"].startswith(prefix)]
+    if len(hit) != 1:
+        raise SystemExit(f"資料集 {dataset} 裡「{prefix}」開頭的檔案有 {len(hit)} 個，應該剛好 1 個")
+    return hit[0]
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, (dataset, prefix) in FILES.items():
+        dest = OUT / name
+        if dest.exists():
+            print("已有", name)
+            continue
+        r = http_client.get(resource_url(dataset, prefix), timeout=180)
+        r.raise_for_status()
+        if len(r.content) > MAX_BYTES or r.content.lstrip()[:1] == b"<":
+            raise SystemExit(f"{name} 內容不像 CSV（{len(r.content):,} bytes），沒有存檔")
+        dest.write_bytes(r.content)
+        print(f"OK {name} ({len(r.content):,} bytes)")
+
+
+if __name__ == "__main__":
+    main()
