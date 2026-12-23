@@ -3,6 +3,8 @@
 輸出到 dist/election/：
   nominal.json    名義換黨說明 {輪次: {縣市: 說明}}（來自 config/notes.json 的 nominal）
   meta.json       {generated, files, datasets, countyOnly, caveats}：資料版本、每個資料集的屆數與起訖年、頁面註記
+                  再加 schemaVersion、sourceCommit（產生資料的程式版本）、sourceDirty、sha256（每個檔）、counties（縣市代碼）
+  summary/、by-county/、SHA256SUMS   切片與雜湊，見 slices.py
   datasets.json   網站用的資料集定義（config/datasets.json 去掉 Python 才用的欄位）；kbs0830 的 sync-election.js 會複製到 src/lib/election/
 
 用法：python src/export_json.py   （先跑 build_site.py）
@@ -11,11 +13,13 @@ import hashlib
 import json
 from datetime import date
 
+import slices
 from datasets import BY_ID, CONFIG, DATASETS, DIST
 from paths import ROOT
 from registry import nominal_notes
 
 # 網站不需要的欄位（Python 流程用的）
+SCHEMA_VERSION = 1  # 既有欄位或記錄形狀改了、網站程式要跟著改時才加 1；只多出新欄位或新檔不用
 PY_ONLY = {"builder", "group", "detect", "exactSums"}
 
 
@@ -58,7 +62,9 @@ def main() -> None:
     only = {d["id"]: county_only(json.loads((DIST / f"{d['file']}.json").read_text(encoding="utf-8"))) for d in DATASETS if d["id"] in info and d["kind"] != "referendum"}
     # 網站裡的 datasets.json 是複製過去的；hash 讓網站端測試抓得到「沒同步」或「被手改」
     config_hash = hashlib.sha1((DIST / "datasets.json").read_text(encoding="utf-8").encode()).hexdigest()
-    write("meta.json", {"generated": date.today().isoformat(), "configHash": config_hash, "files": files, "datasets": info, "countyOnly": {k: v for k, v in only.items() if v}, "caveats": notes.get("caveats", [])})
+    slices.write_slices(DIST)
+    write("meta.json", {"schemaVersion": SCHEMA_VERSION, **slices.source(), "generated": date.today().isoformat(), "configHash": config_hash, "files": files, "datasets": info, "countyOnly": {k: v for k, v in only.items() if v}, "caveats": notes.get("caveats", []), "counties": slices.COUNTY_CODE, "sha256": slices.hashes(DIST)})
+    slices.write_sums(DIST)
     for n, size in files.items():
         print(f"{n:16s} {size / 1024:7.0f} KB")
     assert set(info) <= set(BY_ID)

@@ -1,6 +1,6 @@
 """一鍵更新：偵測中選會有沒有新的一屆 → 抓 → 清理 → 產生網站與 JSON → 驗證。
 
-  python src/update.py --check          只看中選會有沒有我們還沒有的屆次（不抓、不改檔），有新的就用代碼 1 結束
+  python src/update.py --check          只看中選會有沒有我們還沒有的屆次（不抓、不改檔），有新的就用代碼 3 結束
   python src/update.py                  總統、立委、公投：抓（已抓過的檔案會跳過）→ 清理 → build_site → export_json → validate
   python src/update.py --only legislator,ref      只跑指定的幾組（president、legislator、ref、local）
   python src/update.py --local          連縣市長／議員／村里長一起跑（四年一輪，2030 才需要；步驟見 docs/ADD_ELECTION.md）
@@ -41,12 +41,18 @@ def get(url: str):
     raise RuntimeError(url)
 
 
+SITE_JS = {"C": "council.js", "V": "village.js", "L": "legislator.js", "R": "ref.js"}  # 其他（縣市長、總統）在 data.js
+
+
 def have_dates(d: dict) -> set[str]:
     """我們已經有的投票日（從上次產生的 dist/election/<file>.json 讀）。"""
     f = DIST / f"{d['file']}.json"
-    if not f.exists():
-        return set()
-    x = json.loads(f.read_text(encoding="utf-8"))
+    if f.exists():
+        x = json.loads(f.read_text(encoding="utf-8"))
+    else:  # 沒有 dist（例如 GitHub Actions）就看進 git 的網頁資料
+        text = (ROOT / "site" / "data" / SITE_JS.get(d["id"], "data.js")).read_text(encoding="utf-8")
+        x = json.loads(text[text.index("=") + 1:].rstrip(";\n"))
+        x = x if d["id"] in SITE_JS else x[d["id"]]
     return {c["date"] for c in x["cases"]} if d["kind"] == "referendum" else set(x["dates"].values())
 
 
@@ -95,7 +101,7 @@ def main() -> int:
         print("中選會有、我們還沒有的屆次：" if new else "沒有新的屆次，資料是最新的。")
         for n in new:
             print("  -", n)
-        return 1 if new else 0
+        return 3 if new else 0  # 不用 1：程式出錯也是 1，排程要分得出來
 
     names = a.only.split(",") if a.only else DEFAULT + (["local"] if a.local else [])
     bad = [n for n in names if n not in GROUPS]

@@ -1,0 +1,35 @@
+# 每週一早上看中選會有沒有新的一屆，有就開一張 issue 提醒（已經有開著的就不重複開）。只偵測，不下載也不更新資料。
+name: check-new
+on:
+  schedule:
+    - cron: "17 1 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: 中選會有新的選舉資料
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      # 結束代碼：0 沒有新的、3 有新的、其他是程式或連線出錯（讓這次執行失敗）
+      - run: |
+          code=0
+          python src/update.py --check > new.txt || code=$?
+          cat new.txt
+          [ "$code" -eq 0 ] && exit 0
+          [ "$code" -eq 3 ] || exit "$code"
+          [ -n "$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[].number')" ] && exit 0
+          { cat new.txt; echo; echo "更新步驟見 docs/ADD_ELECTION.md。這張 issue 由排程自動開立。"; } > body.md
+          gh issue create --title "$TITLE" --body-file body.md

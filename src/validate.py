@@ -11,6 +11,7 @@ import sys
 
 import pandas as pd
 
+import slices
 from datasets import DATASETS, DIST, problems
 from paths import PROCESSED
 
@@ -173,6 +174,7 @@ def main() -> int:
     check_nominal(nominal, load("m.json"), counties)
     check_processed()
     check_extra(counties, towns)
+    errors.extend(slices.problems(DIST) if (DIST / "SHA256SUMS").exists() else ["沒有 SHA256SUMS（先跑 export_json.py）"])
 
     print("── 各資料集最新一屆（對一下新聞上的數字）──")
     print("\n".join(lines))

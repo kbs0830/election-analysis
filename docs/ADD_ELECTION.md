@@ -7,16 +7,22 @@
 不用登記年份：`fetch_more`／`fetch_town`／`fetch_legislator`／`fetch_ref` 都是從中選會的 `list/*.json` 自動找出所有 `has_data` 的屆次，已抓過的檔案會跳過。
 
 ```powershell
-# 1. 有沒有新資料？（有新的用代碼 1 結束，並列出來；沒有就說資料是最新的）
+# 1. 有沒有新資料？（有新的用代碼 3 結束，並列出來；沒有就說資料是最新的）
 .venv\Scripts\python src\update.py --check
 
 # 2. 一鍵更新：抓 → 清理 → build_site → export_json → validate（約幾分鐘，主要是抓鄉鎮檔）
 .venv\Scripts\python src\update.py
 ```
 
+GitHub 上的 `check-new` 每週一會自動跑第 1 步，有新的屆次就開一張 issue 提醒，不會自動更新資料。
+
 最後 `validate` 會印「每個資料集最新一屆」的摘要（屆數、縣市數、有效票合計）。**拿新聞上的數字對一下**（總統三組得票、政黨票比例、立委區域席次是否 73），驗證沒有 0 錯誤才往下。
 
 ```powershell
+# 2b. （選用）打包成 zip，內含 SHA256SUMS；要先 commit 再跑 export_json，不然會拒絕打包
+.venv\Scripts\python src\export_json.py
+.venv\Scripts\python src\bundle.py
+
 # 3. 同步到網站（在 kbs0830 的 worktree 裡；會列出「＋總統新增：2028（2028-01-xx）」）
 node scripts/sync-election.js
 node node_modules/vitest/vitest.mjs run src/lib/election     # 資料契約測試（Git Bash 跑；格式不對會在這裡擋下）
@@ -88,3 +94,15 @@ node scripts/test-server.js start; node scripts/test-server.js e2e --port <port>
 | 驗證規則（會跑在每一屆） | `src/validate.py` |
 | 匯出給網站的格式 | `src/export_json.py` → `dist/election/*.json` |
 | 網站怎麼讀 | kbs0830：`src/lib/election/`（純函式＋單元測試）、`src/components/election/` |
+
+## 輸出格式與相容性
+
+| 檔案 | 內容 |
+|---|---|
+| `<file>.json`、`geo-town.json` | 整包，格式不變 |
+| `summary/<file>.json` | 整包去掉 `town`、`tname`；看全台縣市只要這個 |
+| `by-county/<縣市代碼>/<file>.json` | `{town, tname}`；`geo-town.json` 是 `{vb, t}`。該縣市沒有這種選舉的鄉鎮資料就沒有檔案 |
+| `meta.json` | 原有欄位不變，另有 `schemaVersion`、`sourceCommit`、`sourceDirty`、`sha256`（不含 meta.json 自己）、`counties`（縣市 → 代碼） |
+| `SHA256SUMS` | 全部 JSON（含 meta.json），`sha256sum -c SHA256SUMS` 可核對 |
+
+`schemaVersion` 只在既有欄位或記錄形狀改變、讀的人要改程式時才加 1。`validate.py` 每次都確認切片拼回去跟整包相同、雜湊一致。
