@@ -1,7 +1,7 @@
-"""抓公民投票（全國性 21 案 ＋ 2022 修憲複決 1 案）：縣市（C）與鄉鎮市區（D）層級的得票與投票概況。
+"""抓公民投票（全國性公投＋修憲複決）：縣市（C）與鄉鎮市區（D）層級的得票與投票概況。
 
 資料來源：中選會選舉資料庫的公投靜態 JSON
-  list/N.json                                                    案件列表（含主文 topic、通過與否 vote_result）
+  list/N.json、list/A.json（修憲複決）                             案件列表（含主文 topic、通過與否 vote_result）
   data/tickets|profiles/<case_type>/<theme_id>/<C|D>/<prv>_<city>_00_000_0000.json
 C 層級一次拿到全部縣市；D 層級每個縣市一個檔案。
 """
@@ -45,7 +45,10 @@ def fetch_one(job: tuple) -> str:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    cases = get(f"{B}/list/N.json").json()[0]["theme_items"]
+    found = {c["theme_id"]: c for lst in ("N", "A") for g in get(f"{B}/list/{lst}.json").json() for c in g["theme_items"]}  # 修憲複決目前兩份清單都有
+    cases = list(found.values())
+    if len({(c["vote_date"], c["case_no"]) for c in cases}) != len(cases):
+        raise SystemExit("同一天有兩案的案號相同（公投與修憲複決？）：資料夾與網站的鍵只用「日期＋案號」，要先改成分得出案別")
     (OUT / "cases.json").write_text(json.dumps(cases, ensure_ascii=False, indent=1), encoding="utf-8")
     jobs = []
     for c in cases:

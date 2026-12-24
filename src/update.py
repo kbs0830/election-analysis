@@ -44,8 +44,13 @@ def get(url: str):
 SITE_JS = {"C": "council.js", "V": "village.js", "L": "legislator.js", "R": "ref.js"}  # 其他（縣市長、總統）在 data.js
 
 
-def have_dates(d: dict) -> set[str]:
-    """我們已經有的投票日（從上次產生的 dist/election/<file>.json 讀）。"""
+def case_key(date: str, no, kind: str) -> tuple[str, int, str]:
+    """公投的一案：同一天可以有很多案，修憲複決（A）與全國性公投（N）的案號各自編。"""
+    return date, int(no), kind
+
+
+def have(d: dict) -> set:
+    """我們已經有的投票日；公投是已經有的案（case_key）。從上次產生的 dist/election/<file>.json 讀。"""
     f = DIST / f"{d['file']}.json"
     if f.exists():
         x = json.loads(f.read_text(encoding="utf-8"))
@@ -53,7 +58,7 @@ def have_dates(d: dict) -> set[str]:
         text = (ROOT / "site" / "data" / SITE_JS.get(d["id"], "data.js")).read_text(encoding="utf-8")
         x = json.loads(text[text.index("=") + 1:].rstrip(";\n"))
         x = x if d["id"] in SITE_JS else x[d["id"]]
-    return {c["date"] for c in x["cases"]} if d["kind"] == "referendum" else set(x["dates"].values())
+    return {case_key(c["date"], c["no"], c["type"]) for c in x["cases"]} if d["kind"] == "referendum" else set(x["dates"].values())
 
 
 def check_new() -> list[str]:
@@ -65,20 +70,20 @@ def check_new() -> list[str]:
         det = d.get("detect")
         if not det:
             continue
-        have = have_dates(d)
+        got = have(d)
         for url in det["urls"]:
             for t in get(f"{DB}/{url}")[0]["theme_items"]:
                 if any(t.get(k) != v for k, v in det["where"].items()):
                     continue
                 date = t["vote_date"]
-                if date in have or int(date[:4]) < det.get("minYear", 0):
+                if (case_key(date, t["case_no"], t["case_type"]) if d["kind"] == "referendum" else date) in got or int(date[:4]) < det.get("minYear", 0):
                     continue
                 if d["cycles"] == "mayor":  # 登記過的輪次（同年或差一年內）不算新
                     if date in {x for _, x in MAYOR_CYCLES} or any(abs(int(date[:4]) - int(k[:4])) <= 1 for k, _ in MAYOR_CYCLES):
                         continue
-                what = f"案{t['case_no']}" if "case_no" in t else f"（{t['theme_name']}）"
+                what = f"{'修憲複決' if t['case_type'] == 'A' else ''}案{t['case_no']}" if d["kind"] == "referendum" else f"（{t['theme_name']}）"
                 hint = f" → {det['hint']}" if det.get("hint") else ""
-                found.append(f"{det['label']} {date}{' ' if what.startswith('案') else ''}{what}{hint}")
+                found.append(f"{det['label']} {date}{' ' if d['kind'] == 'referendum' else ''}{what}{hint}")
     return sorted(set(found))
 
 

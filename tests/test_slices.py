@@ -45,6 +45,7 @@ def test_county_codes_match_map():
 def test_known_dates_without_dist(tmp_path, monkeypatch):
     """GitHub Actions 沒有 dist，要能從進 git 的網頁資料知道已有哪些屆次。"""
     monkeypatch.setattr(update, "DIST", tmp_path)
-    have = {d["id"]: update.have_dates(d) for d in update.DATASETS}
+    have = {d["id"]: update.have(d) for d in update.DATASETS}
     assert "2024-01-13" in have["P"] & have["L"]
-    assert all("2026-11-28" in have[i] for i in "MRCV")
+    assert all("2026-11-28" in have[i] for i in "MCV")
+    assert {("2026-11-28", 22, "N"), ("2022-11-26", 1, "A")} <= have["R"]

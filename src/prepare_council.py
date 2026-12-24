@@ -88,7 +88,7 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                 print(f"鄉鎮層級略過 {date} {county}：鄉鎮加總 {d_sum:,} ≠ 選區加總 {a_sum:,}（中選會鄉鎮資料不完整），改用選區加總")
                 extra += [{"date": date, "county": county, "party": r["party_name"], "votes": r["ticket_num"]} for r in districts]
                 continue
-            town += [{"date": date, "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]),
+            town += [{"date": date, "county": county, "town": norm(r["area_name"]), "tkey": town_key(county, r["area_name"]),
                       "party": r["party_name"], "votes": r["ticket_num"]} for r in rd]
     t = pd.DataFrame(town).groupby(["date", "county", "tkey", "party"], as_index=False).agg(votes=("votes", "sum"), town=("town", "first"))
     s = pd.DataFrame(seats).groupby(["date", "county", "party"], as_index=False).seats.sum()

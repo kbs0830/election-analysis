@@ -1,4 +1,5 @@
 """少見但會發生的狀況（GitHub issue 7）：同額競選、整個鄉鎮同票未定、下載檔不對、圖形簡化。"""
+import re
 import threading
 
 import numpy as np
@@ -9,7 +10,9 @@ import analysis
 import build_site
 import fetch_geo
 import http_client
+import update
 from geo import rdp
+from paths import ROOT
 
 
 def test_single_candidate_election():
@@ -69,3 +72,17 @@ def test_requests_are_spaced_and_refusal_stops(monkeypatch):
         with pytest.raises(SystemExit):
             http_client.get("https://example.invalid")
     assert len(sent) == 1  # 被拒絕之後就不再送
+
+
+def test_check_finds_a_new_case_on_a_known_date(monkeypatch):
+    ref = next(d for d in update.DATASETS if d["kind"] == "referendum")
+    case = {"vote_date": "2018-11-24", "case_type": "N", "theme_name": ""}
+    lists = {"N": [{**case, "case_no": 16}, {**case, "case_no": 99}], "A": [{**case, "case_type": "A", "case_no": 1}]}
+    monkeypatch.setattr(update, "DATASETS", [ref])
+    monkeypatch.setattr(update, "get", lambda url: [{"theme_items": lists[url[-6]]}])
+    assert update.check_new() == ["公投 2018-11-24 修憲複決案1", "公投 2018-11-24 案99"]
+
+
+def test_place_names_use_one_character():
+    for f in (ROOT / "site" / "data").glob("*.js"):
+        assert not re.search("臺[東西北中南]|霧臺", f.read_text(encoding="utf-8")), f.name

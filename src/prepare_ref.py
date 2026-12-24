@@ -37,7 +37,7 @@ def main() -> None:
             prof = {x["dept_code"]: x for x in first(d / f"profiles_D_{prv}_{city}.json")}
             for r in first(f):
                 p = prof[r["dept_code"]]
-                town.append({"date": c["vote_date"], "case": c["case_no"], "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]),
+                town.append({"date": c["vote_date"], "case": c["case_no"], "county": county, "town": norm(r["area_name"]), "tkey": town_key(county, r["area_name"]),
                              "agree": r["agree_ticket"], "disagree": r["disagree_ticket"], "electors": p["votable_population"], "ballots": p["vote_ticket"], "valid": p["valid_ticket"], "invalid": p["invalid_ticket"]})
     df = pd.DataFrame(town).groupby(["date", "case", "county", "tkey"], as_index=False).agg(
         town=("town", "first"), agree=("agree", "sum"), disagree=("disagree", "sum"), electors=("electors", "sum"), ballots=("ballots", "sum"), valid=("valid", "sum"), invalid=("invalid", "sum"))

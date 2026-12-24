@@ -14,7 +14,7 @@ import pandas as pd
 from cec_rows import district_rows, missing_town, rows_of
 from paths import PROCESSED, RAW
 from prepare_ref import to_current
-from prepare_town import town_key
+from prepare_town import norm, town_key
 
 L = RAW / "legislator"
 
@@ -41,7 +41,7 @@ def main() -> None:
                     extra.append({"date": date, "county": county, "party": r["party_name"], "votes": r["ticket_num"]})
                 continue
             for r in rd:
-                town.append({"date": date, "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]), "party": r["party_name"], "votes": r["ticket_num"]})
+                town.append({"date": date, "county": county, "town": norm(r["area_name"]), "tkey": town_key(county, r["area_name"]), "party": r["party_name"], "votes": r["ticket_num"]})
         for f in sorted(d.glob("tickets_A_*.json")):
             code = f.stem[len("tickets_A_"):]
             county = to_current(c2n[code])
@@ -57,10 +57,10 @@ def main() -> None:
             code = f.stem[len("tickets_D_"):]
             county = to_current(c2n[code])
             for r in rows_of(f):
-                pv.append({"date": date, "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]), "party": r["party_name"], "votes": r["ticket_num"]})
+                pv.append({"date": date, "county": county, "town": norm(r["area_name"]), "tkey": town_key(county, r["area_name"]), "party": r["party_name"], "votes": r["ticket_num"]})
             pf = d / f"profiles_D_{code}.json"
             for r in rows_of(pf):
-                turn.append({"date": date, "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]), "electors": r["votable_population"], "ballots": r["vote_ticket"], "valid": r["valid_ticket"], "invalid": r["invalid_ticket"]})
+                turn.append({"date": date, "county": county, "town": norm(r["area_name"]), "tkey": town_key(county, r["area_name"]), "electors": r["votable_population"], "ballots": r["vote_ticket"], "valid": r["valid_ticket"], "invalid": r["invalid_ticket"]})
     keys = ["date", "county", "tkey"]
     t = pd.DataFrame(town).groupby(keys + ["party"], as_index=False).agg(votes=("votes", "sum"), town=("town", "first"))
     s = pd.DataFrame(seats).groupby(["date", "county", "party"], as_index=False).seats.sum()

@@ -241,7 +241,8 @@
       "detect": {
         "label": "公投",
         "urls": [
-          "referendums/list/N.json"
+          "referendums/list/N.json",
+          "referendums/list/A.json"
         ],
         "where": {}
       },

@@ -75,12 +75,12 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame]:
             for r in rows:
                 if code == "P0" and r["is_vice"] == "Y":
                     continue
-                votes.append({"dataset": "P" if code == "P0" else "M", "date": date, "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]),
+                votes.append({"dataset": "P" if code == "P0" else "M", "date": date, "county": county, "town": norm(r["area_name"]), "tkey": town_key(county, r["area_name"]),
                               "cand": r["cand_name"], "party": r["party_name"], "votes": r["ticket_num"]})
             pf = d / f"profiles_{pc}.json"
             if pf.exists():
                 for r in next(iter(json.loads(pf.read_text(encoding="utf-8")).values())):
-                    turn.append({"dataset": "P" if code == "P0" else "M", "date": date, "county": county, "town": r["area_name"], "tkey": town_key(county, r["area_name"]),
+                    turn.append({"dataset": "P" if code == "P0" else "M", "date": date, "county": county, "town": norm(r["area_name"]), "tkey": town_key(county, r["area_name"]),
                                  "electors": r["votable_population"], "ballots": r["vote_ticket"], "valid": r["valid_ticket"], "invalid": r["invalid_ticket"]})
     return pd.DataFrame(votes), pd.DataFrame(turn)
 

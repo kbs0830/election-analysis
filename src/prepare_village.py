@@ -13,7 +13,7 @@ import pandas as pd
 
 from paths import PROCESSED, RAW
 from prepare_council import current
-from prepare_town import county_names, town_key
+from prepare_town import county_names, norm, town_key
 
 V = RAW / "village"
 
@@ -51,7 +51,7 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame]:
             df["win"] = df.is_victor.fillna("").str.strip().isin(["*", "!"])
             for dept, g in df.groupby("dept_code"):
                 p = prof.get(dept, {})
-                town = p.get("area_name", dept)
+                town = norm(p.get("area_name", dept))
                 tied = set(g[g.is_victor.fillna("").str.strip() == "?"].li_code)
                 g = g[~g.li_code.isin(tied)]
                 villages = g.groupby("li_code")
