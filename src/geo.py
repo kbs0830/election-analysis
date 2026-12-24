@@ -41,31 +41,46 @@ def rdp(pts: np.ndarray, eps: float) -> np.ndarray:
     return pts[keep]
 
 
-def rings_of(geom: dict, tol: float, min_span: float) -> list[np.ndarray]:
-    parts = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
-    out = []
-    for poly in parts:
-        r = np.array(poly[0])
-        if max(np.ptp(r[:, 0]), np.ptp(r[:, 1])) < min_span:
+def simplify(geoms: dict, tol: float, min_span: float) -> dict:
+    """一起簡化相鄰的多邊形，共用的邊界簡化後仍然完全相同（各自簡化會出現裂縫與重疊）：{鍵: MultiPolygon} → {鍵: {rings, holes}}。
+
+    先把每個環從交會點（接到三個以上不同頂點的地方）切成弧段，同一條弧段不論從哪一邊走都用同一個方向簡化一次，再接回去。
+    太小的環（min_span，度）與簡化後不成面的環不要。holes＝中間挖掉的洞（例：新北市包著台北市、基隆市），
+    不存的話，被選中疊到最上層的新北會把台北整個蓋住。前提是共用邊界的頂點完全相同。
+    """
+    near: dict[tuple, set] = {}
+    rings = []
+    for k, g in geoms.items():
+        for poly in g["coordinates"]:
+            for i, r in enumerate(poly):
+                pts = [tuple(p) for p in np.asarray(r).tolist()]
+                pts = [p for p, q in zip(pts, pts[1:]) if p != q]  # 去掉收尾的重複點與連續重複點
+                for a, b in zip(pts, pts[1:] + pts[:1]):
+                    near.setdefault(a, set()).add(b)
+                    near.setdefault(b, set()).add(a)
+                rings.append((k, "holes" if i else "rings", pts, max(np.ptp(r[:, 0]), np.ptp(r[:, 1]))))
+    done: dict[tuple, list] = {}
+
+    def arc(pts: list[tuple]) -> list[tuple]:
+        flip = (pts[-1], pts[-2]) < (pts[0], pts[1])
+        key = tuple(reversed(pts)) if flip else tuple(pts)
+        if key not in done:
+            done[key] = [tuple(p) for p in rdp(np.array(key), tol).tolist()]
+        return done[key][::-1] if flip else done[key]
+
+    out: dict = {k: {"rings": [], "holes": []} for k in geoms}
+    for k, kind, pts, span in rings:
+        if span < min_span:
             continue
-        r = rdp(r, tol)
-        if len(r) >= 4:
-            out.append(r)
-    return out
-
-
-def hole_rings(geom: dict, tol: float, min_span: float) -> list[np.ndarray]:
-    """多邊形中間挖掉的洞（例：新北市包著台北市、基隆市）。只存外圍會讓被選中疊到最上層的新北把台北整個蓋住。"""
-    parts = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
-    out = []
-    for poly in parts:
-        for h in poly[1:]:
-            r = np.array(h)
-            if max(np.ptp(r[:, 0]), np.ptp(r[:, 1])) < min_span:
-                continue
-            r = rdp(r, tol)
-            if len(r) >= 4:
-                out.append(r)
+        cut = [i for i, p in enumerate(pts) if len(near[p]) != 2]
+        if not cut:  # 整圈都沒有交會點（離島、被一個縣市包住的縣市）：從最小的頂點與離它最遠的頂點切成兩段
+            a = pts.index(min(pts))
+            d = np.hypot(*(np.array(pts) - pts[a]).T)
+            cut = sorted({a, pts.index(min(p for p, x in zip(pts, d) if x == d.max()))})
+        ends = cut[1:] + [cut[0] + len(pts)]
+        path = [p for i, j in zip(cut, ends) for p in arc([pts[n % len(pts)] for n in range(i, j + 1)])[:-1]]
+        if len(path) >= 3:
+            out[k][kind].append(np.array(path + path[:1]))
     return out
 
 
@@ -104,15 +119,16 @@ def load_counties() -> dict[str, dict]:
 
 def load_towns(tol: float = 0.0012, min_span: float = 0.004) -> dict[str, dict[str, dict]]:
     """縣市 → 鄉鎮名 → {rings, holes}。"""
-    out: dict[str, dict[str, dict]] = {}
+    geoms = {}
     for county, name, raw in features():
         if name in MOVE:
             lo = np.vstack(raw).min(0)
             raw = [r - lo + MOVE[name] for r in raw]
-        g = shp.geometry(raw)
-        rings = rings_of(g, tol, min_span)
-        if rings:
-            out.setdefault(county, {})[name] = {"rings": rings, "holes": hole_rings(g, tol, min_span)}
+        geoms[county, name] = shp.geometry(raw)
+    out: dict[str, dict[str, dict]] = {}
+    for (county, name), v in simplify(geoms, tol, min_span).items():
+        if v["rings"]:
+            out.setdefault(county, {})[name] = v
     return out
 
 

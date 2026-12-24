@@ -30,9 +30,8 @@ INDEP = "無黨籍及未經政黨推薦"
 # ---------- 地圖 ----------
 def county_geo() -> dict:
     out = {}
-    for name, g in geo.load_counties().items():
-        rings = geo.rings_of(g, 0.004, 0.012)
-        holes = geo.hole_rings(g, 0.004, 0.012)
+    for name, g in geo.simplify(geo.load_counties(), 0.004, 0.012).items():
+        rings, holes = g["rings"], g["holes"]
         if name in INSETS:
             lon0, lat0, k = INSETS[name]
             allp = np.vstack(rings)
