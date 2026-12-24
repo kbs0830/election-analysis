@@ -15,7 +15,7 @@ function draw(g,dpr,v,w,h,m=0){g.setTransform(1,0,0,1,0,0);g.fillStyle="#eee";g.
  for(const c of cells){if(c.p<v.cx-hw||c.a>v.cx+hw||c.q<v.cy-hh||c.b>v.cy+hh)continue;n++;const l=ps[c.k];if(cnt[c.k]++%CHUNK==CHUNK-1)l.push(new Path2D());trace(l.at(-1),c,e)}
  g.strokeStyle="#fff";g.lineWidth=.5/v.s;ps.forEach((l,i)=>{g.fillStyle=COLORS[i];l.forEach(p=>{g.fill(p);g.stroke(p)})});return n}
 const pan=(t)=>[60*Math.sin(t/300),80*Math.sin(t/410)];
-async function run(mode,f,z,chunk=1e9,lod=0,ms=2000){CHUNK=chunk;LOD=lod;await load(f);const w=document.getElementById("w");w.innerHTML="";const dpr=devicePixelRatio,v0=view(z);let step,n=cells.length,first;const t0=performance.now();
+async function run(mode,f,z,chunk=1e9,lod=0,ms=2000,res=0){CHUNK=chunk;LOD=lod;await load(f);const w=document.getElementById("w");w.innerHTML="";const dpr=res||devicePixelRatio,v0=view(z);let step,n=cells.length,first;const t0=performance.now();
  if(mode=="svg"){const NS="http://www.w3.org/2000/svg",s=document.createElementNS(NS,"svg");s.setAttribute("width",W);s.setAttribute("height",H);const g=document.createElementNS(NS,"g");
   for(const c of cells){const p=document.createElementNS(NS,"path");let d="M";for(let i=0;i<c.xy.length;i+=2)d+=(i?"L":"")+c.xy[i]+" "+c.xy[i+1];p.setAttribute("d",d+"Z");p.setAttribute("fill",COLORS[c.k]);p.setAttribute("stroke","#fff");p.setAttribute("stroke-width",.5);p.setAttribute("vector-effect","non-scaling-stroke");g.append(p)}
   s.append(g);w.append(s);const vb=(x,y)=>s.setAttribute("viewBox",[v0.cx-W/2/v0.s-x/v0.s,v0.cy-H/2/v0.s-y/v0.s,W/v0.s,H/v0.s].join(" "));vb(0,0);step=t=>vb(...pan(t))}
@@ -23,5 +23,5 @@ async function run(mode,f,z,chunk=1e9,lod=0,ms=2000){CHUNK=chunk;LOD=lod;await l
   n=draw(g,dpr,v0,cw,ch);step=mode=="blit"?t=>{const[x,y]=pan(t);c.style.transform=`translate(${x}px,${y}px)`}:t=>{const[x,y]=pan(t);draw(g,dpr,{...v0,cx:v0.cx-x/v0.s,cy:v0.cy-y/v0.s},cw,ch)}}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));first=performance.now()-t0;
  const gaps=[];let last,t1=performance.now();await new Promise(r=>{const f=t=>{if(last)gaps.push(t-last);last=t;step(t-t1);performance.now()-t1<ms?requestAnimationFrame(f):r()};requestAnimationFrame(f)});
- gaps.sort((a,b)=>a-b);const sum=gaps.reduce((a,b)=>a+b,0);return{mode,f,z,chunk,lod,n,first:Math.round(first),fps:+(gaps.length*1000/sum).toFixed(1),p95:+(1000/gaps[Math.floor(gaps.length*.95)]).toFixed(1),worst:Math.round(gaps.at(-1))}}
+ gaps.sort((a,b)=>a-b);const sum=gaps.reduce((a,b)=>a+b,0);return{mode,f,z,chunk,lod,res:dpr,n,first:Math.round(first),fps:+(gaps.length*1000/sum).toFixed(1),p95:+(1000/gaps[Math.floor(gaps.length*.95)]).toFixed(1),worst:Math.round(gaps.at(-1))}}
 </script>

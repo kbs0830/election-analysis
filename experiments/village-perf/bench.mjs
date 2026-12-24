@@ -10,5 +10,6 @@ try{const p=await b.newPage();p.on("pageerror",e=>console.log("頁面錯誤",e.m
  const c=await p.createCDPSession();await c.send("Emulation.setCPUThrottlingRate",{rate:4});const out=[];
  const ALL=[];for(const n of [20,45,90])for(const m of ["svg","redraw","blit"])for(const z of [1,8])ALL.push([m,n,z]);
  const LODS=[];for(const n of [45,90])for(const [ch,l] of [[1,0],[30,0],[1,1.5],[30,1.5],[200,1.5]])LODS.push(["blit",n,1,ch,l,600]);LODS.push(["redraw",90,1,30,1.5,1500],["redraw",90,8,30,1.5,1500]);
- for(const [m,n,...r] of process.argv.includes("--all")?ALL:LODS)out.push(await p.evaluate((m,f,r)=>run(m,f,...r),m,`cells${n}.json`,r));
+ const RES=[];for(let i=0;i<3;i++)for(const [l,q] of [[1.5,3],[6,3],[1.5,2],[1.5,1.5],[1.5,1]])RES.push(["blit",90,1,30,l,1500,q]); // 拖曳用的圖：省點程度 × 解析度
+ for(const [m,n,...r] of process.argv.includes("--all")?ALL:process.argv.includes("--res")?RES:LODS)out.push(await p.evaluate((m,f,r)=>run(m,f,...r),m,`cells${n}.json`,r));
  console.table(out)}finally{await b.close();srv.close()}
