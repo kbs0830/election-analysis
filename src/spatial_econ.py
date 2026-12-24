@@ -1,6 +1,6 @@
 """空間分析（368 個鄉鎮市區）→ dist/election/spatial.json
 
-  moran  歷屆總統選舉得票率的 Global Moran's I 與 999 次置換檢定 p 值
+  moran  歷屆總統選舉得票率的 Global Moran's I 與 999 次置換檢定的雙尾 p 值
   lisa   Local Moran 群聚類型：HH／LL／HL／LH；沒列出來的是不明顯（NS）。條件式置換 999 次、單尾 p ≤ 0.025，沒有做多重比較校正
   model  2024 得票率對年齡中位數、大專以上占比、所得中位數（取對數）的迴歸；自變數都標準化，係數＝多 1 個標準差時差幾個百分點
          ols／wls（用有效票數加權）× 有沒有縣市固定效果；標準誤用 HC1
@@ -56,7 +56,8 @@ def moran(x: np.ndarray, w: np.ndarray, rng: np.random.Generator, perms: int = P
     i = float(z @ w @ z / (z @ z))
     sims = np.array([rng.permutation(z) for _ in range(perms)])
     sim = np.einsum("ij,ij->i", sims @ w.T, sims) / (z @ z)
-    return i, (1 + int((sim >= i).sum())) / (perms + 1)
+    tail = min(int((sim >= i).sum()), int((sim <= i).sum()))
+    return i, min(1.0, 2 * (1 + tail) / (perms + 1))  # 雙尾：群聚（正）與相間（負）都算得出顯著
 
 
 def draws(near: list[np.ndarray], rng: np.random.Generator, perms: int = PERMS) -> list[np.ndarray]:
