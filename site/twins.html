@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>投票雙胞胎 · 跟你家投票最像的鄉鎮在哪裡</title>
+<meta name="description" content="選一個鄉鎮市區，看全台哪些地方在總統、立委政黨票與公投上的投票結果跟它最像。資料：中央選舉委員會。">
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9;--gold:#d4a017}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:0 0 6px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.bar select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:4px 8px;font-size:16px;max-width:44vw}
+.bar label{display:inline-flex;gap:6px;align-items:center;min-height:44px;font-size:14.5px}
+.bar input{width:18px;height:18px;accent-color:var(--accent)}
+.ans{font-size:17px}.ans button{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:#fff;color:var(--accent);padding:0 14px;margin-left:8px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.map{background:var(--surface);border-radius:10px;padding:8px}
+svg{display:block;width:100%;height:auto;max-height:72svh}
+svg path{stroke:#fff;stroke-width:.5px;vector-effect:non-scaling-stroke;cursor:pointer;fill-rule:evenodd}
+svg path.me{stroke:var(--gold);stroke-width:3px;fill:#fff!important}
+svg path.on{stroke:var(--text);stroke-width:2.4px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:10px 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+ol{list-style:none;margin:0 0 16px;padding:0}
+.row{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:44px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:4px 6px;cursor:pointer}
+.row[aria-pressed=true]{background:var(--surface);font-weight:600}
+.row span:first-child,.row small{color:var(--muted)}
+b,.num{font-variant-numeric:tabular-nums}
+details{border-bottom:1px solid var(--line)}
+summary{display:grid;grid-template-columns:minmax(0,1fr) 70px 3.2em;gap:8px;align-items:center;min-height:44px;cursor:pointer;font-size:14.5px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details[open] summary>span:first-child{white-space:normal}
+.meter{height:8px;background:var(--surface);border-radius:4px}.meter i{display:block;height:8px;border-radius:4px;background:var(--accent)}
+summary .num{text-align:right}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}td,th{padding:4px 6px;text-align:right;border-top:1px solid var(--line);font-weight:400}td:first-child,th:first-child{text-align:left}th{color:var(--muted)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<main>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>投票雙胞胎</h1>
+  <p class="sub">選一個鄉鎮市區，看全台哪些地方 30 年來的投票結果跟它最像。</p>
+  <div class="bar">
+    <select id="c" aria-label="縣市"></select><select id="u" aria-label="鄉鎮市區"></select>
+    <label><input type="checkbox" id="x"> 只找外縣市</label>
+    <label><input type="checkbox" data-k="P"> 總統</label><label><input type="checkbox" data-k="L"> 立委政黨票</label><label><input type="checkbox" data-k="R"> 公投</label>
+  </div>
+  <p class="ans" id="ans" aria-live="polite"></p>
+  <div class="grid">
+    <div>
+      <div class="map"><svg id="svg" role="img" aria-label="全台鄉鎮市區與選定地點的投票差距"></svg></div>
+      <div class="legend" id="legend"></div>
+      <p class="note">點地圖可以換地方。金門、連江放大畫在左側，烏坵移到金門旁邊。</p>
+    </div>
+    <div>
+      <h2 id="h"></h2><p class="note" id="say"></p>
+      <ol id="top"></ol>
+      <h2 id="vs"></h2><p class="note">點一列看兩地的得票率。差距＝每 100 張有效票，至少要有幾張改投，兩地的比例才會一樣。</p>
+      <div id="races"></div>
+    </div>
+  </div>
+  <footer>總統 <span data-n="P"></span> 次、立委不分區政黨票 <span data-n="L"></span> 次、公投與修憲複決 <span data-n="R"></span> 案，都是全台同一張選票；縣市長、議員與區域立委各地候選人不同，不列入。三類選票先各自平均，再合起來平均。選項依全國得票由多到少排，公投只算有效票。<br>
+  這裡比的是整個鄉鎮的投票結果，不代表個別選民怎麼投，也不說明原因，更不是預測。得票率四捨五入到 0.1%，差距可能有 0.1 的誤差。<br>
+  資料：中央選舉委員會選舉資料庫；鄉鎮界：內政部「鄉鎮市區界線(TWD97經緯度)」（2025-03-18 版，已簡化）。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，非官方公告。</footer>
+</main>
+<script src="twins-data.js"></script>
+<script>
+// 一張選票上兩地的差距（v＝每個選項一條、每個鄉鎮的千分比）；三類各自平均再平均。src/build_twins.py 的 distances() 是同一個算法
+function gap(r,a,b){let s=0;for(const v of r.v)s+=Math.abs(v[a]-v[b]);return s/20}
+function average(races,kinds,a,b){let t=0,n=0;for(const k of kinds){const own=races.filter(r=>r.k===k);if(!own.length)continue;t+=own.reduce((s,r)=>s+gap(r,a,b),0)/own.length;n++}return t/n}
+</script>
+<script>
+if(!window.TWINS){document.getElementById("ans").innerHTML='資料載入失敗。<button onclick="location.reload()">重新整理</button>';throw new Error("twins-data.js")}
+const $=s=>document.querySelector(s),T=window.TWINS,N=T.towns.length,county=i=>T.towns[i][0].split("/")[0],full=i=>county(i)+T.towns[i][1];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const STEPS=[[3,"#16365c"],[6,"#2d5a8e"],[10,"#6f96c0"],[15,"#aec5de"],[1e9,"#dde6ef"]],color=d=>STEPS.find(s=>d<s[0])[1];
+const S={me:0,vs:null,kinds:"PLR",out:false};let dist=[],rank=[];
+const at=k=>T.towns.findIndex(t=>t[0]===k);
+function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h),i=at(q.get("t"));S.me=i<0?at("台北市/大安"):i;const k=[..."PLR"].filter(x=>(q.get("k")||"PLR").includes(x)).join("");S.kinds=k||"PLR";S.out=q.get("x")==="1";const v=at(q.get("v"));S.vs=v<0||v===S.me?null:v}
+function save(){const q=new URLSearchParams({t:T.towns[S.me][0]});if(S.vs!==null&&S.vs!==rank[0])q.set("v",T.towns[S.vs][0]);if(S.kinds!=="PLR")q.set("k",S.kinds);if(S.out)q.set("x","1");history.replaceState(null,"","#"+decodeURIComponent(q))}
+function draw(){
+  dist=T.towns.map((_,i)=>average(T.races,S.kinds,S.me,i));
+  rank=T.towns.map((_,i)=>i).filter(i=>i!==S.me&&!(S.out&&county(i)===county(S.me))).sort((a,b)=>dist[a]-dist[b]);
+  if(S.vs===null||S.vs===S.me)S.vs=rank[0];
+  const cs=[...new Set(T.towns.map((_,i)=>county(i)))];
+  $("#c").innerHTML=cs.map(c=>`<option${c===county(S.me)?" selected":""}>${c}</option>`).join("");
+  $("#u").innerHTML=T.towns.map((t,i)=>county(i)===county(S.me)?`<option value="${i}"${i===S.me?" selected":""}>${t[1]}</option>`:"").join("");
+  $("#x").checked=S.out;document.querySelectorAll("[data-k]").forEach(e=>{e.checked=S.kinds.includes(e.dataset.k);e.disabled=S.kinds===e.dataset.k});
+  const ps=$("#svg").children;for(let i=0;i<N;i++){ps[i].setAttribute("fill",color(dist[i]));ps[i].setAttribute("class",i===S.me?"me":i===S.vs?"on":"")}
+  const mid=[...rank].sort((a,b)=>dist[a]-dist[b])[rank.length>>1],show=rank.slice(0,5);if(!show.includes(S.vs))show.push(S.vs);
+  $("#h").textContent=`跟${full(S.me)}最像的地方`;$("#say").textContent=`數字是平均差距，越小越像。${S.out?"外縣市":"全台"}中間那個地方是 ${dist[mid].toFixed(1)}。`;
+  $("#ans").innerHTML=`跟${full(S.me)}最像的是 <b>${full(rank[0])}</b>，平均差距 <b>${dist[rank[0]].toFixed(1)}</b>。`;
+  $("#top").innerHTML=show.map(i=>`<li><button class="row" data-i="${i}" aria-pressed="${i===S.vs}"><span>${rank.indexOf(i)+1||"–"}</span><span>${full(i)}</span><b>${dist[i].toFixed(1)}</b></button></li>`).join("");
+  $("#vs").textContent=`${full(S.me)}、${full(S.vs)}逐張比`;
+  $("#races").innerHTML=T.races.map(r=>{if(!S.kinds.includes(r.k))return"";const d=gap(r,S.me,S.vs);return`<details><summary><span>${esc(r.t)}</span><span class="meter"><i style="width:${Math.min(100,d*2)}%"></i></span><span class="num">${d.toFixed(1)}</span></summary><table><tr><th>得票率 %</th><th>${T.towns[S.me][1]}</th><th>${T.towns[S.vs][1]}</th></tr>${r.o.map((o,j)=>`<tr><td>${esc(o)}</td><td>${(r.v[j][S.me]/10).toFixed(1)}</td><td>${(r.v[j][S.vs]/10).toFixed(1)}</td></tr>`).join("")}</table></details>`}).join("");
+  save()}
+function pick(i){S.me=i;S.vs=null;draw()}
+const NS="http://www.w3.org/2000/svg",svg=$("#svg");svg.setAttribute("viewBox",T.vb.join(" "));
+T.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);const t=document.createElementNS(NS,"title");t.textContent=full(i);p.append(t);svg.append(p)});
+svg.onclick=e=>{const i=[...svg.children].indexOf(e.target.closest("path"));if(i>=0)pick(i)};
+$("#c").onchange=e=>pick(T.towns.findIndex((_,i)=>county(i)===e.target.value));$("#u").onchange=e=>pick(+e.target.value);
+$("#x").onchange=e=>{S.out=e.target.checked;S.vs=null;draw()};
+document.querySelectorAll("[data-k]").forEach(el=>el.onchange=()=>{S.kinds=[..."PLR"].filter(k=>$(`[data-k=${k}]`).checked).join("")||S.kinds;S.vs=null;draw()});
+$("#top").onclick=e=>{const b=e.target.closest("button");if(b){const i=+b.dataset.i;S.vs=i;draw();$(`#top [data-i="${i}"]`)?.focus()}};
+document.querySelectorAll("[data-n]").forEach(e=>e.textContent=T.races.filter(r=>r.k===e.dataset.n).length);
+$("#legend").innerHTML="<span>差距</span>"+STEPS.map(([v,c],i)=>`<span><i style="background:${c}"></i>${i===0?"3 以下":i===STEPS.length-1?"15 以上":STEPS[i-1][0]+"–"+v}</span>`).join("");
+addEventListener("hashchange",()=>{read();draw()});read();draw();
+</script>
+</body>
+</html>

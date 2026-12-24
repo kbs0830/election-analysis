@@ -133,6 +133,21 @@ def page(html: str, sums: dict[str, str]) -> str:
     return html
 
 
+def twins() -> dict[str, bytes]:
+    """投票雙胞胎：獨立一頁加一個資料檔，不影響首頁。資料檔的雜湊寫進頁面。"""
+    data = (SITE / "twins-data.js").read_bytes()
+    s = sri(data)
+    html = (SITE / "twins.html").read_text(encoding="utf-8")
+    head = f'<link rel="canonical" href="{URL}twins">\n<link rel="icon" href="data:,">\n'
+    tag = '<script src="twins-data.js"></script>'
+    for mark, new in (("<style>", head + "<style>"), ("</footer>", CREDIT + "</footer>"),
+                      (tag, f'<script src="twins-data.js?v={quote(s[:8], safe="")}" integrity="sha256-{s}"></script>')):
+        if html.count(mark) != 1:
+            raise SystemExit(f"twins.html 裡的 {mark} 應該剛好 1 個")
+        html = html.replace(mark, new)
+    return {"twins.html": html.encode(), "twins-data.js": data}
+
+
 def main() -> None:
     texts = {f.stem: f.read_text(encoding="utf-8") for f in sorted((SITE / "data").glob("*.js"))}
     var = {n: read_js(t)[0] for n, t in texts.items()}
@@ -155,8 +170,10 @@ def main() -> None:
     sums = {n: sri(b) for n, b in raw.items()}
     (public / "index.html").write_bytes(page((SITE / "index.html").read_text(encoding="utf-8"), sums).encode())
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
+    for n, b in twins().items():
+        (public / n).write_bytes(b)
     slices.dump(public / "data" / "meta.json", {**slices.source(), "sha256": {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in raw.items()}})
-    print(f"deploy/public：index.html、_headers、{len(raw)} 個資料檔（{note}）")
+    print(f"deploy/public：index.html、twins.html、_headers、{len(raw)} 個資料檔（{note}）")
 
 
 if __name__ == "__main__":

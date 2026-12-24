@@ -124,7 +124,7 @@ def main() -> int:
         if not a.skip_fetch:
             run("fetch_demographics")
         run("prepare_demographics")
-    for s in ("swing", "cartogram", "spatial_econ"):
+    for s in ("swing", "cartogram", "build_twins", "spatial_econ"):
         run(s)
     run("export_json")
     if not a.no_validate:

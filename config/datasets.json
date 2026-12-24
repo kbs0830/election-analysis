@@ -516,7 +516,7 @@
         "analysis",
         "report",
         "prepare_council",
-        "prepare_village"
+        "prepare_village", "prepare_village_detail"
       ]
     }
   },

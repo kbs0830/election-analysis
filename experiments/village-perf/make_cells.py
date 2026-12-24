@@ -51,12 +51,12 @@ def bend(a: tuple, b: tuple, n: int) -> list[tuple]:
 def main() -> None:
     want, out = int(sys.argv[1]), Path(sys.argv[2])
     n = pd.read_csv(ROOT / "data/processed/village_detail.csv")
-    n = n[n.cyc == "2026"].groupby("tkey").size().to_dict()
+    n = n[n.cyc == "2026"].groupby(["county", "tkey"]).size().to_dict()
     towns, pts = [], 0
     from prepare_town import town_key
     for county, ts in geo.load_towns().items():
         for name, v in ts.items():
-            k = n.get(town_key(county, name), 0)
+            k = n.get((county, town_key(county, name)), 0)
             cells = [r[:-1] for r in v["rings"]]
             while len(cells) < k:
                 i = max(range(len(cells)), key=lambda j: abs(shp.area2(np.vstack([cells[j], cells[j][:1]]))))

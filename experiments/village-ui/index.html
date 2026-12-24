@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>村里介面原型</title>
+<style>body{margin:0;padding:14px;font:16px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif;background:#fafaf8;color:#1a1a1a}select,button{font:inherit;min-height:44px;margin:0 6px 8px 0;border:1px solid #ccc;border-radius:6px;background:#fff;padding:0 10px}button[aria-pressed=true]{background:#1a1a1a;color:#fff}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:3px}#g button{margin:0;padding:2px;min-height:48px;border:0;border-radius:4px;font-size:13px;line-height:1.3;overflow:hidden}#g .on{outline:3px solid #d4a017}p{margin:8px 0}small{color:#666}</style>
+<select id="c" aria-label="縣市"></select><select id="t" aria-label="鄉鎮市區"></select><div id="y"></div><div><button data-m="cands">幾人參選</button><button data-m="margin">差幾票</button></div>
+<p id="say" aria-live="polite"></p><div id="g"></div><p id="one" aria-live="polite"></p><small>一格是一個村里，依名稱排，不是地理位置。原型，正式版會換成村里界地圖。</small>
+<script>
+const $=s=>document.querySelector(s),C={"台北市":63000,"新北市":65000,"桃園市":68000,"台中市":66000,"台南市":67000,"高雄市":64000,"台東縣":10014,"連江縣":"09007"};let X,S={m:"cands",v:0};
+const col=r=>r===0?["#fff","#999"]:r===1?["#e8d9b0","#000"]:S.m==="cands"?[["#dfe3e8","#000"],["#aec5de","#000"],["#6f96c0","#000"],["#2d5a8e","#fff"]][Math.min(r[2],4)-1]:r[4]===null?["#eee","#777"]:r[4]<=10?["#2d5a8e","#fff"]:r[4]<=50?["#6f96c0","#000"]:r[4]<=200?["#aec5de","#000"]:["#dfe3e8","#000"];
+const txt=r=>r===0?"沒有資料":r===1?"同票，官方檔沒有註記誰當選":S.m==="cands"?r[2]+" 人":r[4]===null?"一人參選":r[4]+" 票";
+async function county(c){const t0=performance.now();X=await (await fetch(`/dist/village/${C[c]}.json`)).json();S.y=X.cycles.at(-1);$("#t").innerHTML=Object.keys(X.towns).map(t=>`<option>${t}</option>`).join("");S.v=0;draw();requestAnimationFrame(()=>requestAnimationFrame(()=>window.took=performance.now()-t0))}
+function draw(){const T=X.towns[$("#t").value],r=T.r[S.y]||T.v.map(()=>0),ok=r.filter(Array.isArray),one=ok.filter(x=>x[2]===1).length,near=ok.filter(x=>x[4]!==null&&x[4]<=10).length;
+$("#y").innerHTML=X.cycles.map(y=>`<button data-y="${y}" aria-pressed="${y===S.y}">${y}</button>`).join("");document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.m));
+$("#say").textContent=ok.length?`${ok.length} 個村里，${one} 個只有一人參選，${near} 個差距在 10 票以內。`:"這一屆沒有資料。";
+$("#g").innerHTML=T.v.map((v,i)=>{const [b,f]=col(r[i]);return`<button data-i="${i}" class="${i===S.v?"on":""}" style="background:${b};color:${f}">${v}<br>${r[i]===0?"–":r[i]===1?"同票":S.m==="cands"?r[i][2]:r[i][4]??"–"}</button>`}).join("");
+$("#one").textContent=T.v[S.v]+"："+X.cycles.map(y=>y+" "+txt((T.r[y]||[])[S.v]??0)).join("、")}
+$("#c").innerHTML=Object.keys(C).map(c=>`<option>${c}</option>`).join("");$("#c").onchange=e=>county(e.target.value);$("#t").onchange=()=>{S.v=0;draw()};
+document.onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.y)S.y=d.y;if(d.m)S.m=d.m;if(d.i)S.v=+d.i;draw()};county("台北市")
+</script></html>

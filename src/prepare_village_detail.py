@@ -3,7 +3,7 @@
 village_detail.csv：date, cyc, county, town, tkey, village, party, pct, votes, margin, cands, female, status
   status  win＝有當選人、tie＝同票（官方檔標「?」，沒有註記抽籤結果，不寫政黨）
   margin  第一名減第二名的票數；只有 1 人參選時是空的
-切片：{cycles, parties, towns: {鄉鎮: {v: [村里名], r: {輪次: [[政黨序號, 得票率, 候選人數, 女性當選 0/1, 領先票數] 或 0（那一屆沒有這個村里）或 1（同票）]}}}}
+切片：{cycles, parties, towns: {鄉鎮: {v: [村里名], r: {輪次: [[政黨序號, 得票率, 候選人數, 女性當選 0/1, 領先票數] 或 0（那一屆沒有這個村里的資料：還沒設立、已合併，或 2010 年只有五都）或 1（同票）]}}}}
 
 自造字：中選會有些村里名用了私有區的字，而且同一個字在不同年份的編碼不一樣（2014 的 U+E01D 與 2022 的 U+E02D 都是「廍」）。
 restore() 用同一個代碼在別屆的正常寫法還原，不手寫對照表；有字還原不了就停下來。用法：python src/prepare_village_detail.py

@@ -73,6 +73,7 @@ python -m venv .venv
 # 4e. 村里長
 .venv\Scripts\python src\fetch_village.py
 .venv\Scripts\python src\prepare_village.py
+.venv\Scripts\python src\prepare_village_detail.py   # 每個村里一列，村里地圖用（docs/VILLAGE_MAP.md）
 # 4f. 立委（約 660 個檔案）
 .venv\Scripts\python src\fetch_legislator.py
 .venv\Scripts\python src\prepare_legislator.py
@@ -84,6 +85,7 @@ python -m venv .venv
 .venv\Scripts\python src\swing.py                  # 得票消長、波動指數、同日分裂投票
 .venv\Scripts\python src\cartogram.py              # 六角格、人口圓、全台鄉鎮底圖
 .venv\Scripts\python src\spatial_econ.py           # Moran's I、LISA、加權迴歸與殘差
+.venv\Scripts\python src\build_twins.py            # 投票雙胞胎（site/twins.html 的資料）
 ```
 
 獨立版網頁放在 <https://election.kbs0830.com>（Cloudflare 靜態網頁）。改了網頁不會自動更新：先跑 `python src/make_public.py`，再到 `deploy/` 跑 `npx wrangler@4 deploy`。
