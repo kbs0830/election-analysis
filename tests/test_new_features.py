@@ -78,7 +78,9 @@ def test_moran_sign():
     w, rng = sp.matrix(near), np.random.default_rng(1)
     i, p = sp.moran(np.arange(n, dtype=float), w, rng, 199)
     assert i > 0.8 and p <= 0.01
-    assert sp.moran(np.array([0.0, 1.0] * 10), w, rng, 99)[0] < -0.9
+    i, p = sp.moran(np.array([0.0, 1.0] * 10), w, rng, 99)
+    assert i < -0.9 and p <= 0.02  # 強烈的負相關也是顯著
+    assert sp.moran(rng.normal(size=n), w, rng, 199)[1] > 0.05
 
 
 def test_weighted_regression_matches_repeated_rows():
@@ -105,3 +107,17 @@ def test_spatial_covers_every_town(towns):
 
 def test_pages_are_the_same():
     assert (ROOT / "site" / "index.html").read_text(encoding="utf-8") == (ROOT / "site" / "template.html").read_text(encoding="utf-8")
+
+
+def test_county_extra_is_in_swing_and_split():
+    """鄉鎮檔不完整、只有縣市層級的議員資料也要算消長與分裂投票。"""
+    c, s = js("council"), js("swing")["ds"]["C"]["nat"]
+    for a, b in zip(c["cycles"], c["cycles"][1:]):
+        assert set(s[b]) == set(c["nat"][a]) & set(c["nat"][b]), b
+    assert len(js("split")["pairs"][3]["cycles"]["2005/06"]["nat"]) == 16
+
+
+def test_compare_menu_only_lists_years_with_data():
+    menu, leg = js("data")["cmp"], js("legislator")
+    assert menu["LP"] == ["2008", "2012", "2016", "2020", "2024"] and menu["L"] == leg["cycles"]
+    assert all(menu[k] for k in "MPLCV") and "R" not in menu

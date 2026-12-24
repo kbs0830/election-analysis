@@ -356,6 +356,9 @@ def write_legacy_site(geo_js: dict, all_ds: dict[str, dict]) -> None:
     data.update({k: {x: y for x, y in v.items() if x != "parties"} for k, v in main_ds.items()})
     data.update({"nominal": nominal_notes(), "colors": PARTY_COLOR, "short": PARTY_SHORT})
     data["breaks"] = {d["id"]: d["ui"]["systemBreak"] for d in DATASETS if "systemBreak" in d.get("ui", {})}  # 選制改變的分界
+    data["cmp"] = {k: v["cycles"] for k, v in all_ds.items() if "cycles" in v}  # 對照選單的屆次：不用先載入各資料集
+    if "L" in all_ds:
+        data["cmp"]["LP"] = [c for c in all_ds["L"]["cycles"] if any(r[7] for r in all_ds["L"]["nat"][c].values())]  # 有政黨票的屆次
     (out / "data.js").write_text("window.DATA=" + dump(data) + ";", encoding="utf-8")
     for ds_id, (name, var) in LEGACY_JS.items():
         if ds_id not in all_ds:
