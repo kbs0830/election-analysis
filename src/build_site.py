@@ -151,11 +151,25 @@ def build_candidates(cfgs: list[dict]) -> dict[str, dict]:
     return out
 
 
+def ref_rule(date: str, kind: str) -> str:
+    """這一案適用哪一種法定通過門檻：
+    const50  憲法修正案複決：有效同意票過選舉人總額的半數（憲法增修條文第 12 條）
+    double50 2018 年以前：投票人數達投票權人的一半，且有效票過半數同意（修正前的公民投票法）
+    q25      2018-01-03 修正公布起：同意多於不同意，且同意票達投票權人的四分之一（公民投票法第 29 條）"""
+    return "const50" if kind == "A" else "double50" if date < "2018-01-03" else "q25"
+
+
+def ref_passed(rule: str, agree: int, disagree: int, electors: int, ballots: int) -> bool:
+    if rule == "const50":
+        return agree * 2 > electors
+    return agree > disagree and (ballots * 2 >= electors if rule == "double50" else agree * 4 >= electors)
+
+
 def build_referendum(cfgs: list[dict]) -> dict[str, dict]:
     """公投：每案一輪（全國性＋2022 修憲複決）。每個單位 [同意票, 不同意票, 選舉人數, 投票數]。"""
     df = pd.read_csv(PROCESSED / "ref_town.csv")
     meta = pd.read_csv(PROCESSED / "ref_cases.csv")
-    cases = [{"k": f"{r.date}#{r.case}", "date": r.date, "no": int(r.case), "type": r.type, "res": r.result, "topic": " ".join(str(r.topic).split())} for r in meta.itertuples()]
+    cases = [{"k": f"{r.date}#{r.case}", "date": r.date, "no": int(r.case), "type": r.type, "rule": ref_rule(r.date, r.type), "res": r.result, "topic": " ".join(str(r.topic).split())} for r in meta.itertuples()]
     df["k"] = df.date + "#" + df.case.astype(str)
     cols = ["agree", "disagree", "electors", "ballots"]
     nat = {}
@@ -269,8 +283,8 @@ def build_legislator(cfgs: list[dict]) -> dict[str, dict]:
     pv = pd.read_csv(PROCESSED / "leg_pv.csv")
     seats = pd.read_csv(PROCESSED / "leg_seats.csv")
     tu = pd.read_csv(PROCESSED / "leg_turnout.csv")
-    ex = pd.read_csv(PROCESSED / "leg_county_extra.csv")  # 鄉鎮資料不完整的縣市（2004 雲林、台東）：縣市層級改用選區加總
-    parties, pidx = party_index(tv.party, pv.party, seats.party)
+    ex = pd.read_csv(PROCESSED / "leg_county_extra.csv")  # 鄉鎮資料不完整的縣市（2004 雲林、台東）：縣市層級改用選區加總；可能有只出現在這裡的政黨
+    parties, pidx = party_index(tv.party, pv.party, seats.party, ex.party)
     dates = sorted(set(tv.date))
     for df in (tv, pv, seats, tu, ex):
         df["cyc"] = df.date.map(cyc)
@@ -341,6 +355,7 @@ def write_legacy_site(geo_js: dict, all_ds: dict[str, dict]) -> None:
     data = {"P_": next(iter(main_ds.values()))["parties"]}
     data.update({k: {x: y for x, y in v.items() if x != "parties"} for k, v in main_ds.items()})
     data.update({"nominal": nominal_notes(), "colors": PARTY_COLOR, "short": PARTY_SHORT})
+    data["breaks"] = {d["id"]: d["ui"]["systemBreak"] for d in DATASETS if "systemBreak" in d.get("ui", {})}  # 選制改變的分界
     (out / "data.js").write_text("window.DATA=" + dump(data) + ";", encoding="utf-8")
     for ds_id, (name, var) in LEGACY_JS.items():
         if ds_id not in all_ds:

@@ -64,3 +64,27 @@ def test_validate_checks_every_cycle(monkeypatch):
          "town": {"甲縣": {"2012": {"一": rec}, "2016": {"一": rec, "二": [*rec[:4], 0]}}, "乙縣": {"2016": {"三": rec}}}}
     validate.check_party("p", d, {"甲縣", "乙縣"}, towns, exact=True, candidate=True)
     assert validate.errors == ["p 2012 甲縣: 缺鄉鎮 ['二']", "p 2012: 缺縣市 ['乙縣']"]
+
+
+def test_referendum_thresholds():
+    """三種門檻各自的邊界；用中選會公告的全國數字核對在 validate.check_ref。"""
+    assert [build_site.ref_rule(d, t) for d, t in (("2008-03-22", "N"), ("2018-11-24", "N"), ("2022-11-26", "A"))] == ["double50", "q25", "const50"]
+    assert build_site.ref_passed("double50", 40, 9, 100, 50) and not build_site.ref_passed("double50", 45, 4, 100, 49)
+    assert build_site.ref_passed("q25", 25, 24, 100, 49) and not build_site.ref_passed("q25", 24, 1, 100, 25) and not build_site.ref_passed("q25", 30, 30, 100, 60)
+    assert build_site.ref_passed("const50", 51, 40, 100, 91) and not build_site.ref_passed("const50", 50, 0, 100, 50)
+
+
+def test_legislator_party_only_in_county_extra(tmp_path, monkeypatch):
+    """只出現在 leg_county_extra.csv 的政黨也要有序號，不能 KeyError。"""
+    def csv(name, **cols):
+        pd.DataFrame(cols).to_csv(tmp_path / name, index=False)
+
+    monkeypatch.setattr(build_site, "PROCESSED", tmp_path)
+    base = {"date": ["2004-12-11"], "county": ["甲縣"], "tkey": ["一"], "town": ["一鄉"]}
+    csv("leg_town.csv", **base, party=["甲黨"], votes=[10])
+    csv("leg_pv.csv", **base, party=["甲黨"], votes=[10])
+    csv("leg_turnout.csv", **base, electors=[20], ballots=[10])
+    csv("leg_seats.csv", date=["2004-12-11"], county=["甲縣"], party=["甲黨"], seats=[1])
+    csv("leg_county_extra.csv", date=["2004-12-11"], county=["乙縣"], party=["乙黨"], votes=[5])
+    d = build_site.build_legislator([{"id": "L", "cycles": "year"}])["L"]
+    assert d["nat"]["2004"]["乙縣"][0] == [["乙黨", 0, 100.0]] and d["parties"] == ["乙黨", "甲黨"]

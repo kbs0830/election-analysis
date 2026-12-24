@@ -12,6 +12,7 @@ import sys
 import pandas as pd
 
 import slices
+from build_site import ref_passed
 from datasets import DATASETS, DIST, problems
 from paths import PROCESSED
 
@@ -87,6 +88,10 @@ def check_ref(d: dict, counties: set[str], towns: dict) -> None:
                 errors.append(f"ref {k} {county}: 縣市 {rec} ≠ 鄉鎮加總 {tsum}")
             if rec[0] + rec[1] > rec[3]:
                 errors.append(f"ref {k} {county}: 同意＋不同意 > 投票數")
+        if nat and c["res"] in ("Y", "N"):  # 用法定門檻自己算一次，要跟中選會公告的結果一樣
+            tot = [sum(r[i] for r in nat.values()) for i in range(4)]
+            if ref_passed(c["rule"], *tot) != (c["res"] == "Y"):
+                errors.append(f"ref {k}: 依門檻 {c['rule']} 計算的結果跟公告（{c['res']}）不同 {tot}")
         if c["res"] not in ("Y", "N"):
             warns.append(f"ref {k}: 通過與否欄位是 {c['res']!r}")
 

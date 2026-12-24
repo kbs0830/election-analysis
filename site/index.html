@@ -96,6 +96,7 @@ svg text.dark{fill:#000}
 .hrows td:last-child{text-align:right;color:var(--muted);white-space:nowrap}
 .chip{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 .hrows tr.flipRow td:first-child::after{content:" ●";color:var(--gold);font-size:10px}
+.hrows tr.edge td{text-align:center;color:var(--gold);font-size:12px;border-bottom:2px solid var(--gold)}
 .hrows tr.cur td{background:var(--surface)}
 .tblwrap{margin-top:36px;overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 table.list{width:100%;border-collapse:collapse;font-size:14px}
@@ -256,6 +257,9 @@ const topOf=r=>tied(r)?undefined:rowsOf(r)[0]?.[0];   // 目前指標的第一�
 const turnCol=t=>{const [lo,hi]=RANGE[S.ds],k=Math.max(0,Math.min(1,(t-lo)/(hi-lo))),a=[238,243,248],b=[45,90,142];return"rgb("+a.map((x,i)=>Math.round(x+(b[i]-x)*k)).join(",")+")"};
 const thrCol=t=>{const k=Math.max(0,Math.min(1,t/50)),a=[238,243,248],b=[45,90,142];return"rgb("+a.map((x,i)=>Math.round(x+(b[i]-x)*k)).join(",")+")"};
 const agreeCol=p=>mix(p>=50?YES:NO,.25+.75*Math.min(Math.abs(p-50)/30,1));
+const RULES={double50:"投票人數過半，且同意票過半",q25:"同意多於不同意，且同意票達投票權人的 25%",const50:"同意票超過選舉人總數的 50%"};   // 公投的法定通過門檻，依年代與案件類型
+const pc1=v=>v==null?"—":v.toFixed(1)+"%";
+const badge=c=>`<span class="badge ${c.res==="Y"?"y":"n"}">${c.res==="Y"?"通過":"未通過"}</span>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const cmp=(a,b)=>a.localeCompare(b,"zh-Hant");
 
@@ -268,16 +272,16 @@ function buildEvents(){
 }
 const caseOf=k=>window.REF.cases.find(c=>c.k===k);
 const place=(k,county=S.county)=>county==="*"?k.split("/"):[county,k];   // → [縣市或 null, 鍵]
-const rr=(k,caseKey=S.kase,c0=S.county)=>{let county;[county,k]=place(k,c0);const a=county?window.REF.town[county]?.[caseKey]?.[k]:window.REF.nat[caseKey]?.[k];return a&&{a:a[0],d:a[1],e:a[2],b:a[3],ag:a[0]/(a[0]+a[1])*100,to:a[2]?a[3]/a[2]*100:null,th:a[2]?a[0]/a[2]*100:null}};
+const rr=(k,caseKey=S.kase,c0=S.county)=>{let county;[county,k]=place(k,c0);const a=county?window.REF.town[county]?.[caseKey]?.[k]:window.REF.nat[caseKey]?.[k];return a&&{a:a[0],d:a[1],e:a[2],b:a[3],ag:a[0]+a[1]?a[0]/(a[0]+a[1])*100:null,to:a[2]?a[3]/a[2]*100:null,th:a[2]?a[0]/a[2]*100:null}};
 
 
 /* ---- 其他資料檔（按需載入） ---- */
 const FILES={L:["legislator","LEGIS"],C:["council","COUNCIL"],V:["village","VILLAGE"],R:["ref","REF"],swing:["swing","SWING"],split:["split","SPLIT"],carto:["geo-cartogram","CARTO"],spatial:["spatial","SPATIAL"]}, loading={};
 function load(id){
   const [file,v]=FILES[id];
-  return loading[id]??=new Promise((ok,bad)=>{const s=document.createElement("script");s.src=`data/${file}.js`;s.onload=()=>{if("LCV".includes(id))D[id]=window[v];if(id==="R")buildEvents();ok()};s.onerror=()=>{delete loading[id];bad(new Error(`data/${file}.js`))};document.head.appendChild(s)});
+  return loading[id]??=new Promise((ok,bad)=>{const s=document.createElement("script");s.src=`data/${file}.js`;s.onload=()=>{if("LCV".includes(id))D[id]=window[v];if(id==="R")buildEvents();ok()};s.onerror=()=>{delete loading[id];s.remove();bad(new Error(`data/${file}.js`))};document.head.appendChild(s)});
 }
-function needs(){
+function needs(S){   // S＝要換過去的畫面，不是目前的
   const n=new Set();
   if(FILES[S.ds])n.add(S.ds);
   if(S.metric.startsWith("swing"))n.add("swing");
@@ -287,12 +291,12 @@ function needs(){
   if(S.cmp){n.add("L");n.add("C");n.add("V")}
   return[...n];
 }
-let turn=0;
+let turn=0, want=null;   // want＝還在等檔案的下一個畫面；檔案到齊前 S 不動，畫面上的操作才不會讀到沒載入的資料
 async function go(patch){   // 所有換畫面都走這裡：先載入需要的檔案，再修正不合法的組合，最後重畫
-  const old={...S},t=++turn;Object.assign(S,patch);
-  try{await Promise.all(needs().map(load))}catch(e){if(t===turn){Object.assign(S,old);render();alert(`找不到 ${e.message}。請先執行 python src/build_site.py`)}return}
-  if(t!==turn)return;
-  fix();render();
+  const t=++turn,next=want={...(want||S),...patch};
+  try{await Promise.all(needs(next).map(load))}catch(e){if(t===turn){want=null;alert(`讀不到 ${e.message}，請再試一次`)}return}
+  if(t!==turn)return;   // 等的時候又按了別的
+  want=null;Object.assign(S,next);fix();render();
 }
 
 /* ---- 資料存取 ---- */
@@ -366,7 +370,7 @@ function drawChips(){
     const ev=EV.find(e=>e.k===S.cyc);
     $("#chips2").innerHTML=ev.cases.map(c=>`<button data-k="${c.k}" aria-pressed="${c.k===S.kase}" title="${esc(c.topic)}">案${c.no}</button>`).join("");
     const c=caseOf(S.kase);
-    $("#caseTitle").innerHTML=`<b>${c.date} 案${c.no}${c.type==="A"?"（憲法修正案複決）":""}</b>${c.res==="Y"?'<span class="badge y">通過</span>':'<span class="badge n">不通過</span>'}<br>${esc(c.topic)}`;
+    $("#caseTitle").innerHTML=`<b>${c.date} 案${c.no}${c.type==="A"?"（憲法修正案複決）":""}</b>${badge(c)}<br>${esc(c.topic)}<br><span class="pt">通過門檻：${RULES[c.rule]}</span>`;
   }
   $("#flipLabel").hidden=isR()||isX();$("#play").hidden=avail().length<2;
 }
@@ -379,7 +383,7 @@ function drawQuick(){
 function drawJump(){$("#jump").innerHTML=(S.sel?"":'<option value="" selected>選擇…</option>')+units().sort((a,b)=>cmp(unitName(a),unitName(b))).map(k=>`<option value="${esc(k)}" ${k===S.sel?"selected":""}>${esc(unitName(k))}</option>`).join("")}
 function drawCrumb(){
   const lv=S.county?S.county==="*"?"t":"":"c";
-  $("#crumb").innerHTML=`<button data-l="c" aria-pressed="${lv==="c"}">全台縣市</button> · <button data-l="t" aria-pressed="${lv==="t"}">全台鄉鎮</button>`+(lv===""?` › <b>${S.county}</b>`:`<span class="pt hint">點地圖看明細</span>`);
+  $("#crumb").innerHTML=`<button data-l="c" aria-pressed="${lv==="c"}">全台縣市</button> · <button data-l="t" aria-pressed="${lv==="t"}">全台鄉鎮</button>`+(lv===""?` › <b>${esc(S.county)}</b>`:`<span class="pt hint">點地圖看明細</span>`);
 }
 
 /* ---- 地圖 ---- */
@@ -397,7 +401,14 @@ function shapes(){   // {vb, items:{鍵:{d,a,big}}, fs}
 const cmpParts=()=>{const [ds,cyc,m]=S.cmp.split("|");return{ds,cyc,metric:S.metric==="turnout"&&m==="party"&&METRICS[ds].some(x=>x[0]==="turnout")?"turnout":m,flip:false}};
 function asRight(fn){const keep={...S};Object.assign(S,cmpParts());try{return fn()}finally{Object.assign(S,keep)}}   // 用右邊那張地圖的設定算
 const headOf=()=>isR()?`公投 ${S.cyc} 案${caseOf(S.kase).no}`:`${S.cyc} ${S.metric==="pv"?"政黨票":DSN[S.ds]}${S.metric==="party"||S.metric==="pv"?"":"・"+METRICS[S.ds].find(m=>m[0]===S.metric)[1]}`;
-function render(){
+function keepFocus(draw){   // 重畫會換掉按鈕與地圖區塊，畫完把鍵盤焦點放回同一個東西
+  const a=document.activeElement, box=a?.closest("[id]");let q="";
+  if(box&&a!==document.body)q=a.id?"#"+a.id:`#${box.id} ${a.localName}`+Object.entries(a.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join("");
+  draw();
+  if(q&&document.activeElement===document.body)($(q)||$("#crumb button[aria-pressed=true]")||$("#crumb button")).focus({preventScroll:true});
+}
+function render(){keepFocus(redraw)}
+function redraw(){
   if(S.flip&&!prevCyc(S.ds,S.cyc))S.flip=false;
   $("#flip").disabled=isR()||!prevCyc(S.ds,S.cyc);
   $("#flip").checked=S.flip;
@@ -442,14 +453,14 @@ function drawMap(el){
     }
     if(S.sel===k)cls+=" sel";
     if(changedFlag(k))cls+=" flip"+(nominal(k)?" nominal":"");
-    html+=`<path data-k="${esc(k)}" d="${it.d}" class="${cls}" style="${fill?`fill:${fill}`:""}" tabindex="${cls.includes("nodata")?-1:0}" aria-label="${esc(tip)}"><title>${esc(tip)}</title></path>`;
+    html+=`<path data-k="${esc(k)}" d="${it.d}" class="${cls}" style="${fill?`fill:${fill}`:""}" ${cls.includes("nodata")?'aria-disabled="true"':'tabindex="0"'} role="button" aria-pressed="${S.sel===k}" aria-label="${esc(tip)}"><title>${esc(tip)}</title></path>`;
     if(it.big&&!cls.includes("nodata")){labels+=`<text x="${it.a[0]}" y="${it.a[1]}" font-size="${fs}" class="${darkText(fill)?"dark":""}" dy=".35em">${esc(S.county?tname(k):(["新竹縣","嘉義縣"].includes(k)?k:k.replace(/[縣市]$/,"")))}</text>`}
   }
   el.innerHTML=html+labels;
   raise(el);
   return{counts,nodata};
 }
-function raise(el){const p=S.sel&&el.querySelector(`path[data-k="${CSS.escape(S.sel)}"]`);if(p){p.classList.add("sel");el.insertBefore(p,el.querySelector("text"))}}
+function raise(el){const p=S.sel&&el.querySelector(`path[data-k="${CSS.escape(S.sel)}"]`);if(p){p.classList.add("sel");p.setAttribute("aria-pressed","true");el.insertBefore(p,el.querySelector("text"))}}
 function legend(counts,nodata){
   const unit=S.county?"鄉鎮市區":"縣市";
   let lg="",note="";
@@ -463,11 +474,11 @@ function legend(counts,nodata){
   }else if(isR()){
     if(S.metric==="agree"){lg=`<span><i style="background:${YES}"></i>同意較多 ${counts.y||0}</span><span><i style="background:${NO}"></i>不同意較多 ${counts.n||0}</span><span class="grad div"></span>`;note=`顏色越深＝同意（或不同意）領先越多；左右各到 80%／20%。`}
     else if(S.metric==="turnout")lg=`<span class="pt">投票率</span><span>${RANGE.R[0]}%</span><span class="grad"></span><span>${RANGE.R[1]}%</span>`;
-    else{lg=`<span class="pt">同意票占選舉人</span><span>0%</span><span class="grad"></span><span>50%</span>`;note="通過門檻因年代與案件類型而異（例如修憲複決要同意票過選舉人半數），結果以中選會公告為準。"}
+    else{lg=`<span class="pt">同意票占選舉人</span><span>0%</span><span class="grad"></span><span>50%</span>`;note=""}
     const c=caseOf(S.kase), nat=window.REF.nat[S.kase], tot=Object.values(nat).reduce((s,x)=>[s[0]+x[0],s[1]+x[1],s[2]+x[2],s[3]+x[3]],[0,0,0,0]);
-    note=`全台：同意 ${(tot[0]/(tot[0]+tot[1])*100).toFixed(1)}%、不同意 ${(tot[1]/(tot[0]+tot[1])*100).toFixed(1)}%，投票率 ${(tot[3]/tot[2]*100).toFixed(1)}%，同意票占選舉人 ${(tot[0]/tot[2]*100).toFixed(1)}%，中選會公告：${c.res==="Y"?"通過":"不通過"}。 `+note;
+    note=`全台：同意 ${(tot[0]/(tot[0]+tot[1])*100).toFixed(1)}%、不同意 ${(tot[1]/(tot[0]+tot[1])*100).toFixed(1)}%，投票率 ${(tot[3]/tot[2]*100).toFixed(1)}%，同意票占選舉人 ${(tot[0]/tot[2]*100).toFixed(1)}%，中選會公告：${c.res==="Y"?"通過":"未通過"}。這一案的通過門檻：${RULES[c.rule]}（看全國合計，不是看各地）。 `+note;
   }else if(S.metric==="party"||S.metric==="pv"){
-    lg=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([p,n])=>p==="tie"?`<span><i style="background:#d9d6cf"></i>前兩名同票 ${n}</span>`:`<span><i style="background:${pcol(+p)}"></i>${pname(+p)} ${n}</span>`).join("")+(S.flip?'<span><i class="gold"></i>金框＝與上一屆不同黨</span>':"");
+    lg=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([p,n])=>p==="tie"?`<span><i style="background:#d9d6cf"></i>前兩名同票 ${n}</span>`:`<span><i style="background:${pcol(+p)}"></i>${esc(pname(+p))} ${n}</span>`).join("")+(S.flip?'<span><i class="gold"></i>金框＝與上一屆不同黨</span>':"");
     note=`圖例數字＝${unit}數；顏色越深＝第一名領先第二名越多。`;
   }else if(S.ds==="V"&&VLAB[S.metric]){lg=`<span class="pt">${VLAB[S.metric]}</span><span>0%</span><span class="grad"></span><span>${VHI[S.metric]}%</span>`;note="一個村里一場選舉；占比＝該地區所有村里當選人中的比例。"}
   else if(S.metric==="indep"){lg=`<span class="pt">無黨籍${S.ds==="L"?"區域立委":"議員"}得票占比</span><span>0%</span><span class="grad"></span><span>60%</span>`}
@@ -476,8 +487,12 @@ function legend(counts,nodata){
   if(S.ds==="L"&&S.metric==="pv")note="不分區政黨票（2008 年起的兩票制，另一張選票）：該地區得票最多的政黨；2008 前沒有。圖例數字＝"+unit+"數。";
   if(S.ds==="V"&&S.metric==="party")note="最多里長政黨＝當選里長所屬政黨最多的政黨（無黨籍不是一個政黨，不參與排名）；顏色越深＝領先第二名的里長數占比越高。圖例數字＝"+unit+"數。";
   if(S.ds==="C"&&S.metric==="party")note="最大政黨＝議員得票最多的政黨（只計區域議員；無黨籍不是一個政黨，不參與排名，占比另列在明細）；顏色越深＝領先第二大政黨越多。圖例數字＝"+unit+"數。";
-  if(nodata)note=`灰色＝${isR()?"沒有資料":"該屆邊界與現行不同（縣市合併前）或沒有資料，不比較"}。 `+note;
-  if(S.ds==="M"&&S.cyc==="2026"&&S.flip&&!S.county)note+=" 虛線＝只是登記的政黨欄改變（新竹市、苗栗縣、金門縣），不代表陣營真的翻轉。";
+  const br=D.breaks[S.ds], old=br&&S.cyc<br.from;
+  if(br&&S.cyc===br.from&&(S.flip||S.metric.startsWith("swing")))note+=" "+br.note;
+  if(old&&nodata&&(S.metric==="pv"||S.metric==="turnout"))note=br.nodata;
+  else if(nodata)note=`灰色＝${isR()?"沒有資料":"該屆邊界與現行不同（縣市合併前）或沒有資料，不比較"}。 `+note;
+  const nm=S.ds==="M"&&S.flip&&!S.county?Object.keys(D.nominal[S.cyc]||{}):[];
+  if(nm.length)note+=` 虛線＝同一人連任，只是登記的政黨欄改變（${nm.join("、")}）。`;
   $("#legend").innerHTML=lg;$("#note").textContent=note;
 }
 
@@ -491,31 +506,35 @@ function histRows(k){
 function historyBlock(k){
   const hs=histRows(k); if(hs.length<2)return"";
   let i=hs.length-1;while(i>0&&hs[i-1].p===hs[i].p)i--;
+  const br=D.breaks[S.ds],cut=br&&hs[hs.length-1].c>=br.from?hs.findIndex(x=>x.c>=br.from):0;   // 選制改變前後不接在一起算
+  if(cut>i)i=cut;
   const terms=hs.length-i, years=(new Date(hs[hs.length-1].d)-new Date(hs[i].d))/31557600000;
-  let flips=0,runs=1;for(let j=1;j<hs.length;j++)if(hs[j].p!==hs[j-1].p){flips++;runs++}
+  let flips=0,runs=1;for(let j=cut+1;j<hs.length;j++)if(hs[j].p!==hs[j-1].p){flips++;runs++}
   let sum;
-  if(terms>1)sum=`${pname(hs[hs.length-1].p)} ${S.ds==="C"?"連續為最大政黨":S.ds==="L"?"連續為區域得票最多的政黨":S.ds==="V"?"連續為里長最多的政黨":"已連續當選"} <b>${terms} 屆</b>（約 ${Math.round(years)} 年，自 ${hs[i].c.slice(0,4)}）`;
-  else{const j=i-1;let e=j;while(e>0&&hs[e-1].p===hs[j].p)e--;sum=`最新一屆換黨：前一段 ${pname(hs[j].p)} 連續 ${j-e+1} 屆`}
+  if(terms>1)sum=`${esc(pname(hs[hs.length-1].p))} ${S.ds==="C"?"連續為最大政黨":S.ds==="L"?"連續為區域得票最多的政黨":S.ds==="V"?"連續為里長最多的政黨":"已連續當選"} <b>${terms} 屆</b>（約 ${Math.round(years)} 年，自 ${hs[i].c.slice(0,4)}）`;
+  else if(i===cut)sum=`選制改變後只有 1 屆：${esc(pname(hs[i].p))}`;
+  else{const j=i-1;let e=j;while(e>cut&&hs[e-1].p===hs[j].p)e--;sum=`最新一屆換黨：前一段 ${esc(pname(hs[j].p))} 連續 ${j-e+1} 屆`}
   const T0=Math.floor(yf(hs[0].d)), last=yf(hs[hs.length-1].d), T1=Math.ceil(last+4.2);
   const segs=hs.map((r,n)=>{const s=yf(r.d),e=n+1<hs.length?yf(hs[n+1].d):T1-.1;
     return`<i style="left:${(s-T0)/(T1-T0)*100}%;width:${(e-s)/(T1-T0)*100}%;background:${pcol(r.p)}" title="${r.c} ${esc(r.w)}（${esc(pname(r.p))}）"></i>`}).join("");
   const ticks=[];for(let y=Math.ceil(T0/10)*10;y<T1;y+=10)ticks.push(`<span style="left:${(y-T0)/(T1-T0)*100}%">${y}</span>`);
-  const rowsH=[...hs].reverse().map((r,n,arr)=>{const o=arr[n+1];return`<tr class="${o&&o.p!==r.p?"flipRow":""} ${r.c===S.cyc?"cur":""}"><td>${r.c}</td><td><span class="chip" style="background:${pcol(r.p)}"></span>${PD()?esc(pname(r.p))+` <span class="pt">${r.pct.toFixed(1)}%</span>`:`${esc(r.w)} <span class="pt">${esc(pname(r.p))}</span>`}</td><td>差 ${r.m.toFixed(1)} pt${r.to!=null?` · 投票率 ${r.to.toFixed(1)}%`:""}</td></tr>`}).join("");
-  return`<div class="hist"><h3>歷屆（${hs[0].c.slice(0,4)}–${hs[hs.length-1].c.slice(0,4)}）</h3><p class="sum">${sum}</p><p class="sum2">${hs.length} 屆中換黨 ${flips} 次（平均每段 ${(hs.length/runs).toFixed(1)} 屆）</p><div class="track">${segs}</div><div class="ticks">${ticks.join("")}</div><table class="hrows">${rowsH}</table><p class="note" style="margin-top:6px"><span style="color:var(--gold)">●</span> ＝與前一屆政黨不同。${S.ds==="M"&&!S.county?"台中、台南、高雄 2010 年合併後起算。":""}</p></div>`;
+  const rowsH=[...hs].reverse().map((r,n,arr)=>{const o=arr[n+1],edge=br&&o&&r.c>=br.from&&o.c<br.from;return`<tr class="${o&&!edge&&o.p!==r.p?"flipRow":""} ${r.c===S.cyc?"cur":""}"><td>${r.c}</td><td><span class="chip" style="background:${pcol(r.p)}"></span>${PD()?esc(pname(r.p))+` <span class="pt">${r.pct.toFixed(1)}%</span>`:`${esc(r.w)} <span class="pt">${esc(pname(r.p))}</span>`}</td><td>差 ${r.m.toFixed(1)} pt${r.to!=null?` · 投票率 ${r.to.toFixed(1)}%`:""}</td></tr>${edge?`<tr class="edge"><td colspan="3">↑ ${esc(br.label)}</td></tr>`:""}`}).join("");
+  return`<div class="hist"><h3>歷屆（${hs[0].c.slice(0,4)}–${hs[hs.length-1].c.slice(0,4)}）</h3><p class="sum">${sum}</p><p class="sum2">${cut?`${br.from} 年起 `:""}${hs.length-cut} 屆中換黨 ${flips} 次（平均每段 ${((hs.length-cut)/runs).toFixed(1)} 屆）</p><div class="track">${segs}</div><div class="ticks">${ticks.join("")}</div><table class="hrows">${rowsH}</table><p class="note" style="margin-top:6px"><span style="color:var(--gold)">●</span> ＝與前一屆政黨不同。${S.ds==="M"&&!S.county?"台中、台南、高雄 2010 年合併後起算。":""}${br?esc(br.note):""}</p></div>`;
 }
+const dot=(c,on)=>on?`background:${c}`:`box-shadow:inset 0 0 0 2px ${c}`;
 function historyR(k){
   const rows=[...window.REF.cases].reverse().map(c=>{const r=rr(k,c.k);if(!r)return"";
-    return`<tr class="${c.k===S.kase?"cur":""}"><td>${c.date.slice(0,4)}案${c.no}</td><td><span class="chip" style="background:${r.ag>=50?YES:NO}"></span>${esc(c.topic.replace(/\s+/g,"").slice(0,16))}…</td><td>${r.ag.toFixed(1)}% · ${r.to==null?"—":r.to.toFixed(0)+"%"}</td></tr>`}).join("");
-  return`<div class="hist"><h3>各案同意率 · 投票率</h3><table class="hrows">${rows}</table><p class="note" style="margin-top:6px">圓點：<span style="color:${YES}">●</span> 同意較多 <span style="color:${NO}">●</span> 不同意較多</p></div>`;
+    return`<tr class="${c.k===S.kase?"cur":""}"><td>${c.date.slice(0,4)}案${c.no}</td><td><span class="chip" style="${r.ag==null?"":dot(r.ag>=50?YES:NO,c.res==="Y")}"></span>${esc(c.topic.replace(/\s+/g,"").slice(0,16))}…<br><span class="pt">全國${c.res==="Y"?"通過":"未通過"}</span></td><td>${pc1(r.ag)} · ${pc1(r.to)}<br>占選舉人 ${pc1(r.th)}</td></tr>`}).join("");
+  return`<div class="hist"><h3>各案同意率 · 投票率</h3><table class="hrows">${rows}</table><p class="note" style="margin-top:6px">圓點是這個地方的票：<span style="color:${YES}">綠</span>＝同意較多，<span style="color:${NO}">橘</span>＝不同意較多。實心＝該案全國通過，空心＝全國未通過。</p></div>`;
 }
 function panelR(k,nm){
   const r=rr(k), c=caseOf(S.kase);
-  let h=`<div class="ph"><div><h2>${esc(nm)}</h2><div class="sub2">公投 ${c.date} 案${c.no}${r?` · 同意 ${r.ag.toFixed(1)}%`:""}</div></div><div style="display:flex;gap:8px;align-items:center">${!S.county&&G.town[k]?`<button class="go" id="drill">看鄉鎮 →</button>`:""}<button class="tog" id="tog" aria-label="展開或收合">▴</button></div></div>`;
+  let h=`<div class="ph"><div><h2>${esc(nm)}</h2><div class="sub2">公投 ${c.date} 案${c.no}${r?` · 同意 ${pc1(r.ag)}`:""} ${badge(c)}</div></div><div style="display:flex;gap:8px;align-items:center">${!S.county&&G.town[k]?`<button class="go" id="drill">看鄉鎮 →</button>`:""}<button class="tog" id="tog" aria-label="展開或收合">▴</button></div></div>`;
   if(!r)return h+`<p class="pt" style="margin-top:12px">沒有資料。</p>`;
   const t=r.a+r.d;
   h+=`<p class="topic">${esc(c.topic)}</p><div class="yr"><h3>${c.date}</h3>
-    <div class="cand w"><span class="nm">同意</span><span>${r.ag.toFixed(1)}%</span><div class="bar"><b style="width:${r.ag}%;background:${YES}"></b></div></div>
-    <div class="cand"><span class="nm">不同意</span><span>${(100-r.ag).toFixed(1)}%</span><div class="bar"><b style="width:${100-r.ag}%;background:${NO}"></b></div></div>
+    <div class="cand w"><span class="nm">同意</span><span>${pc1(r.ag)}</span><div class="bar"><b style="width:${r.ag??0}%;background:${YES}"></b></div></div>
+    <div class="cand"><span class="nm">不同意</span><span>${pc1(r.ag==null?null:100-r.ag)}</span><div class="bar"><b style="width:${r.ag==null?0:100-r.ag}%;background:${NO}"></b></div></div>
     <div class="stats"><span>同意 <b>${r.a.toLocaleString()}</b> 票</span><span>不同意 <b>${r.d.toLocaleString()}</b> 票</span></div>
     <div class="stats"><span>投票率 <b>${r.to==null?"—":r.to.toFixed(1)+"%"}</b></span><span>同意票占選舉人 <b>${r.th==null?"—":r.th.toFixed(1)+"%"}</b></span><span>選舉人 <b>${r.e.toLocaleString()}</b></span></div></div>`;
   return h+historyR(k);
@@ -524,7 +543,7 @@ function pvBlock(q){return`<div class="yr"><h3>不分區政黨票</h3>${cands([q
 function villageStats(r){const [n,c,f,u,pend]=r[5];return`<div class="stats"><span>村里 <b>${n}</b></span><span>候選人 <b>${c}</b>（平均 ${(c/n).toFixed(1)} 人/里）</span></div><div class="stats"><span>無競爭 <b>${u}</b> 里（${(u/n*100).toFixed(0)}%）</span><span>女性當選 <b>${f}</b>（${(f/n*100).toFixed(0)}%）</span></div><div class="stats"><span>政黨籍 <b>${(100-r[6]).toFixed(0)}%</b></span>${r[2]!=null?`<span>投票率 <b>${r[2].toFixed(1)}%</b></span>`:""}</div>${pend?`<div class="stats"><span>另有 <b>${pend}</b> 個村里尚未決定（同票待抽籤，或投開票所還沒送完）</span></div>`:""}`}
 function panel(){
   const k=S.sel, el=$("#panel"), wasOpen=el.classList.contains("open");
-  if(!k||!units().includes(k)){el.innerHTML=`<p class="pt">點地圖上的${S.county?"鄉鎮":"縣市"}看明細</p>`;return}
+  if(!k||!units().includes(k)){el.classList.remove("open");el.innerHTML=`<p class="pt">點地圖上的${S.county?"鄉鎮":"縣市"}看明細</p>`;return}
   const nm=S.county&&S.county!=="*"?`${S.county} ${unitName(k)}`:unitName(k);
   let h;
   if(isR())h=panelR(k,nm);
@@ -535,7 +554,7 @@ function panel(){
     else{
       h+=`<div class="yr"><h3>${S.cyc} 年</h3>${cands(r)}${S.ds==="V"?villageStats(r):`<div class="stats"><span>領先 <b>${r[3].toLocaleString()}</b> 票</span>${r[2]!=null?`<span>投票率 <b>${r[2].toFixed(1)}%</b></span>`:""}<span>有效票 <b>${r[4].toLocaleString()}</b></span></div>`}${S.ds==="V"?"":""}${S.ds==="L"&&r[7]?pvBlock(r[7]):""}${(S.ds==="C"||S.ds==="L")&&r[5]?`<div class="stats"><span>${S.ds==="L"?"區域立委席次":"席次"} ${r[5].map(([p,n])=>`${esc(pname(p))} <b>${n}</b>`).join(" · ")}（共 ${r[5].reduce((a,x)=>a+x[1],0)}）</span></div>`:""}</div>`;
       const pc=prevCyc(S.ds,S.cyc),pr=pc&&rec(S.ds,pc,k);
-      if(pr&&!tied(pr)&&!tied(r)&&pr[0][0][1]!==r[0][0][1])h+=`<div class="chg">與 ${pc} 比：${pname(pr[0][0][1])} → ${pname(r[0][0][1])}${nominal(k)?`<br><span class="pt">${esc(nominal(k))}</span>`:""}</div>`;
+      if(pr&&!tied(pr)&&!tied(r)&&pr[0][0][1]!==r[0][0][1])h+=`<div class="chg">與 ${pc} 比：${esc(pname(pr[0][0][1]))} → ${esc(pname(r[0][0][1]))}${nominal(k)?`<br><span class="pt">${esc(nominal(k))}</span>`:""}</div>`;
     }
     if(isX()){const v=xval(k);h=h.replace('<div class="yr">',`<div class="chg"><b>${METRICS[S.ds].find(m=>m[0]===S.metric)[1]}・${subName()}</b>：${xText(v)}${splitPair(k)}</div><div class="yr">`)}
     h+=pinBlock(k);
@@ -566,7 +585,7 @@ function pinBlock(k){   // 兩個地方並列（可以跨縣市）
 /* ---- 雙圖對照的摘要 ---- */
 function cmpBar(){
   if(!S.cmp)return;
-  const one=k=>{if(isR()){const r=rr(k);return r?`同意 ${r.ag.toFixed(1)}%，投票率 ${r.to?.toFixed(1)??"—"}%`:"沒有資料"}
+  const one=k=>{if(isR()){const r=rr(k);return r?`同意 ${pc1(r.ag)}，投票率 ${r.to?.toFixed(1)??"—"}%`:"沒有資料"}
     const r=rec(S.ds,S.cyc,k);if(!r)return"沒有資料";const [c,m]=S.metric==="pv"?[r[7]?.[0],r[7]?.[1]]:[r[0],r[1]];if(!c)return"沒有資料";
     return tied(r)?"前兩名同票":`${esc(pname(c[0][1]))}${PD()?"":" "+esc(c[0][0])} ${c[0][2].toFixed(1)}%，領先 ${m.toFixed(1)} 點${r[2]!=null?`，投票率 ${r[2].toFixed(1)}%`:""}`};
   const tops=()=>units().map(k=>{const t=topOf(rec(S.ds,S.cyc,k));return t&&PL()[t[1]]});
@@ -603,7 +622,7 @@ function table(){
   let head,rows;
   if(isR()){
     head="<th>地區</th><th>同意率</th><th>投票率</th><th>同意/選舉人</th>";
-    rows=ks.map(k=>{const r=rr(k);return`<tr class="row ${k===S.sel?"on":""}" data-k="${esc(k)}"><td>${esc(unitName(k))}</td><td>${r?`<span class="chip" style="background:${r.ag>=50?YES:NO}"></span>${r.ag.toFixed(1)}%`:"—"}</td><td>${r&&r.to!=null?r.to.toFixed(1)+"%":"—"}</td><td>${r&&r.th!=null?r.th.toFixed(1)+"%":"—"}</td></tr>`}).join("");
+    rows=ks.map(k=>{const r=rr(k);return`<tr class="row ${k===S.sel?"on":""}" data-k="${esc(k)}"><td>${esc(unitName(k))}</td><td>${r&&r.ag!=null?`<span class="chip" style="background:${r.ag>=50?YES:NO}"></span>${pc1(r.ag)}`:"—"}</td><td>${r&&r.to!=null?r.to.toFixed(1)+"%":"—"}</td><td>${r&&r.th!=null?r.th.toFixed(1)+"%":"—"}</td></tr>`}).join("");
   }else if(isX()){
     head=`<th>${S.county?"鄉鎮市區":"縣市"}</th><th>${METRICS[S.ds].find(m=>m[0]===S.metric)[1]}・${subName()}</th><th>第一名</th>`;
     rows=ks.map(k=>[k,xval(k)]).sort((a,b)=>typeof a[1]==="string"?0:(b[1]??-999)-(a[1]??-999)).map(([k,v])=>{const w=topOf(rec(S.ds,S.cyc,k));return`<tr class="row ${k===S.sel?"on":""}" data-k="${esc(k)}"><td>${esc(unitName(k))}</td><td>${xText(v)}</td><td>${w?`<span class="chip" style="background:${pcol(w[1])}"></span>${esc(pname(w[1]))}`:"—"}</td></tr>`}).join("");
@@ -613,7 +632,7 @@ function table(){
       return`<tr class="row ${k===S.sel?"on":""}" data-k="${esc(k)}"><td>${esc(unitName(k))}</td><td>${w?`<span class="chip" style="background:${pcol(w[1])}"></span>${PD()?esc(pname(w[1])):`${esc(w[0])} <span class="pt">${esc(pname(w[1]))}</span>`}`:`<span class="pt">${r&&tied(r)?"同票":"—"}</span>`}${pw&&w&&pw[1]!==w[1]?'<span class="tag">換黨</span>':""}</td><td>${r?(S.ds==="V"?r[4]:lead!=null?lead.toFixed(1):"—"):"—"}</td><td>${r?(S.ds==="C"?r[6].toFixed(1)+"%":S.ds==="V"?`${(100-r[6]).toFixed(0)}% · ${(r[5][2]/r[5][0]*100).toFixed(0)}%`:(r[2]!=null?r[2].toFixed(1)+"%":"—")):"—"}</td></tr>`}).join("");
   }
   const title=isR()?`公投 ${S.cyc} 案${caseOf(S.kase).no}`:`${DSN[S.ds]} ${S.cyc}`;
-  $("#tbl").innerHTML=`<caption>${S.county==="*"?"全台鄉鎮市區":S.county?S.county+" 各鄉鎮市區":"各縣市"} · ${title}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody>`;
+  $("#tbl").innerHTML=`<caption>${S.county==="*"?"全台鄉鎮市區":S.county?esc(S.county)+" 各鄉鎮市區":"各縣市"} · ${title}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody>`;
 }
 
 /* ---- 網址記住選擇（#ds=P&y=2024…），重新整理或分享都會回到同一個畫面 ---- */
@@ -648,7 +667,8 @@ const maps=$("#maps"), hit=e=>{const p=e.target.closest("path");return p&&!p.cla
 maps.addEventListener("click",e=>{const k=hit(e);if(k)go({sel:k})});
 maps.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&hit(e)){e.preventDefault();e.stopPropagation();go({sel:hit(e)})}});
 maps.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const k=hit(e);if(k&&k!==S.sel){S.sel=k;hoverRender()}});
-function hoverRender(){maps.querySelectorAll("path.sel").forEach(p=>p.classList.remove("sel"));raise(svg);raise($("#svg2"));panel();cmpBar();save();document.querySelectorAll("#tbl tr.on").forEach(t=>t.classList.remove("on"));$(`#tbl tr[data-k="${CSS.escape(S.sel)}"]`)?.classList.add("on");$("#jump").value=S.sel}
+function hoverRender(){keepFocus(hoverDraw)}
+function hoverDraw(){maps.querySelectorAll("path.sel").forEach(p=>{p.classList.remove("sel");p.setAttribute("aria-pressed","false")});raise(svg);raise($("#svg2"));panel();cmpBar();save();document.querySelectorAll("#tbl tr.on").forEach(t=>t.classList.remove("on"));$(`#tbl tr[data-k="${CSS.escape(S.sel)}"]`)?.classList.add("on");$("#jump").value=S.sel}
 $("#tbl").addEventListener("click",e=>{const r=e.target.closest("tr.row");if(r){go({sel:r.dataset.k});scrollTo({top:0,behavior:"smooth"})}});
 $("#more").addEventListener("click",e=>{const on=$(".controls").classList.toggle("open");e.currentTarget.setAttribute("aria-expanded",on)});
 btn("#quick",d=>go({sel:d.k}));
