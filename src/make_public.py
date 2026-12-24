@@ -15,7 +15,7 @@ HEAD = f"""<link rel="canonical" href="{URL}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{URL}">
 """
-CREDIT = '<br>製作：<a href="https://kbs0830.com">PINGWEI LI</a> · <a href="https://kbs0830.com/tools/election-map">網站裡的簡單版</a>'
+CREDIT = '<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com）</a>'
 
 
 def page(html: str) -> str:

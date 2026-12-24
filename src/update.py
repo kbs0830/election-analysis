@@ -129,7 +129,7 @@ def main() -> int:
     run("export_json")
     if not a.no_validate:
         run("validate")
-    print("\n完成。下一步：到 kbs0830 跑 `node scripts/sync-election.js`，看輸出的「新增了哪些屆次」，再 commit、push。")
+    print("\n完成。下一步：對一下上面的摘要，commit、push，再更新 election.kbs0830.com（步驟見 README.md）。")
     return 0
 
 

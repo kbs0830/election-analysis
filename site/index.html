@@ -644,11 +644,20 @@ let saved="", saveT;
 function save(){
   const q=new URLSearchParams();for(const [a,b] of Object.entries(KEYS)){const v=S[b];if(v!=null&&v!==""&&String(v)!==String(BASE[b]))q.set(a,v===true?1:v)}
   if(!isR())q.delete("k");if(!subs().length)q.delete("s");if(S.metric!=="split")q.delete("r");
-  saved=q.toString();clearTimeout(saveT);saveT=setTimeout(()=>history.replaceState(null,"","#"+saved),250);   // 滑鼠掃過時不要一直改網址（Safari 有次數上限）
+  saved=q.toString();clearTimeout(saveT);saveT=setTimeout(()=>history.replaceState(null,"",location.pathname+"#"+saved),250);   // 滑鼠掃過時不要一直改網址（Safari 有次數上限）
 }
 const has=Object.hasOwn;   // 網址裡的字可能剛好是 toString 這類內建屬性名，要確定是自己的鍵
+function fromQuery(){   // 從 kbs0830.com/tools/election-map?ds=P&y=2024… 轉過來的舊網址，換成這裡的寫法
+  const q=new URLSearchParams(location.search),k=q.get("case"),c=(q.get("c")||"").replaceAll("臺","台"),u=(q.get("u")||"").replaceAll("臺","台");
+  if(c)q.set("c",c);
+  if(u)q.set("u",c&&has(G.town,c)&&!has(G.town[c].t,u)?u.replace(/[區鄉鎮市]$/,""):u);
+  if(k){q.set("k",k);q.set("y",k.split("#")[0])}
+  if(q.get("g")==="hex")q.set("view","hex");
+  const i=["民主進步黨","中國國民黨","台灣民眾黨"].indexOf(q.get("p"));if(i>=0)q.set("s",i);
+  return q;
+}
 function read(){   // 只收得懂的值，其他一律用預設
-  const q=new URLSearchParams(location.hash.slice(1)),o={...BASE},town=x=>{const [c,t]=x.split("/");return has(G.town,c)&&has(G.town[c].t,t)};
+  const q=location.hash.length>1?new URLSearchParams(location.hash.slice(1)):fromQuery(),o={...BASE},town=x=>{const [c,t]=x.split("/");return has(G.town,c)&&has(G.town[c].t,t)};
   for(const [a,b] of Object.entries(KEYS))if(q.has(a))o[b]=q.get(a);
   o.pair=[0,1].includes(+o.pair)?+o.pair:0;o.flip=o.flip==="1";
   if(!has(METRICS,o.ds))o.ds="M";
