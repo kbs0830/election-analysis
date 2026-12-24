@@ -13,9 +13,15 @@ PARTIES = ["民主進步黨", "中國國民黨", "台灣民眾黨"]
 SOURCES = {"M": ("town_votes", "M", m_cycle), "P": ("town_votes", "P", None), "L": ("leg_town", None, None), "LP": ("leg_pv", None, None), "C": ("council_town", None, m_cycle)}
 
 
-def load(ds: str) -> pd.DataFrame:
+EXTRA = {"L": "leg_county_extra", "C": "council_county_extra"}  # 鄉鎮檔不完整的縣市：只有縣市層級，用選區加總（跟 build_site 一樣）
+
+
+def load(ds: str, county: bool = False) -> pd.DataFrame:
+    """county＝True：縣市層級用的票，多併入 EXTRA（沒有 tkey，不能拿來算鄉鎮）。"""
     name, only, cyc = SOURCES[ds]
     v = pd.read_csv(PROCESSED / f"{name}.csv")
+    if county and ds in EXTRA:
+        v = pd.concat([v, pd.read_csv(PROCESSED / f"{EXTRA[ds]}.csv")], ignore_index=True)
     if only:
         v = v[v.dataset == only]
     v = v.assign(cyc=v.date.map(cyc or (lambda d: d[:4])))
@@ -88,20 +94,19 @@ def nested(flat: dict) -> dict:
 
 
 def main() -> None:
-    data = {ds: load(ds) for ds in SOURCES}
+    data, by_county = {ds: load(ds) for ds in SOURCES}, {ds: load(ds, county=True) for ds in SOURCES}
     swing: dict = {"parties": PARTIES, "ds": {}}
     for ds, v in data.items():
-        swing["ds"][ds] = {"nat": swing_of(shares(v, ["county"]), turnout(ds, ["county"])), "town": {c: nested(x) for c, x in swing_of(shares(v, ["county", "tkey"]), turnout(ds, ["county", "tkey"])).items()}}
+        swing["ds"][ds] = {"nat": swing_of(shares(by_county[ds], ["county"]), turnout(ds, ["county"])), "town": {c: nested(x) for c, x in swing_of(shares(v, ["county", "tkey"]), turnout(ds, ["county", "tkey"])).items()}}
     split: dict = {"parties": PARTIES, "pairs": []}
     for a, b, label in (("P", "LP", ["總統票", "政黨票"]), ("P", "L", ["總統票", "區域立委票"]), ("L", "LP", ["區域立委票", "政黨票"]), ("M", "C", ["縣市長票", "議員票"])):
         cycles = {}
         # 只比同一個縣市、同一天投的兩張票（例：2022 嘉義市長延後投票、2008 總統與立委不同天，都不比）
-        days = [set(zip(data[k].cyc, data[k].county, data[k].date)) for k in (a, b)]
+        days = [set(zip(by_county[k].cyc, by_county[k].county, by_county[k].date)) for k in (a, b)]
         same = {(c, county) for c, county, _ in days[0] & days[1]}
-        va, vb = (data[k][[(c, x) in same for c, x in zip(data[k].cyc, data[k].county)]] for k in (a, b))
+        nat, town = ([src[k][[x in same for x in zip(src[k].cyc, src[k].county)]] for k in (a, b)] for src in (by_county, data))
         for c in sorted({c for c, _ in same}):
-            qa, qb = va[va.cyc == c], vb[vb.cyc == c]
-            cycles[c] = {"nat": split_of(*(shares(q, ["county"]).loc[c] for q in (qa, qb))), "town": nested(split_of(*(shares(q, ["county", "tkey"]).loc[c] for q in (qa, qb))))}
+            cycles[c] = {"nat": split_of(*(shares(q[q.cyc == c], ["county"]).loc[c] for q in nat)), "town": nested(split_of(*(shares(q[q.cyc == c], ["county", "tkey"]).loc[c] for q in town)))}
         split["pairs"].append({"a": a, "b": b, "label": label, "cycles": cycles})
     publish("swing", "SWING", swing)
     publish("split", "SPLIT", split)

@@ -145,6 +145,13 @@ def check_extra(counties: set[str], towns: dict) -> None:
         bad = (set(nat) - counties) | ({f"{c}/{t}" for c, x in town.items() for t in x} - full)
         if bad:
             errors.append(f"{label}: 地圖上沒有 {sorted(bad)[:5]}")
+    for ds in DATASETS:  # 相鄰兩屆都有縣市資料，就要有消長
+        if ds["id"] in swing["ds"]:
+            x = load(f"{ds['file']}.json")
+            for a, b in zip(x["cycles"], x["cycles"][1:]):
+                lost = set(x["nat"][a]) & set(x["nat"][b]) - set(swing["ds"][ds["id"]]["nat"].get(b, {}))
+                if lost:
+                    errors.append(f"swing.{ds['id']} {b}: 缺縣市 {sorted(lost)}")
     for label, keys, want in (("六角格", carto["hex"], counties), ("縣市圓", carto["circle"][""], counties), ("鄉鎮圓", carto["circle"]["*"], full), ("全台鄉鎮底圖", carto["nation"], full), ("社經資料", spatial["demo"], full), *((f"模型差距 {p}", r, full) for p, r in spatial["resid"].items())):
         if set(keys) != want:
             errors.append(f"{label}: 少 {sorted(want - set(keys))[:5]}、多 {sorted(set(keys) - want)[:5]}")
