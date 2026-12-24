@@ -64,6 +64,8 @@ svg text.dark{fill:#000}
 .legend .gold{background:transparent;border:2px solid var(--gold)}
 .grad{width:130px;height:10px;border-radius:2px;background:linear-gradient(90deg,#eef3f8,#2d5a8e)}
 .grad.div{background:linear-gradient(90deg,var(--no),#f3efe8,var(--yes))}
+.msg{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;max-width:calc(100vw - 24px);width:max-content;background:#1a1a1a;color:#fff;border-radius:12px;padding:8px 14px;font-size:14px;box-shadow:0 4px 18px #0003}.msg[hidden]{display:none}
+.msg button{border:1px solid #fff;background:none;color:#fff;border-radius:999px;min-height:36px;padding:0 14px;margin:4px 0 4px 8px;font-size:14px;cursor:pointer}
 .note{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.6}
 .panel{position:sticky;top:12px;border:1px solid var(--line);border-top:2px solid var(--text);border-radius:0 0 10px 10px;background:#fff;padding:14px 16px 16px;max-height:calc(100svh - 24px);overflow-y:auto}
 .ph{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
@@ -233,9 +235,16 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
   中央選舉委員會 2024 選舉資料庫(含選舉區資料)。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a><br>
   個人興趣專案，僅呈現資料，非官方公告；結果與通過與否以中央選舉委員會公告為準。</footer>
 </main>
+<div class="msg" id="wait" role="status" hidden>資料載入中…</div>
+<div class="msg" id="err" role="alert" hidden><span id="errText"></span><button id="retry">再試一次</button><button id="reload">重新整理</button></div>
 <script src="data/geo.js"></script>
 <script src="data/data.js"></script>
 <script>
+document.getElementById("reload").addEventListener("click",()=>location.reload());
+if(!window.GEO||!window.DATA){   // 一開始就要的檔沒載到：不留空白畫面
+  document.getElementById("errText").textContent="地圖資料讀不到，請檢查網路後重新整理。";document.getElementById("retry").hidden=true;document.getElementById("err").hidden=false;
+  throw new Error("data/geo.js 或 data/data.js 沒有載入");
+}
 const G=window.GEO, D=window.DATA, COL=D.colors, SH=D.short;
 const DSN={M:"縣市長",P:"總統",L:"立委",C:"議員",V:"村里長"};
 const PD=()=>S.ds==="C"||S.ds==="V"||S.ds==="L";   // 這兩種用「政黨」當單位（沒有候選人姓名）
@@ -278,26 +287,82 @@ const rr=(k,caseKey=S.kase,c0=S.county)=>{let county;[county,k]=place(k,c0);cons
 
 /* ---- 其他資料檔（按需載入） ---- */
 const FILES={L:["legislator","LEGIS"],C:["council","COUNCIL"],V:["village","VILLAGE"],R:["ref","REF"],swing:["swing","SWING"],split:["split","SPLIT"],carto:["geo-cartogram","CARTO"],spatial:["spatial","SPATIAL"]}, loading={};
-function load(id){
-  const [file,v]=FILES[id];
-  return loading[id]??=new Promise((ok,bad)=>{const s=document.createElement("script");s.src=`data/${file}.js`;s.onload=()=>{if("LCV".includes(id))D[id]=window[v];if(id==="R")buildEvents();ok()};s.onerror=()=>{delete loading[id];s.remove();bad(new Error(`data/${file}.js`))};document.head.appendChild(s)});
+/* 線上版（src/make_public.py）的檔案切小：上面的檔與 data.js 只有縣市摘要，鄉鎮資料在 data/<切片>/<縣市代碼>.js、全部縣市在 all.js。
+   window.CUT＝{code:{縣市:代碼}, sha:{檔名:SHA-256}}。雙擊打開的 site/index.html 沒有 CUT，檔案本來就是整包。 */
+const CUT=window.CUT, tries={}, got=new Set();let box=[];
+window.PUT=(name,parts)=>box.push([name,parts]);   // 切片檔會呼叫；可能比摘要先到，等 unpack() 再放進去
+const PUTTERS={
+  geo:(c,x)=>{G.town[c]=x}, carto:(c,x)=>{window.CARTO.nation=x},
+  swing:(c,x)=>{for(const ds in x)for(const cy in x[ds])window.SWING.ds[ds].town[cy][c]=x[ds][cy]},
+  split:(c,x)=>{for(const i in x)for(const cy in x[i])window.SPLIT.pairs[i].cycles[cy].town[c]=x[i][cy]},
+};
+const DS_OF={m:"M",p:"P",l:"L",c:"C",v:"V"}, sliceOf=ds=>({R:"ref"})[ds]||ds.toLowerCase();
+const target=n=>n==="ref"?window.REF:n==="geo"?G:n==="carto"?window.CARTO:n==="swing"?window.SWING:n==="split"?window.SPLIT:D[DS_OF[n]];
+function unpack(){
+  box=box.filter(([n,parts])=>{
+    const o=target(n);if(!o)return true;   // 摘要還沒到，先留著
+    for(const [c,x] of Object.entries(parts)){got.add(n+"/"+c);if(PUTTERS[n])PUTTERS[n](c,x);else{o.town[c]=x.town;Object.assign(o.tname,x.tname)}}
+  });
+}
+function load(id){   // id＝FILES 的鍵，或切片「m/63000」「m/all」
+  const [file,v]=FILES[id]||[id];
+  return loading[id]??=new Promise((ok,bad)=>{
+    const s=document.createElement("script"),sha=CUT?.sha[file],n=tries[id]||0;
+    const fail=()=>{clearTimeout(t);delete loading[id];tries[id]=n+1;s.remove();bad(new Error(`data/${file}.js`))}, t=setTimeout(fail,30000);
+    if(sha)s.integrity="sha256-"+sha;   // 內容跟產生時不同（不完整、舊版）瀏覽器就不執行，當成讀取失敗
+    s.src=`data/${file}.js`+(sha?`?v=${encodeURIComponent(sha.slice(0,8))}`+(n?`&r=${n}`:""):"");   // 重試換網址，不拿快取裡壞掉的那份
+    s.onload=()=>{clearTimeout(t);if(!v||window[v]){if("LCV".includes(id))D[id]=window[v];if(id==="R")buildEvents();ok()}else fail()};
+    s.onerror=fail;document.head.appendChild(s);
+  });
+}
+function parts(S){   // 這個畫面要哪些縣市的鄉鎮資料
+  if(!CUT)return[];
+  const n=new Set(), seen=(name,c)=>got.has(name+"/"+c), codes=Object.entries(CUT.code);
+  const add=(name,c)=>{
+    const id=name+"/"+(c==="*"?"all":CUT.code[c]);
+    if(!CUT.sha[id]||seen(name,c))return;
+    if(c==="*"&&name!=="carto"&&codes.every(([x,code])=>seen(name,x)||!CUT.sha[name+"/"+code]))return;   // 各縣市都載過了
+    n.add(id);
+  };
+  if(S.county){
+    add(sliceOf(S.ds),S.county);
+    add(S.county==="*"?"carto":"geo",S.county);
+    if(S.metric.startsWith("swing"))add("swing",S.county);
+    if(S.metric==="split")add("split",S.county);
+    if(S.cmp)add(sliceOf(S.cmp[0]),S.county);
+  }
+  if(S.pin.includes("/")&&S.ds!=="R")add(sliceOf(S.ds),S.pin.split("/")[0]);
+  return[...n];
 }
 function needs(S){   // S＝要換過去的畫面，不是目前的
-  const n=new Set();
+  const n=new Set(parts(S));
   if(FILES[S.ds])n.add(S.ds);
   if(S.metric.startsWith("swing"))n.add("swing");
   if(S.metric==="split")n.add("split");
   if(["lisa","resid"].includes(S.metric)||S.pin.includes("/"))n.add("spatial");
-  if(S.view!=="geo"||S.county==="*"||["lisa","resid"].includes(S.metric))n.add("carto");
+  if(S.view!=="geo"||S.county==="*")n.add("carto");
   if(S.cmp&&FILES[S.cmp[0]])n.add(S.cmp[0]);
   return[...n];
 }
-let turn=0, want=null;   // want＝還在等檔案的下一個畫面；檔案到齊前 S 不動，畫面上的操作才不會讀到沒載入的資料
+function tidy(o){   // 會影響要載入哪些檔的修正，載入前先做；其他的在 fix()
+  if(!METRICS[o.ds])o.ds="M";
+  if(!METRICS[o.ds].some(m=>m[0]===o.metric))o.metric=METRICS[o.ds][0][0];
+  if(["lisa","resid"].includes(o.metric)&&!o.county){o.county="*";o.sel=null}
+  return o;
+}
+let turn=0, want=null, drawn=false;   // want＝還在等檔案的下一個畫面；檔案到齊前 S 不動，畫面上的操作才不會讀到沒載入的資料
 async function go(patch){   // 所有換畫面都走這裡：先載入需要的檔案，再修正不合法的組合，最後重畫
-  const t=++turn,next=want={...(want||S),...patch};
-  try{await Promise.all(needs(next).map(load))}catch(e){if(t===turn){want=null;$("#cmp").value=S.cmp;alert(`讀不到 ${e.message}，請再試一次`)}return}
+  const t=++turn,next=want=tidy({...(want||S),...patch}),slow=setTimeout(()=>{if(t===turn)$("#wait").hidden=false},200);
+  $("#err").hidden=true;
+  try{await Promise.all(needs(next).map(load))}catch(e){if(t===turn){want=null;failed(next,e)}return}finally{clearTimeout(slow);if(t===turn)$("#wait").hidden=true}
   if(t!==turn)return;   // 等的時候又按了別的
-  want=null;Object.assign(S,next);fix();render();
+  unpack();want=null;drawn=true;Object.assign(S,next);fix();render();
+}
+let retry=null;
+function failed(next,e){   // 留在原本的畫面，問要不要再試；第一次開就失敗（分享連結）先畫預設的全台縣市，不留空白
+  console.warn(e.message);retry=next;stopPlay();
+  $("#errText").textContent="這份資料讀不到，請檢查網路。";$("#err").hidden=false;
+  if(!drawn){drawn=true;fix();render()}else $("#cmp").value=S.cmp;
 }
 
 /* ---- 資料存取 ---- */
@@ -317,9 +382,7 @@ const pairs=()=>window.SPLIT.pairs.filter(p=>p.a===S.ds), swingDs=()=>S.metric==
 const avail=()=>isR()?EV.map(e=>e.k):S.metric.startsWith("swing")?D[S.ds].cycles.filter(c=>window.SWING.ds[swingDs()].nat[c]):S.metric==="split"?D[S.ds].cycles.filter(c=>pairs()[S.pair].cycles[c]):S.metric==="lisa"?Object.keys(window.SPATIAL.lisa):S.metric==="resid"?[window.SPATIAL.demoDate.slice(0,4)]:D[S.ds].cycles;
 const subs=()=>S.metric.startsWith("swing")?[["0","民進黨"],["1","國民黨"],["2","民眾黨"],["v","波動指數"],...(S.ds==="C"?[]:[["t","投票率"]])]:S.metric==="split"?[["0","民進黨"],["1","國民黨"],["2","民眾黨"]]:["lisa","resid"].includes(S.metric)?[["0","民進黨"],["1","國民黨"]]:[];
 function fix(){   // 把不合法的組合改成最接近的合法組合
-  if(!METRICS[S.ds])S.ds="M";
-  if(!METRICS[S.ds].some(m=>m[0]===S.metric))S.metric=METRICS[S.ds][0][0];
-  if(["lisa","resid"].includes(S.metric)&&!S.county){S.county="*";S.sel=null}
+  tidy(S);
   if(S.county&&S.county!=="*"&&!(isR()?window.REF:D[S.ds]).town[S.county])S.county=null;
   if(S.metric==="split"&&!pairs()[S.pair])S.pair=0;
   const sb=subs();if(sb.length&&!sb.some(x=>x[0]===S.sub))S.sub="0";
@@ -642,6 +705,7 @@ function table(){
 const KEYS={ds:"ds",y:"cyc",m:"metric",s:"sub",r:"pair",c:"county",u:"sel",k:"kase",view:"view",cmp:"cmp",pin:"pin",flip:"flip"}, BASE={...S};
 let saved="", saveT;
 function save(){
+  if(!$("#err").hidden)return;   // 還有東西沒讀到：網址留著原本要看的畫面，重新整理才會再試
   const q=new URLSearchParams();for(const [a,b] of Object.entries(KEYS)){const v=S[b];if(v!=null&&v!==""&&String(v)!==String(BASE[b]))q.set(a,v===true?1:v)}
   if(!isR())q.delete("k");if(!subs().length)q.delete("s");if(S.metric!=="split")q.delete("r");
   saved=q.toString();clearTimeout(saveT);saveT=setTimeout(()=>history.replaceState(null,"",location.pathname+"#"+saved),250);   // 滑鼠掃過時不要一直改網址（Safari 有次數上限）
@@ -684,6 +748,7 @@ function hoverRender(){keepFocus(hoverDraw)}
 function hoverDraw(){maps.querySelectorAll("path.sel").forEach(p=>{p.classList.remove("sel");p.setAttribute("aria-pressed","false")});raise(svg);raise($("#svg2"));panel();cmpBar();save();document.querySelectorAll("#tbl tr.on").forEach(t=>t.classList.remove("on"));$(`#tbl tr[data-k="${CSS.escape(S.sel)}"]`)?.classList.add("on");$("#jump").value=S.sel}
 $("#tbl").addEventListener("click",e=>{const r=e.target.closest("tr.row");if(r){go({sel:r.dataset.k});scrollTo({top:0,behavior:"smooth"})}});
 $("#more").addEventListener("click",e=>{const on=$(".controls").classList.toggle("open");e.currentTarget.setAttribute("aria-expanded",on)});
+$("#retry").addEventListener("click",()=>go(retry));
 btn("#quick",d=>go({sel:d.k}));
 btn("#chips",d=>{stopPlay();go({cyc:d.c})});
 btn("#chips2",d=>go({kase:d.k}));

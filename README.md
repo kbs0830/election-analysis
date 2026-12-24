@@ -87,6 +87,7 @@ python -m venv .venv
 ```
 
 獨立版網頁放在 <https://election.kbs0830.com>（Cloudflare 靜態網頁）。改了網頁不會自動更新：先跑 `python src/make_public.py`，再到 `deploy/` 跑 `npx wrangler@4 deploy`。
+部署的版本把資料切小：進頁面只載縣市摘要，點了縣市才載那個縣市的鄉鎮資料，瀏覽器會核對每個檔的 SHA-256（清單也在 `data/meta.json`）。`site/` 仍是整包，雙擊就能開。
 
 獨立版網頁的網址會記住畫面（`#ds=P&y=2024&m=swing&c=*&view=pop&cmp=M|2026|party`），可以直接分享；`[`、`]` 換屆，空白鍵播放。
 
