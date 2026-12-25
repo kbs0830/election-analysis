@@ -70,12 +70,28 @@ def unpack(arcs: str, rings: str) -> list[list[list[tuple[int, int]]]]:
     return out
 
 
+def turn(p):
+    i = p.index(min(p))
+    return p[i:] + p[:i]
+
+
+def test_shared_border_and_hole_survive_packing():
+    """左右兩塊共用一條邊，左邊那塊中間有洞，洞裡是第三塊。"""
+    def diff(p):
+        return [v for (x, y), (px, py) in zip(p, [(0, 0), *p]) for v in (x - px, y - py)]
+
+    left, right = [(0, 0), (500, 0), (500, 500), (0, 500)], [(500, 0), (900, 0), (900, 500), (500, 500)]
+    hole = [(100, 100), (100, 200), (200, 200), (200, 100)]
+    src = [[diff(left), diff(hole)], [diff(right)], [diff(hole[::-1])]]
+    arcs, rings = b.topology(src)
+    assert [[turn(p) for p in s] for s in unpack(arcs, rings)] == [[turn(b.snap(r)) for r in s] for s in src]
+    lines = sum(v == 0 for v in numbers(rings))
+    assert lines == 4  # 左外側、共用邊、右外側、洞：各存一次
+
+
+@pytest.mark.skipif(not build_village_geo.OUT.exists(), reason="沒有 dist/village-geo（不進 git）")
 def test_borders_survive_packing(data):
     """拆成共用邊再拼回來，跟取整後的界線逐點相同（起點可以不同）。"""
-    def turn(p):
-        i = p.index(min(p))
-        return p[i:] + p[:i]
-
     for county, x in data.items():
         src = slices.read(build_village_geo.OUT / f"{slices.COUNTY_CODE[county]}.json")["towns"]
         want = [[p for p in map(b.snap, src[k][n]) if len(p) > 2] for k, t in x["towns"].items() for n in t["v"]]
