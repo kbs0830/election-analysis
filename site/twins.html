@@ -28,6 +28,7 @@ svg{display:block;width:100%;height:auto;max-height:72svh}
 svg path{stroke:#fff;stroke-width:.5px;vector-effect:non-scaling-stroke;cursor:pointer;fill-rule:evenodd}
 svg path.me{stroke:var(--gold);stroke-width:3px;fill:#fff!important}
 svg path.on{stroke:var(--text);stroke-width:2.4px}
+svg path:focus-visible{outline:none;stroke:var(--accent);stroke-width:4px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:10px 0}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:5px;vertical-align:-2px}
 ol{list-style:none;margin:0 0 16px;padding:0}
@@ -55,15 +56,16 @@ footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid 
   <p class="sub">選一個鄉鎮市區，看全台哪些地方 30 年來的投票結果跟它最像。</p>
   <div class="bar">
     <select id="c" aria-label="縣市"></select><select id="u" aria-label="鄉鎮市區"></select>
+    <select id="o" aria-label="排法"><option value="">最像的地方</option><option value="1">最不像的地方</option></select><select id="f" aria-label="期間"><option value="">1996 年起</option><option value="2016">2016 年起</option></select>
     <label><input type="checkbox" id="x"> 只找外縣市</label>
     <label><input type="checkbox" data-k="P"> 總統</label><label><input type="checkbox" data-k="L"> 立委政黨票</label><label><input type="checkbox" data-k="R"> 公投</label>
   </div>
   <p class="ans" id="ans" aria-live="polite"></p>
   <div class="grid">
     <div>
-      <div class="map"><svg id="svg" role="img" aria-label="全台鄉鎮市區與選定地點的投票差距"></svg></div>
+      <div class="map"><svg id="svg" role="group" aria-label="全台鄉鎮市區與選定地點的投票差距，方向鍵移動，Enter 選取"></svg></div>
       <div class="legend" id="legend"></div>
-      <p class="note">點地圖可以換地方。金門、連江放大畫在左側，烏坵移到金門旁邊。</p>
+      <p class="note">點地圖可以換地方（鍵盤：Tab 移到地圖後用方向鍵移動，Enter 選取）。金門、連江放大畫在左側，烏坵移到金門旁邊。</p>
     </div>
     <div>
       <h2 id="h"></h2><p class="note" id="say"></p>
@@ -87,31 +89,38 @@ if(!window.TWINS){document.getElementById("ans").innerHTML='資料載入失敗�
 const $=s=>document.querySelector(s),T=window.TWINS,N=T.towns.length,county=i=>T.towns[i][0].split("/")[0],full=i=>county(i)+T.towns[i][1];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const STEPS=[[3,"#16365c"],[6,"#2d5a8e"],[10,"#6f96c0"],[15,"#aec5de"],[1e9,"#dde6ef"]],color=d=>STEPS.find(s=>d<s[0])[1];
-const S={me:0,vs:null,kinds:"PLR",out:false};let dist=[],rank=[];
+const S={me:0,vs:null,kinds:"PLR",out:false,far:false,from:""};let dist=[],rank=[],order=[];
 const at=k=>T.towns.findIndex(t=>t[0]===k);
-function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h),i=at(q.get("t"));S.me=i<0?at("台北市/大安"):i;const k=[..."PLR"].filter(x=>(q.get("k")||"PLR").includes(x)).join("");S.kinds=k||"PLR";S.out=q.get("x")==="1";const v=at(q.get("v"));S.vs=v<0||v===S.me?null:v}
-function save(){const q=new URLSearchParams({t:T.towns[S.me][0]});if(S.vs!==null&&S.vs!==rank[0])q.set("v",T.towns[S.vs][0]);if(S.kinds!=="PLR")q.set("k",S.kinds);if(S.out)q.set("x","1");history.replaceState(null,"","#"+decodeURIComponent(q))}
+function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h),i=at(q.get("t"));S.me=i<0?at("台北市/大安"):i;const k=[..."PLR"].filter(x=>(q.get("k")||"PLR").includes(x)).join("");S.kinds=k||"PLR";S.out=q.get("x")==="1";const v=at(q.get("v"));S.vs=v<0||v===S.me||(S.out&&county(v)===county(S.me))?null:v;S.far=q.get("o")==="1";S.from=q.get("f")==="2016"?"2016":""}
+function save(){const q=new URLSearchParams({t:T.towns[S.me][0]});if(S.vs!==null&&S.vs!==order[0])q.set("v",T.towns[S.vs][0]);if(S.kinds!=="PLR")q.set("k",S.kinds);if(S.out)q.set("x","1");if(S.far)q.set("o","1");if(S.from)q.set("f",S.from);history.replaceState(null,"","#"+decodeURIComponent(q))}
 function draw(){
-  dist=T.towns.map((_,i)=>average(T.races,S.kinds,S.me,i));
+  const races=T.races.filter(r=>r.d>=S.from);dist=T.towns.map((_,i)=>average(races,S.kinds,S.me,i));
   rank=T.towns.map((_,i)=>i).filter(i=>i!==S.me&&!(S.out&&county(i)===county(S.me))).sort((a,b)=>dist[a]-dist[b]);
-  if(S.vs===null||S.vs===S.me)S.vs=rank[0];
+  order=S.far?[...rank].reverse():rank;if(S.vs===null||S.vs===S.me)S.vs=order[0];
   const cs=[...new Set(T.towns.map((_,i)=>county(i)))];
   $("#c").innerHTML=cs.map(c=>`<option${c===county(S.me)?" selected":""}>${c}</option>`).join("");
   $("#u").innerHTML=T.towns.map((t,i)=>county(i)===county(S.me)?`<option value="${i}"${i===S.me?" selected":""}>${t[1]}</option>`:"").join("");
-  $("#x").checked=S.out;document.querySelectorAll("[data-k]").forEach(e=>{e.checked=S.kinds.includes(e.dataset.k);e.disabled=S.kinds===e.dataset.k});
-  const ps=$("#svg").children;for(let i=0;i<N;i++){ps[i].setAttribute("fill",color(dist[i]));ps[i].setAttribute("class",i===S.me?"me":i===S.vs?"on":"")}
-  const mid=[...rank].sort((a,b)=>dist[a]-dist[b])[rank.length>>1],show=rank.slice(0,5);if(!show.includes(S.vs))show.push(S.vs);
-  $("#h").textContent=`跟${full(S.me)}最像的地方`;$("#say").textContent=`數字是平均差距，越小越像。${S.out?"外縣市":"全台"}中間那個地方是 ${dist[mid].toFixed(1)}。`;
-  $("#ans").innerHTML=`跟${full(S.me)}最像的是 <b>${full(rank[0])}</b>，平均差距 <b>${dist[rank[0]].toFixed(1)}</b>。`;
-  $("#top").innerHTML=show.map(i=>`<li><button class="row" data-i="${i}" aria-pressed="${i===S.vs}"><span>${rank.indexOf(i)+1||"–"}</span><span>${full(i)}</span><b>${dist[i].toFixed(1)}</b></button></li>`).join("");
+  $("#x").checked=S.out;$("#o").value=S.far?"1":"";$("#f").value=S.from;document.querySelectorAll("[data-k]").forEach(e=>{e.checked=S.kinds.includes(e.dataset.k);e.disabled=S.kinds===e.dataset.k});
+  PATHS.forEach((p,i)=>{p.setAttribute("fill",color(dist[i]));p.setAttribute("class",i===S.me?"me":i===S.vs?"on":"");p.setAttribute("aria-pressed",i===S.me);p.tabIndex=i===S.me?0:-1});
+  const f=document.activeElement;svg.append(PATHS[S.vs],PATHS[S.me]);if(PATHS.includes(f))f.focus();   // 選到的畫在最上層，框線才不會被鄰區蓋住
+  const mid=rank[rank.length>>1],show=order.slice(0,5),most=S.far?"最不像":"最像";if(!show.includes(S.vs))show.push(S.vs);
+  $("#h").textContent=`跟${full(S.me)}${most}的地方`;$("#say").textContent=`數字是平均差距，越小越像。${S.out?"外縣市":"全台"}中間那個地方是 ${dist[mid].toFixed(1)}。${S.from?`只算 ${S.from} 年起的 ${races.filter(r=>S.kinds.includes(r.k)).length} 張選票。`:""}`;
+  $("#ans").innerHTML=`跟${full(S.me)}${most}的是 <b>${full(order[0])}</b>，平均差距 <b>${dist[order[0]].toFixed(1)}</b>。`;
+  $("#top").innerHTML=show.map(i=>`<li><button class="row" data-i="${i}" aria-pressed="${i===S.vs}"><span>${order.indexOf(i)+1||"–"}</span><span>${full(i)}</span><b>${dist[i].toFixed(1)}</b></button></li>`).join("");
   $("#vs").textContent=`${full(S.me)}、${full(S.vs)}逐張比`;
-  $("#races").innerHTML=T.races.map(r=>{if(!S.kinds.includes(r.k))return"";const d=gap(r,S.me,S.vs);return`<details><summary><span>${esc(r.t)}</span><span class="meter"><i style="width:${Math.min(100,d*2)}%"></i></span><span class="num">${d.toFixed(1)}</span></summary><table><tr><th>得票率 %</th><th>${T.towns[S.me][1]}</th><th>${T.towns[S.vs][1]}</th></tr>${r.o.map((o,j)=>`<tr><td>${esc(o)}</td><td>${(r.v[j][S.me]/10).toFixed(1)}</td><td>${(r.v[j][S.vs]/10).toFixed(1)}</td></tr>`).join("")}</table></details>`}).join("");
+  $("#races").innerHTML=races.map(r=>{if(!S.kinds.includes(r.k))return"";const d=gap(r,S.me,S.vs);return`<details><summary><span>${esc(r.t)}</span><span class="meter"><i style="width:${Math.min(100,d*2)}%"></i></span><span class="num">${d.toFixed(1)}</span></summary><table><tr><th>得票率 %</th><th>${esc(full(S.me))}</th><th>${esc(full(S.vs))}</th></tr>${r.o.map((o,j)=>`<tr><td>${esc(o)}</td><td>${(r.v[j][S.me]/10).toFixed(1)}</td><td>${(r.v[j][S.vs]/10).toFixed(1)}</td></tr>`).join("")}</table></details>`}).join("");
   save()}
 function pick(i){S.me=i;S.vs=null;draw()}
-const NS="http://www.w3.org/2000/svg",svg=$("#svg");svg.setAttribute("viewBox",T.vb.join(" "));
-T.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);const t=document.createElementNS(NS,"title");t.textContent=full(i);p.append(t);svg.append(p)});
-svg.onclick=e=>{const i=[...svg.children].indexOf(e.target.closest("path"));if(i>=0)pick(i)};
+const NS="http://www.w3.org/2000/svg",svg=$("#svg"),PATHS=[];svg.setAttribute("viewBox",T.vb.join(" "));
+T.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);const t=document.createElementNS(NS,"title");t.textContent=full(i);p.append(t);p.setAttribute("role","button");p.setAttribute("aria-label",full(i));PATHS.push(p);svg.append(p)});
+svg.onclick=e=>{const i=PATHS.indexOf(e.target.closest("path"));if(i>=0)pick(i)};
+let mids;   // 方向鍵：往那個方向最近的鄉鎮
+svg.onkeydown=e=>{const i=PATHS.indexOf(e.target);if(i<0||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(i);return}
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();mids??=PATHS.map(p=>{const b=p.getBBox();return[b.x+b.width/2,b.y+b.height/2]});
+  let best=-1,low=1e9;mids.forEach(([x,y],j)=>{const a=(x-mids[i][0])*d[0]+(y-mids[i][1])*d[1],b=Math.abs((x-mids[i][0])*d[1])+Math.abs((y-mids[i][1])*d[0]);if(j!==i&&a>0&&b<=a&&a+b*2<low){low=a+b*2;best=j}});
+  if(best>=0){PATHS[i].tabIndex=-1;PATHS[best].tabIndex=0;svg.append(PATHS[best]);PATHS[best].focus()}};
 $("#c").onchange=e=>pick(T.towns.findIndex((_,i)=>county(i)===e.target.value));$("#u").onchange=e=>pick(+e.target.value);
+$("#o").onchange=e=>{S.far=e.target.value==="1";S.vs=null;draw()};$("#f").onchange=e=>{S.from=e.target.value;S.vs=null;draw()};
 $("#x").onchange=e=>{S.out=e.target.checked;S.vs=null;draw()};
 document.querySelectorAll("[data-k]").forEach(el=>el.onchange=()=>{S.kinds=[..."PLR"].filter(k=>$(`[data-k=${k}]`).checked).join("")||S.kinds;S.vs=null;draw()});
 $("#top").onclick=e=>{const b=e.target.closest("button");if(b){const i=+b.dataset.i;S.vs=i;draw();$(`#top [data-i="${i}"]`)?.focus()}};
