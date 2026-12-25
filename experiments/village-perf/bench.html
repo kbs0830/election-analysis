@@ -5,7 +5,7 @@ const W=390,H=600,COLORS=["#7aa6d8","#8fc49a","#d9b36c","#b9a3d3","#c9c9c9","#e2
 let cells,box;
 async function load(f){const d=await (await fetch(f)).json();cells=[];let X=1e9,Y=1e9,R=-1e9,B=-1e9;
  d.t.forEach(([c,t,vs])=>{if(c=="金門縣"||c=="連江縣"||c=="澎湖縣")return;vs.forEach(v=>{let x=0,y=0,a=1e9,b=1e9,p=-1e9,q=-1e9;const n=v.length/2,xy=new Float32Array(v.length);
-  for(let i=0;i<n;i++){x+=v[2*i];y+=v[2*i+1];xy[2*i]=x;xy[2*i+1]=y;if(x<a)a=x;if(x>p)p=x;if(y<b)b=y;if(y>q)q=y}
+  for(let i=0;i<n;i++){x+=v[2*i]*(d.s||1);y+=v[2*i+1]*(d.s||1);xy[2*i]=x;xy[2*i+1]=y;if(x<a)a=x;if(x>p)p=x;if(y<b)b=y;if(y>q)q=y}
   cells.push({xy,a,b,p,q,k:cells.length*7%6});X=Math.min(X,a);Y=Math.min(Y,b);R=Math.max(R,p);B=Math.max(B,q)})});box=[X,Y,R,B]}
 let CHUNK=1e9,LOD=0; // CHUNK＝幾個村里合成一條路徑；LOD＝離上一個畫出來的點不到幾個實體像素就跳過
 const trace=(o,v,e)=>{const p=v.xy;let x=p[0],y=p[1];o.moveTo(x,y);for(let i=2;i<p.length;i+=2){const a=p[i],b=p[i+1];if(Math.abs(a-x)+Math.abs(b-y)<e)continue;o.lineTo(x=a,y=b)}o.closePath()};

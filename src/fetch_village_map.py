@@ -1,0 +1,57 @@
+"""村里地圖要的兩份資料（約 50 MB），已有的檔會跳過：
+
+  data/raw/village_geo/village_1151130.zip   村里界圖(TWD97經緯度)，內政部國土測繪中心，data.gov.tw 資料集 7438（OGDL v1），2026-11-30 版
+  data/raw/village_pres/2024-01-13/{tickets,profiles}_<縣市>.json   2024 總統各村里得票與投票率，中選會選舉資料庫
+
+村里界核對大小與 SHA-256；zip 不解壓縮，shp.py 直接從 zip 讀。中選會一次一個檔、間隔 1 秒以上。用法：python src/fetch_village_map.py
+"""
+import hashlib
+import json
+import time
+
+import http_client
+from fetch_town import DB
+from paths import RAW
+
+GEO = RAW / "village_geo" / "village_1151130.zip"
+URL = "https://www.tgos.tw/tgos/VirtualDir/Product/a04697c8-64db-450a-a105-3eb471c45abd/村里界_TWD97經緯度.zip"
+SIZE = 22_899_957
+SHA256 = "7bc55401f57c4e942639b97bfcae4dbfa356de43437c71b30454f773d4ae98cb"
+DATE = "2024-01-13"
+PRES = RAW / "village_pres" / DATE
+
+
+def fetch_geo() -> None:
+    if not GEO.exists():
+        r = http_client.get(URL, timeout=180)
+        r.raise_for_status()
+        got = hashlib.sha256(r.content).hexdigest()
+        if len(r.content) != SIZE or (SHA256 and got != SHA256):
+            raise SystemExit(f"村里界的大小或 SHA-256 不對（{len(r.content):,}、{got}），沒有存檔")
+        GEO.parent.mkdir(parents=True, exist_ok=True)
+        GEO.write_bytes(r.content)
+    print("村里界", f"{GEO.stat().st_size:,}", hashlib.sha256(GEO.read_bytes()).hexdigest())
+
+
+def fetch_president() -> None:
+    theme = next(t["theme_id"] for a in json.loads((RAW / "p0_list.json").read_text(encoding="utf-8")) for t in a["theme_items"] if t["vote_date"] == DATE)
+    codes = sorted(f.stem[len("tickets_"):] for f in (RAW / "village" / "hist_2022-11-26").glob("tickets_*.json"))
+    PRES.mkdir(parents=True, exist_ok=True)
+    for kind in ("tickets", "profiles"):
+        for code in codes:
+            dest = PRES / f"{kind}_{code}.json"
+            if dest.exists():
+                continue
+            r = http_client.get(f"{DB}/data/{kind}/ELC/P0/00/{theme}/L/{code}_00_000_0000.json", timeout=60)
+            r.raise_for_status()
+            if not r.json() or len(r.content) != int(r.headers.get("Content-Length", len(r.content))) and "Content-Encoding" not in r.headers:
+                raise SystemExit(f"{dest.name} 不完整，沒有存檔")
+            dest.write_bytes(r.content)
+            time.sleep(1)
+    fs = list(PRES.glob("*.json"))
+    print("總統村里", len(fs), "個檔", f"{sum(f.stat().st_size for f in fs):,}")
+
+
+if __name__ == "__main__":
+    fetch_geo()
+    fetch_president()

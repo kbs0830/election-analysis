@@ -69,7 +69,7 @@ def load() -> pd.DataFrame:
         if len(top) != (0 if tie else 1):
             raise SystemExit(f"{date} {county}{town}{fixed[date][key]}：當選人 {len(top)} 個")
         w = g.iloc[0] if tie else top.iloc[0]
-        out.append({"date": date, "cyc": cyc, "county": county, "town": town, "tkey": town_key(county, town), "village": norm(fixed[date][key]), "party": None if tie else w.party,
+        out.append({"date": date, "cyc": cyc, "county": county, "town": town, "tkey": town_key(county, town), "village": norm(fixed[date][key]).replace("売", "壳"), "party": None if tie else w.party,
                     "pct": round(w.votes / total * 100, 1) if total else None, "votes": int(total), "margin": int(g.votes.iloc[0] - g.votes.iloc[1]) if len(g) > 1 else None,
                     "cands": len(g), "female": int(w.female and not tie), "status": "tie" if tie else "win"})
     return pd.DataFrame(out)
