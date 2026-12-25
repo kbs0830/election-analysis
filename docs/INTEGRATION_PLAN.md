@@ -1,5 +1,7 @@
 # 整合進 kbs0830 的方案
 
+> **沒有採用**：網站最後獨立放在 <https://election.kbs0830.com>，舊網址會轉過來。以下是當時的評估，留作紀錄。
+
 > 2026-11-29 整理。依據：kbs0830_web-master 的 `CLAUDE.md`、`next.config.ts`（CSP）、`e2e/perf-budget.spec.ts`、`src/app/airports`、`public/` 現況。
 > 目前這個獨立網站（`site/`）是純 HTML＋原生 JS，資料以 `<script src>` 載入，雙擊 `index.html` 就能開。
 

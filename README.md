@@ -16,12 +16,12 @@
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
+- 另外五頁：村里地圖、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
 
-**之後整合進 kbs0830 的計畫**（完整方案見 [docs/INTEGRATION_PLAN.md](docs/INTEGRATION_PLAN.md)）：先確認這個獨立網站沒問題，再決定放法（網站上的獨立頁面／系列文章內嵌圖）。
-整合前要處理：沿用 kbs0830 的設計系統與元件（`PageShell`、Tailwind 變數）、地圖改成 React 元件或預先轉好的 SVG、離島位置與大小是示意（要在頁面上註明）。
+**跟 kbs0830.com 的關係**：最後沒有整合進去，獨立放在 <https://election.kbs0830.com>，舊網址 `kbs0830.com/tools/election-map` 會轉過來。當時的評估留在 [docs/INTEGRATION_PLAN.md](docs/INTEGRATION_PLAN.md)。
 
 ## 資料夾
 
@@ -79,7 +79,7 @@ python -m venv .venv
 # 4e. 村里長
 .venv\Scripts\python src\fetch_village.py
 .venv\Scripts\python src\prepare_village.py
-.venv\Scripts\python src\fetch_village_map.py         # 村里界、2012–2024 總統與 2024 政黨票村里得票（約 190 MB；要先跑過總統與 4f）
+.venv\Scripts\python src\fetch_village_map.py         # 村里界、2012–2024 總統、2024 政黨票與六都區域立委村里得票（約 200 MB；要先跑過總統與 4f）
 .venv\Scripts\python src\prepare_village_detail.py   # 每個村里一列，村里地圖用（docs/VILLAGE_MAP.md）
 .venv\Scripts\python src\build_village_geo.py         # 村里界切片與對名報告
 .venv\Scripts\python src\build_village_lisa.py        # 村里群聚檢定（10 萬次置換＋多重比較校正，單核心約 7 分鐘）
@@ -144,7 +144,7 @@ node src\og_image.mjs
 - 來源是中選會「選舉資料庫」，跟歷屆同一套檔案與清理程式；抓取用 `src/fetch_official.py 2026-11-28`（176 檔、10.9 MB，一次一個、間隔 2 秒以上）
 - 跟 11-29 開票夜快照（計票網站 HTML，原始檔還留在 `data/raw/`）比：只有台北市中山區兩位候選人差 353 票，議員完全相同；村里長 7,770 → 7,767（快照裡有 3 個村里看起來是計票網站的測試資料，候選人叫「方零二」這類名字，正式檔沒有這幾個村里）
 - `prepare.py` 會檢查：22 縣市各 1 位當選人、當選標記 = 該縣市最高票
-- 雲林縣長（差 173 票）、花蓮縣長（差 357 票）選後有重新計票；資料庫的檔更新於 11-30，應不含重新計票的結果
+- 雲林縣長、花蓮縣長選後重新計票，中選會 2026-12-18 公告更正：雲林差 173 → 150 票、花蓮差 357 → 238 票，當選人不變；台中市議員第 4 選舉區的得票數也有更正。水上鄉水上村、新園鄉田洋村的村長驗票後同票，抽籤換人。2026-12-26 查過，資料庫的檔還是 11-30 的版本，所以網站用重新計票前的數字並加註；資料庫更新後重抓
 - 結果：2026 國民黨 11、民進黨 10、無黨籍 1（新竹市）；對 2022 有 10 個縣市當選人所屬政黨不同
 
 **解讀注意（寫文章時要交代）**：「換黨」是看當選人登記的政黨欄，有些不等於政治陣營真的變了
@@ -154,7 +154,7 @@ node src\og_image.mjs
 
 ## 深淺色與色盲友善
 
-四頁共用 `site/theme.js`、`site/theme.css`，`make_public.py` 發布時處理：樣式寫進頁面，所有程式（含各頁自己的）搬到 `js/` 裡的獨立檔。線上版的安全規則不准網頁裡有任何程式，所以不要用 `onclick="…"` 這種寫法，要用 `addEventListener`；寫了打包會失敗。預設跟系統，右上角可以切換並記住。頁面裡不要寫死顏色：樣式用 CSS 變數，政黨色過 `PREF.party()`、色塊用 `PREF.swatch()`、色階用 `PREF.seq`／`PREF.div`，改變時會送出 `prefs` 事件。
+六頁共用 `site/theme.js`、`site/theme.css`，`make_public.py` 發布時處理：樣式寫進頁面，所有程式（含各頁自己的）搬到 `js/` 裡的獨立檔。線上版的安全規則不准網頁裡有任何程式，所以不要用 `onclick="…"` 這種寫法，要用 `addEventListener`；寫了打包會失敗。預設跟系統，右上角可以切換並記住。頁面裡不要寫死顏色：樣式用 CSS 變數，政黨色過 `PREF.party()`、色塊用 `PREF.swatch()`、色階用 `PREF.seq`／`PREF.div`，改變時會送出 `prefs` 事件。
 色盲模式換成藍、橘等色盲模擬下分得開的顏色，國民黨、民進黨以外的黨另外加網紋（民眾黨斜線、無黨籍圓點）。對比與色盲距離由 `tests/test_theme.py` 檢查。
 
 ## 三黨比例與兩個指標
@@ -181,7 +181,7 @@ node src\og_image.mjs
 ```powershell
 .venv\Scripts\pip install -r requirements-e2e.txt
 .venv\Scripts\python -m pytest --ignore=tests/e2e   # 資料與發布檔
-$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 四個頁面在瀏覽器裡跑，用本機的 Chrome（約 2 分鐘）
+$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 六個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
 ```
 
 推上 GitHub 時 CI 會自動跑這兩組。瀏覽器測試包含每個資料集 × 指標 × 地圖形式、每個縣市的村里地圖、亂寫的網址、320／375px 寬度與 WCAG 2.2 AA 掃描（axe-core）。
@@ -192,10 +192,6 @@ $env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 四個�
 2. 第 2 篇：各縣市得票差、搖擺縣市（2022 vs 2026 得票率變化）
 3. 地圖解析度：內政部界線檔解壓後約 18 MB，`geo.py` 簡化後才輸出
 
-## 路線圖：還沒做的資料（2026-11-29 評估）
+## 資料範圍（2026-11-29 評估，都做完了）
 
 使用者要求「包含公投、議員、村里長、總統，並細到每個鄉鎮」。**已完成：縣市長、總統、立委、議員、村里長、公投（縣市＋鄉鎮）、投票率。**立委：`fetch_legislator.py`（路徑 `tickets|profiles/ELC/L0/<L1 區域｜L4 不分區政黨>/<theme>/<A|C|D>/…`；各屆縣市代碼不同〔1995–2001 是 01／02／03_xxx，2004 起 09／10／63／64〕，所以用該屆自己的 C 層級檔取得代碼與名稱）、`prepare_legislator.py`（驗證：2008 政黨票國民黨 51.23%、民進黨 36.91%，2024 民進黨 36.16%、國民黨 34.58%、民眾黨 22.07%，與官方一致；區域席次 1998／2001／2004 各 168、2008 起 73；2004 雲林縣、台東縣的 D 檔各漏一個鄉鎮〔台西鄉、台東市〕，從 A 檔還原，見 `src/cec_rows.py`；原住民立委不收）。村里長：`fetch_village.py`（歷屆 `tickets/ELC/V0/00/<theme>/L/<prv>_<city>_00_000_0000.json` 一個縣市一個檔含全部村里）、`prepare_village.py`；2010 縣市村長（6 月）tickets 沒有資料，只有五都里長；2026 有 9 個村里同票、官方檔沒有註記誰當選，另有 5 個村里官方檔沒有資料，都不計入；各鄉鎮的村里數 2014 年 7,848、2018 年 7,744、2022 年 7,740、2026 年 7,767（同票的不計入：2018 年 10 個、2022 年 8 個、2026 年 9 個，官方檔沒有註記抽籤結果）。議員：`fetch_council.py`（1998–2026，選舉資料庫 T1／T2）、`prepare_council.py`；鄉鎮得票只計區域議員（原住民議員另一張選票，只算席次）；2005 雲林、台東的 D 檔各漏一個鄉鎮，從 A 檔還原；議員有 9 處中選會的鄉鎮檔漏掉部分候選人（1997/98 桃園；2001/02 嘉義市；2005/06 桃園、宜蘭縣、新竹縣、新竹市、嘉義市、屏東縣、澎湖縣），只有縣市層級，用選區得票加總；註記 * 當選／! 婦女保障當選，2022 全國 910 席、2026 全國 919 席。公投：`fetch_ref.py`、`prepare_ref.py`（路徑 `/static/referendums/data/tickets|profiles/<case_type>/<theme_id>/<C|D>/<prv>_<city>_00_000_0000.json`；23 案、縣市加總與官方 C 層級完全一致）；地方性公投（`list/L.json`，目前只有 2021 新竹市 1 案）未收錄。 其餘還沒做，評估如下：
-
-| 項目 | 資料來源（已確認可取得） | 難點 / 做法 |
-|---|---|---|
-| 立委 | `L0`：區域（L1）、不分區政黨票（L4）等 | 區域立委選區不是行政區邊界，政黨票可以用縣市／鄉鎮 |
