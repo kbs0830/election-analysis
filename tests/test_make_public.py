@@ -62,11 +62,12 @@ def test_every_file_has_matching_hash(public):
     assert slices.read(public / "data" / "meta.json")["sha256"] == {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in real.items()}
 
 
-def test_twins_page(public):
-    html = (public / "twins.html").read_text(encoding="utf-8")
-    data = (public / "twins-data.js").read_bytes()
+@pytest.mark.parametrize("name", ["twins", "seats"])
+def test_single_pages(public, name):
+    html = (public / f"{name}.html").read_text(encoding="utf-8")
+    data = (public / f"{name}-data.js").read_bytes()
     assert f'integrity="sha256-{make_public.sri(data)}"' in html and html.count('rel="canonical"') == 1
-    assert "twins-data" not in (public / "index.html").read_text(encoding="utf-8")  # 首頁不載入
+    assert f"{name}-data" not in (public / "index.html").read_text(encoding="utf-8")  # 首頁不載入
 
 
 def test_village_page(public):

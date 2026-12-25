@@ -70,6 +70,8 @@ python -m venv .venv
 # 4d. 議員（每屆用自己的縣市代碼；一次一個、間隔 2.5 秒）
 .venv\Scripts\python src\fetch_council.py
 .venv\Scripts\python src\prepare_council.py
+# 4d-2. 國會席次模擬（site/seats.html；資料來自 fetch_legislator.py）
+.venv\Scripts\python src\build_seats.py
 # 4e. 村里長
 .venv\Scripts\python src\fetch_village.py
 .venv\Scripts\python src\prepare_village.py

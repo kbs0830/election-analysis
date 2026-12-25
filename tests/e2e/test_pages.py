@@ -239,6 +239,36 @@ def test_twins_bad_url(tab, base, h):
     clean(p, h)
 
 
+# ---------- 席次模擬 ----------
+def test_seats(tab, base):
+    p = tab()
+    p.goto(base + "seats.html")
+    assert "當年的真實結果" in p.inner_text("#ans") and "國民黨 52 席" in p.inner_text("#ans")
+    for y in ("2008", "2012", "2016", "2020", "2024"):
+        p.click(f'#y [data-v="{y}"]')
+        for s in ("now", "mmp", "pr"):
+            p.click(f'#s [data-v="{s}"]')
+            for t, w in ((0, -10), (5, 0), (10, 10)):
+                p.evaluate("([t,w])=>{for(const [k,v] of [['#t',t],['#w',w]]){const e=document.querySelector(k);e.value=v;e.dispatchEvent(new Event('input'))}}", [t, w])
+                clean(p, f"{y} {s} {t} {w}")
+                n = p.evaluate("[document.querySelectorAll('#arc g circle').length, simulate(D.years[S.y],cfg()).house, new Set([...document.querySelectorAll('#arc g circle')].map(c=>c.getAttribute('cx')+c.getAttribute('cy'))).size]")
+                assert n[0] == n[1] == n[2], (y, s, t, w, n)
+    h = p.evaluate("location.hash")
+    text = p.inner_text("#tbl")
+    p.reload()
+    assert p.evaluate("location.hash") == h and p.inner_text("#tbl") == text
+    p.click("#reset")
+    assert "當年的真實結果" in p.inner_text("#ans")
+
+
+@pytest.mark.parametrize("h", ["#y=constructor&s=__proto__&t=abc&w=1e9&m=toString", "#t=&w=", "#%E0%A4%A"])
+def test_seats_bad_url(tab, base, h):
+    p = tab()
+    p.goto(base + "seats.html" + h)
+    assert "當年的真實結果" in p.inner_text("#ans")
+    clean(p, h)
+
+
 # ---------- 手機寬度與無障礙 ----------
 @pytest.mark.parametrize("width", [320, 375, 1280])
 def test_width_and_accessibility(tab, base, width):
@@ -264,3 +294,6 @@ def test_width_and_accessibility(tab, base, width):
     p.click("#races summary")
     fits(p, "雙胞胎")
     scan(p, "雙胞胎")
+    p.goto(base + "seats.html#y=2016&s=mmp&w=3&l=1")
+    fits(p, "席次模擬")
+    scan(p, "席次模擬")

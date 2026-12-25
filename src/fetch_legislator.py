@@ -1,7 +1,7 @@
 """抓立法委員選舉（1995–2024，共 9 屆）：
   區域立委（L1）：鄉鎮層級（D）候選人得票、選區層級（A）當選席次
   不分區政黨票（L4，2008 起兩票制）：縣市（C）、鄉鎮（D）各政黨得票，加選舉概況（profiles）算投票率
-原住民立委（L2／L3）是另一張選票（全國單一選區），沒有縣市或鄉鎮意義，不收。
+原住民立委（L2／L3）是另一張選票（全國單一選區），沒有縣市或鄉鎮意義，只收全國一檔（席次用）；L4 的全國檔有中選會公布的各黨不分區席次。
 
 路徑：tickets|profiles/ELC/L0/<L1|L4>/<theme>/<A|C|D>/<prv>_<city>_00_000_0000.json
 縣市代碼沿用 data/raw/town 裡出現過的全部組合（沒資料的組合會 404 並略過）。
@@ -55,7 +55,11 @@ def main() -> None:
     jobs, names = [], {}
     for t in http_client.get(f"{DB}/list/ELC_L0.json", timeout=30).json()[0]["theme_items"]:
         legis, theme, date = t["legislator_type_id"], t["theme_id"], t["vote_date"]
-        if not t["has_data"] or legis not in ("L1", "L4"):
+        if not t["has_data"]:
+            continue
+        if legis != "L1":
+            jobs.append(("tickets", legis, theme, date, "N", ALL_TW))
+        if legis not in ("L1", "L4"):
             continue
         cs = theme_counties(legis, theme)
         names[f"{legis}_{date}"] = cs

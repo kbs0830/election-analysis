@@ -24,7 +24,7 @@ from paths import ROOT
 SITE, DEPLOY = ROOT / "site", ROOT / "deploy"
 URL = "https://election.kbs0830.com/"
 NAME = "台灣選舉地圖"
-PAGES = {"index.html": "", "twins.html": "twins", "village.html": "village"}  # 檔名 → 網址路徑，也是 sitemap 的內容
+PAGES = {"index.html": "", "twins.html": "twins", "seats.html": "seats", "village.html": "village"}  # 檔名 → 網址路徑，也是 sitemap 的內容
 CREDIT = '<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com）</a> · <a href="https://kbs0830.com/tools">其他工具</a>'
 OGDL = "https://data.gov.tw/license"
 AUTHOR = {"@type": "Person", "name": "PINGWEI LI", "url": "https://kbs0830.com"}
@@ -156,7 +156,7 @@ def updated(*names: str) -> str:
 
 
 def search_files() -> dict[str, bytes]:
-    src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "village.html": ("village.html", "village")}
+    src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "seats.html": ("seats.html", "seats-data.js"), "village.html": ("village.html", "village")}
     urls = "".join(f"  <url><loc>{URL}{path}</loc>{f'<lastmod>{d}</lastmod>' if (d := updated(*src[n])) else ''}</url>\n" for n, path in PAGES.items())
     return {"robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {URL}sitemap.xml\n".encode(),
             "sitemap.xml": f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'.encode(),
@@ -176,18 +176,18 @@ def page(html: str, sums: dict[str, str]) -> str:
     return html
 
 
-def twins() -> dict[str, bytes]:
-    """投票雙胞胎：獨立一頁加一個資料檔，不影響首頁。資料檔的雜湊寫進頁面。"""
-    data = (SITE / "twins-data.js").read_bytes()
+def single(name: str) -> dict[str, bytes]:
+    """投票雙胞胎、席次模擬：獨立一頁加一個資料檔，不影響首頁。資料檔的雜湊寫進頁面。"""
+    data = (SITE / f"{name}-data.js").read_bytes()
     s = sri(data)
-    html = (SITE / "twins.html").read_text(encoding="utf-8")
-    tag = '<script src="twins-data.js"></script>'
-    for mark, new in (("<style>", head("twins.html", html) + "<style>"), ("</footer>", CREDIT + "</footer>"),
-                      (tag, f'<script src="twins-data.js?v={quote(s[:8], safe="")}" integrity="sha256-{s}"></script>')):
+    html = (SITE / f"{name}.html").read_text(encoding="utf-8")
+    tag = f'<script src="{name}-data.js"></script>'
+    for mark, new in (("<style>", head(f"{name}.html", html) + "<style>"), ("</footer>", CREDIT + "</footer>"),
+                      (tag, f'<script src="{name}-data.js?v={quote(s[:8], safe="")}" integrity="sha256-{s}"></script>')):
         if html.count(mark) != 1:
-            raise SystemExit(f"twins.html 裡的 {mark} 應該剛好 1 個")
+            raise SystemExit(f"{name}.html 裡的 {mark} 應該剛好 1 個")
         html = html.replace(mark, new)
-    return {"twins.html": html.encode(), "twins-data.js": data}
+    return {f"{name}.html": html.encode(), f"{name}-data.js": data}
 
 
 def village() -> dict[str, bytes]:
@@ -226,11 +226,11 @@ def main() -> None:
     sums = {n: sri(b) for n, b in raw.items()}
     (public / "index.html").write_bytes(page((SITE / "index.html").read_text(encoding="utf-8"), sums).encode())
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
-    for n, b in {**twins(), **village(), **search_files()}.items():
+    for n, b in {**single("twins"), **single("seats"), **village(), **search_files()}.items():
         (public / n).parent.mkdir(parents=True, exist_ok=True)
         (public / n).write_bytes(b)
     slices.dump(public / "data" / "meta.json", {**slices.source(), "sha256": {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in raw.items()}})
-    print(f"deploy/public：index.html、twins.html、village.html、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
+    print(f"deploy/public：index.html、twins.html、seats.html、village.html、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
 
 
 if __name__ == "__main__":
