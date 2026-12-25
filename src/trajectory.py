@@ -9,7 +9,7 @@
 每種說法都是多變量常態，機率可以直接算（不用抽樣）。幅度與各屆雜訊由 368 個鄉鎮一起估（經驗貝氏）。
 第一屆、最後一屆的變化沒有第二屆可以佐證，不算轉折。
 
-名單對算法很敏感，所以另外只用 2000 年以後的七屆重算一次，兩次都過門檻而且是同一屆的才標「比較穩固」。
+名單對算法很敏感，所以另外只用 2000 年以後的七屆重算一次，兩次都過門檻、同一屆而且同方向的才標「比較穩固」。
 grouping() 檢查走勢能不能分成幾種典型：跟「平均與共變異相同、但沒有分群」的常態假資料比，沒有比較分明就不分。
 
 HISTORY = {dates, nat:[全國得票率], vb, shape, towns:[[鍵, 全名]], share:[[得票率×100]], p:[[四種說法的機率×1000]], turn:[[第幾屆, 機率×1000, 只看 2000 年起的機率×1000, 穩固, 方向] 或 0], names:[[[投票日, 名稱]]], check, group}
@@ -76,7 +76,8 @@ class Model:
     def prior(self, w: np.ndarray) -> np.ndarray:
         """w＝四種說法的比例；轉折裡 1 刀、2 刀各半，再平均分給每一種切法。"""
         k = np.array([len(c) for c in self.cuts])
-        return np.concatenate([w[:3], w[3] * .5 / np.where(k == 1, (k == 1).sum(), (k == 2).sum())])
+        half = .5 if (k == 2).any() else 1  # 屆數太少時沒有切 2 刀的切法，全部給 1 刀
+        return np.concatenate([w[:3], w[3] * half / np.where(k == 1, (k == 1).sum(), (k == 2).sum())])
 
     def post(self, y: np.ndarray, h: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, float]:
         a = self.loglik(y, h) + np.log(self.prior(w))
@@ -123,6 +124,15 @@ class Model:
             for i in c:
                 out[:, i] += p[:, 3 + m]
         return out
+
+    def step(self, y: np.ndarray, h: np.ndarray, p: np.ndarray) -> np.ndarray:
+        """每個鄉鎮如果在那一屆轉折，水準差多少（後驗平均；正＝變高）。只比緊鄰的前後兩段：前面還有另一刀時，不能拿更早的那段一起平均。"""
+        covs, out = self.covs(h), np.zeros((len(p), self.n))
+        for m, c in enumerate(self.cuts):
+            z = np.linalg.solve(covs[3 + m], y.T).T
+            for i in c:
+                out[:, i] += p[:, 3 + m] * np.exp(2 * h[3]) * z[:, i:].sum(1)
+        return out / np.maximum(self.where(p), 1e-300)
 
 
 def check(m: Model, h: np.ndarray, w: np.ndarray, n: int = 368, times: int = 20) -> dict:
@@ -198,11 +208,12 @@ def main() -> None:
     h, w, _ = m.fit(y)
     p = m.post(y, h, w)[0]
     kinds = np.stack([p[:, m.kind == k].sum(1) for k in range(4)], 1)
-    place = m.where(p).argmax(1)
+    place, step = m.where(p).argmax(1), m.step(y, h, p)
     keys2, dates2, y2, _ = series("2000")
     m2 = Model(years(dates2))
-    p2 = m2.post(y2, *m2.fit(y2)[:2])[0]
-    late, place2 = p2[:, 3:].sum(1), m2.where(p2).argmax(1) + 1
+    h2, w2, _ = m2.fit(y2)
+    p2 = m2.post(y2, h2, w2)[0]
+    late, place2, step2 = p2[:, 3:].sum(1), m2.where(p2).argmax(1) + 1, m2.step(y2, h2, p2)
     assert keys == keys2 and dates[1:] == dates2
     turn = []
     for i in range(len(keys)):
@@ -210,7 +221,9 @@ def main() -> None:
             turn.append(0)
             continue
         c = place[i]
-        turn.append([int(c), round(kinds[i, 3] * 1000), round(late[i] * 1000), int(late[i] >= SURE and place2[i] == c), 1 if y[i, c:].mean() > y[i, :c].mean() else -1])
+        up = step[i, c] > 0
+        solid = late[i] >= SURE and place2[i] == c and (step2[i, c - 1] > 0) == up
+        turn.append([int(c), round(kinds[i, 3] * 1000), round(late[i] * 1000), int(solid), 1 if up else -1])
     called = [x for x in turn if x]
     print("比例", dict(zip(KINDS, w.round(3).tolist())), "有轉折", len(called), "穩固", sum(x[3] for x in called))
     v = pd.read_csv(PROCESSED / "town_votes.csv")
