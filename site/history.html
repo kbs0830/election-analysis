@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>三十年走勢 · 每個鄉鎮在哪一屆轉向</title>
+<meta name="description" content="368 個鄉鎮市區 1996 到 2024 年八屆總統選舉的走勢：慢慢漂移、逐屆晃動，還是在某一屆明顯轉向，附上機率、假資料測試與行政區沿革對照表。資料：中央選舉委員會。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:0 0 6px}
+h3{font-size:14.5px;font-weight:600;margin:14px 0 2px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.bar select,.bar input{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;max-width:100%}
+.bar input{flex:1 1 220px;min-width:0}
+.found button,.again{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+.ans{font-size:17px}b{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border-radius:10px;padding:10px}
+svg{display:block;width:100%}svg text{font:12.5px "Noto Sans TC","Microsoft JhengHei",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#luck{margin-bottom:8px}main>h2{margin-top:32px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid}
+.scroll{overflow-x:auto;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:4px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;white-space:nowrap}th{color:var(--muted);font-size:13px}td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal}
+td button{min-height:40px;border:0;background:none;padding:0;text-align:left;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+tr.me td{background:var(--surface);font-weight:600}tr.gap td{border-top:3px double var(--edge)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.map path{stroke:var(--card);stroke-width:.5px;vector-effect:non-scaling-stroke;cursor:pointer;fill-rule:evenodd}
+.map path.me{stroke:var(--text);stroke-width:2.6px}.map path:focus-visible{outline:none;stroke:var(--accent);stroke-width:4px}
+.map svg{height:auto;max-height:72svh}
+.legend i{border-radius:3px;border:0;width:14px;height:14px}
+.warn{border-left:4px solid var(--accent);background:var(--surface);padding:10px 14px;border-radius:0 8px 8px 0}
+details{margin:0 0 12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#why td:first-child,#why th:first-child,#tests td:first-child,#tests th:first-child{text-align:left;white-space:normal}#why td:nth-child(2),#why th:nth-child(2),#tests td:nth-child(2),#tests th:nth-child(2),#groups td:nth-child(2),#groups th:nth-child(2){text-align:right}
+#tests td:first-child{min-width:9em}.turns td:first-child,.turns th:first-child{text-align:left}.turns td{white-space:nowrap!important}
+.files a{display:inline-block;padding:9px 0;margin-right:18px}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>三十年走勢</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">扣掉全國一起漲跌之後，每個鄉鎮是慢慢漂移、逐屆晃動，還是在某一屆明顯轉向？用八屆總統選舉來看。</p>
+  <div class="bar">
+    <select id="m" aria-label="地圖顏色"><option value="c">跟全國比，前後差多少</option><option value="t">在哪裡明顯轉向</option></select>
+    <select id="c" aria-label="縣市"></select><select id="u" aria-label="鄉鎮市區"></select>
+  </div>
+  <p class="ans" id="ans" aria-live="polite"></p>
+  <div class="grid">
+    <div>
+      <div class="card map"><svg id="svg" role="group" aria-label="全台鄉鎮市區走勢，方向鍵移動，Enter 選取"></svg></div>
+      <div class="legend" id="legend"></div>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
+      <p class="note" id="note"></p>
+    </div>
+    <div>
+      <h2 id="h"></h2>
+      <div class="card"><svg id="line" role="img"></svg></div>
+      <div class="legend" id="key"></div>
+      <p id="say"></p>
+      <h3>哪一種說法最像</h3>
+      <div class="scroll" tabindex="0" role="region" aria-label="四種說法的機率"><table id="why"></table></div>
+      <p class="note" id="was"></p>
+    </div>
+  </div>
+  <h2>明顯轉向的地方</h2>
+  <p class="warn" id="care"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="比較穩固的轉向"><table class="turns" id="solid"></table></div>
+  <details><summary id="moreh"></summary><div class="scroll" tabindex="0" role="region" aria-label="換起始年就不成立的轉向"><table class="turns" id="weak"></table></div></details>
+  <h2>可以分成幾種典型走勢嗎？</h2>
+  <p id="groupsay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="分群的分明程度"><table id="groups"></table></div>
+  <h2>這個方法準不準？拿假資料考它</h2>
+  <p id="testsay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="假資料測試成績"><table id="tests"></table></div>
+  <h2>行政區怎麼對起來</h2>
+  <p>八屆的 368 個鄉鎮市區都對得上。這段期間有 <b id="renamed"></b> 個改過名稱或升格，真正合併的只有台南市中區與西區（現在的中西區），兩區的票已經加在一起。村里的變動多很多，中選會沒有逐里的異動表，這裡是拿歷屆名冊與選舉人數推的：推得出來的寫明人數，推不出來的標「不可直接比」。</p>
+  <p class="files"><a href="history/towns.csv" download>鄉鎮沿革表（CSV）</a><a href="history/villages.csv" download>村里沿革表（CSV）</a></p>
+  <footer>用民進黨得票率，是因為八屆總統選舉只有民進黨每屆都有提名，不必替其他候選人分陣營；它變高或變低，不等於國民黨反過來變低或變高。判斷轉向時用對數勝算（1996 年民進黨全國只有 21%，各地差距被壓縮，直接用百分點會誤判），圖上顯示的是得票率。<br>
+  限制：每個地方只有 8 個點；第一屆與最後一屆的變化沒有第二屆可以佐證，不算轉向；鄰近鄉鎮常常一起變，不是各自獨立的證據。這裡只描述過去，不說明原因，不代表個別選民，也不能說轉向之後不會再變。<br>
+  資料：中央選舉委員會選舉資料庫；鄉鎮界：內政部「鄉鎮市區界線(TWD97經緯度)」（2025-03-18 版，已簡化）。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，非官方公告。</footer>
+</main>
+<script src="history-data.js"></script>
+<script>
+const $=s=>document.querySelector(s),F=window.HISTORY;
+if(!F){$("#ans").innerHTML='資料載入失敗。<button class="again" data-reload>重新整理</button>';throw new Error("history-data.js")}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),f1=x=>x.toFixed(1),sg=x=>(x>0?"+":x<0?"−":"")+f1(Math.abs(x)),pct=x=>x>=.995?"99% 以上":x<.005?"不到 1%":Math.round(x*100)+"%";
+const YS=F.dates.map(d=>d.slice(0,4)),TI=new Map(F.towns.map((t,i)=>[t[0],i])),county=i=>F.towns[i][0].split("/")[0],full=i=>county(i)+F.towns[i][1];
+const S={m:"c",me:null};
+/* 跟全國比的差；前＝2000–2008 三屆平均，後＝2016–2024 三屆平均。1996 年全國只有 21%，差距的尺度不同，不放進來 */
+const gap=(i,j)=>F.share[i][j]/100-F.nat[j],mean=a=>a.reduce((x,y)=>x+y,0)/a.length,CH=F.towns.map((_,i)=>mean([5,6,7].map(j=>gap(i,j)))-mean([1,2,3].map(j=>gap(i,j))));
+const STEP=[-5,-3,-1,1,3,5],LAB=["低了 5 點以上","低了 3–5 點","低了 1–3 點","差不到 1 點","高了 1–3 點","高了 3–5 點","高了 5 點以上"];
+const KIND=t=>t?(t[4]>0?(t[3]?6:4):(t[3]?0:2)):3,TLAB={6:"往上，比較穩固",4:"往上，換起始年就不成立",3:"看不出明顯轉向",2:"往下，換起始年就不成立",0:"往下，比較穩固"};
+const color=i=>S.m==="t"?(F.turn[i]?PREF.div[KIND(F.turn[i])]:PREF.none):PREF.div[STEP.filter(s=>CH[i]>=s).length];
+const turnText=t=>`${YS[t[0]]} 年起跟全國比${t[4]>0?"變高":"變低"}`,tell=i=>`${full(i)}：${S.m==="t"?(F.turn[i]?turnText(F.turn[i])+(F.turn[i][3]?"（比較穩固）":""):"看不出明顯轉向"):`跟全國比，後三屆比前三屆${CH[i]>=0?"高":"低"} ${f1(Math.abs(CH[i]))} 個百分點`}`;
+function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h);S.m=q.get("m")==="t"?"t":"c";S.me=TI.get(q.get("t")||"")??null}
+function save(){const q=new URLSearchParams();if(S.m!=="c")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+const NS="http://www.w3.org/2000/svg",svg=$("#svg"),PATHS=[];svg.setAttribute("viewBox",F.vb.join(" "));
+F.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.append(document.createElementNS(NS,"title"));p.setAttribute("role","button");PATHS.push(p);svg.append(p)});
+const FIRST=TI.get("嘉義縣/布袋")??0;   // 還沒選地方時，折線圖拿來當例子
+function draw(){const cs=[...new Set(F.towns.map((_,i)=>county(i)))],cur=S.me===null?"":county(S.me);$("#m").value=S.m;
+  $("#c").innerHTML=`<option value="">選一個縣市</option>`+cs.map(c=>`<option${c===cur?" selected":""}>${c}</option>`).join("");$("#u").hidden=!cur;$("#u").innerHTML=F.towns.map((t,i)=>county(i)===cur?`<option value="${i}"${i===S.me?" selected":""}>${t[1]}</option>`:"").join("");
+  PATHS.forEach((p,i)=>{const s=tell(i);p.setAttribute("fill",color(i));p.setAttribute("class",i===S.me?"me":"");p.setAttribute("aria-pressed",i===S.me);p.setAttribute("aria-label",s);p.firstChild.textContent=s;p.tabIndex=i===(S.me??0)?0:-1});
+  const f=document.activeElement;if(S.me!==null){svg.append(PATHS[S.me]);if(PATHS.includes(f))f.focus()}
+  const T=F.turn.filter(Boolean),ok=T.filter(t=>t[3]),n=YS.map((_,j)=>T.filter(t=>t[0]===j).length),top=n.indexOf(Math.max(...n)),up=CH.filter(x=>x>=1).length,dn=CH.filter(x=>x<=-1).length;
+  $("#ans").innerHTML=S.m==="t"?`368 個鄉鎮市區裡，<b>${T.length}</b> 個有明顯轉向，其中 <b>${ok.length}</b> 個換了起始年仍然成立；最多的是 ${YS[top]} 年（${n[top]} 個）。`:`跟全國比，民進黨得票率後三屆（2016–2024）比前三屆（2000–2008）高 1 點以上的有 <b>${up}</b> 個地方，低 1 點以上的有 <b>${dn}</b> 個。`;
+  $("#note").textContent=(S.m==="t"?`機率 ${F.sure*100}% 以上才標出來。`:"先算每一屆民進黨得票率跟全國差幾個百分點，再拿後三屆平均減前三屆平均。")+"點地圖換地方（鍵盤：Tab 移到地圖後用方向鍵移動，Enter 選取）。";
+  $("#legend").innerHTML=(S.m==="t"?[6,4,3,2,0].map(k=>[k===3?PREF.none:PREF.div[k],TLAB[k]+` ${F.turn.filter(t=>KIND(t)===k).length} 個`]):LAB.map((t,j)=>[PREF.div[j],t])).map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join("");
+  one();save()}
+function one(){const i=S.me??FIRST,t=F.turn[i],p=F.p[i].map(x=>x/1000),y=F.share[i].map(x=>x/100),s=$("#line"),W=Math.max(260,s.clientWidth),H=250,L=34,R=12,B=26,top=Math.min(100,Math.ceil((Math.max(...y,...F.nat)+3)/10)*10),X=j=>L+10+(+F.dates[j].slice(0,4)-1996)/28*(W-L-R-20),Y=v=>12+(top-v)/top*(H-12-B);let o="";
+  $("#h").textContent=full(i)+(S.me===null?"（例子，點地圖換地方）":"");
+  for(let v=0;v<=top;v+=top>50?20:10)o+=`<line x1="${L}" x2="${W-R}" y1="${f1(Y(v))}" y2="${f1(Y(v))}" stroke="var(--line)"/><text class="m" x="${L-6}" y="${f1(Y(v)+4)}" text-anchor="end">${v}</text>`;
+  YS.forEach((d,j)=>o+=`<text class="m" x="${f1(X(j))}" y="${H-6}" text-anchor="middle">${W<340?"’"+d.slice(2):d}</text>`);
+  if(t){const x=(X(t[0]-1)+X(t[0]))/2;o+=`<line x1="${f1(x)}" x2="${f1(x)}" y1="12" y2="${H-B}" stroke="var(--text)" stroke-dasharray="4 4"/>`}
+  const pts=a=>a.map((v,j)=>f1(X(j))+","+f1(Y(v))).join(" ");o+=`<polyline points="${pts(F.nat)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/><polyline points="${pts(y)}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>`;
+  o+=y.map((v,j)=>`<circle cx="${f1(X(j))}" cy="${f1(Y(v))}" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"><title>${YS[j]}：${f1(v)}%，全國 ${f1(F.nat[j])}%</title></circle>`).join("");
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o;s.setAttribute("aria-label",`${full(i)}歷屆民進黨總統得票率：`+y.map((v,j)=>`${YS[j]} 年 ${f1(v)}%（全國 ${f1(F.nat[j])}%）`).join("、"));
+  $("#key").innerHTML=`<span><i style="background:var(--accent)"></i>這裡的民進黨得票率（%）</span><span><i style="background:var(--muted)"></i>全國（虛線）</span>`+(t?"<span>直的虛線：轉向的位置</span>":"");
+  $("#say").innerHTML=t?`<b>${turnText(t)}</b>，機率 ${pct(t[1]/1000)}。${t[3]?"只看 2000 年以後也成立。":`只看 2000 年以後，機率剩 ${pct(t[2]/1000)}，要保守看。`}`:`看不出明顯轉向。後三屆比前三屆${CH[i]>=0?"高":"低"} ${f1(Math.abs(CH[i]))} 個百分點（跟全國比）。`;
+  $("#why").innerHTML="<tr><th>說法</th><th>機率</th></tr>"+["一直差不多","每年往同一個方向移動一點","每屆隨機晃，沒有特定的轉折","在某一屆換到另一個水準"].map((x,k)=>`<tr><td>${x}</td><td>${pct(p[k])}</td></tr>`).join("");
+  const n=F.names[i];$("#was").textContent=n.length>1?"名稱："+n.map(([d,x])=>`${x}（${d.slice(0,4)} 年的選舉起）`).join(" → "):"這段期間名稱沒有變過。"}
+function lists(){const row=([t,i])=>`<tr><td><button data-i="${i}">${esc(full(i))}</button></td><td>${YS[t[0]]} 年起</td><td>${t[4]>0?"變高":"變低"}</td><td>${pct(t[1]/1000)}</td><td>${pct(t[2]/1000)}</td></tr>`,H="<tr><th>鄉鎮市區</th><th>哪一屆</th><th>跟全國比</th><th>機率</th><th>只看 2000 年起</th></tr>",T=/** @type {any[][]} */(F.turn.map((t,i)=>[t,i])).filter(x=>x[0]).sort((a,b)=>a[0][0]-b[0][0]||b[0][4]-a[0][4]||a[1]-b[1]),ok=T.filter(x=>x[0][3]),no=T.filter(x=>!x[0][3]);
+  $("#care").innerHTML=`<b>這份名單對算法很敏感。</b>八屆一起算有 ${T.length} 個地方過門檻，只用 2000 年以後的七屆重算，仍然成立的剩下面 ${ok.length} 個。沒列出來的不代表沒變，只是資料不夠下結論。`;
+  $("#solid").innerHTML=H+ok.map(row).join("");$("#weak").innerHTML=H+no.map(row).join("");$("#moreh").textContent=`換起始年就不成立的 ${no.length} 個`;
+  const g=F.group,r=g.rows;$("#groupsay").innerHTML=`<b>分不出清楚的類型。</b>先挑出走勢特別的 ${g.odd.length} 個（多半是山地與離島鄉鎮），其餘 ${368-g.odd.length} 個不管分成幾群，分明的程度頂多比「本來就沒有分群」的假資料高 ${Math.max(...r.map(x=>x[1]-x[3])).toFixed(2)}，離分得開還很遠。走勢比較像連續的，所以這裡不替鄉鎮貼類型標籤。`;
+  $("#groups").innerHTML="<tr><th>分成幾群</th><th>真的資料</th><th>沒有分群的假資料</th></tr>"+r.map(x=>`<tr><td>${x[0]}</td><td>${x[1].toFixed(2)}</td><td>${x[2].toFixed(2)}–${x[3].toFixed(2)}</td></tr>`).join("")+'<tr><td colspan="3" style="text-align:left;white-space:normal" class="note">1 表示分得很開，0 表示沒有分開。</td></tr>';
+  const c=F.check,q=x=>x===null?"—":x+"%";$("#testsay").innerHTML=`先造出知道答案的假鄉鎮，再看方法猜得對不對。它說「有轉向」時，<b>${Math.floor(Math.min(c.fitted.true,c.heavy.true))}%</b> 以上真的有；完全沒有轉向的假資料，誤報最多 ${Math.max(c.nojump.said,c.nojump_heavy.said)}%。代價是很保守，真的有轉向的只抓到兩到三成。`;
+  $("#tests").innerHTML="<tr><th>假設的情況</th><th>說有轉向的</th><th>其中真的有</th><th>哪一屆也對</th><th>真的有、抓到幾成</th></tr>"+[["fitted","跟真實資料同樣的組成"],["heavy","再加上偶爾的大起大落"],["nojump","完全沒有轉向"],["nojump_heavy","沒有轉向，但偶爾大起大落"]].map(([k,n])=>`<tr><td>${n}</td><td>${q(c[k].said)}</td><td>${k.startsWith("no")?"—":q(c[k].true)}</td><td>${q(c[k].place)}</td><td>${q(c[k].found)}</td></tr>`).join("");
+  $("#renamed").textContent=String(F.names.filter(n=>n.length>1).length)}
+function pick(i){S.me=S.me===i?null:i;draw()}
+svg.onclick=e=>{const i=PATHS.indexOf(e.target.closest("path"));if(i>=0)pick(i)};
+let mids;   // 方向鍵：往那個方向最近的鄉鎮
+svg.onkeydown=e=>{const i=PATHS.indexOf(e.target);if(i<0||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(i);PATHS[i].focus();return}
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();mids??=PATHS.map(p=>{const b=p.getBBox();return[b.x+b.width/2,b.y+b.height/2]});
+  let best=-1,low=1e9;mids.forEach(([x,y],j)=>{const a=(x-mids[i][0])*d[0]+(y-mids[i][1])*d[1],b=Math.abs((x-mids[i][0])*d[1])+Math.abs((y-mids[i][1])*d[0]);if(j!==i&&a>0&&b<=a&&a+b*2<low){low=a+b*2;best=j}});
+  if(best>=0){PATHS[i].tabIndex=-1;PATHS[best].tabIndex=0;svg.append(PATHS[best]);PATHS[best].focus()}};
+for(const id of ["#solid","#weak"])$(id).onclick=e=>{const b=e.target.closest("button");if(b){S.me=+b.dataset.i;draw();$("#h").scrollIntoView({block:"center"})}};
+$("#m").onchange=e=>{S.m=e.target.value;draw()};$("#c").onchange=e=>{S.me=e.target.value?F.towns.findIndex((_,i)=>county(i)===e.target.value):null;draw()};$("#u").onchange=e=>{S.me=+e.target.value;draw()};
+function exportSpec(){const t=S.m==="t"?"在哪裡明顯轉向":"跟全國比，前後差多少";return{file:`三十年走勢_${t}`,title:`三十年走勢　${t}`,maps:[{title:"民進黨總統得票率，跟全國比",svg}],lines:[$("#ans").textContent],note:"前＝2000–2008 三屆平均，後＝2016–2024 三屆平均。轉向的名單對算法很敏感，只描述過去，不說明原因。",
+  source:"中央選舉委員會選舉資料庫；內政部鄉鎮市區界線(TWD97經緯度)。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+  table:{cols:[["縣市","縣市名稱"],["鄉鎮市區","鄉鎮市區名稱"],...YS.map(y=>[`${y} 得票率(%)`,"民進黨總統得票率"]),["跟全國比的前後差(百分點)","後三屆平均減前三屆平均"],["轉向","哪一屆起，沒有就空白"],["方向","跟全國比變高或變低"],["轉向機率(%)","所有切法的機率合計"],["比較穩固","只看 2000 年起也成立"]],
+    rows:F.towns.map((x,i)=>{const t=F.turn[i];return[county(i),x[1],...F.share[i].map(v=>v/100),Math.round(CH[i]*100)/100,t?+YS[t[0]]:null,t?(t[4]>0?"變高":"變低"):null,F.p[i][3]/10,t?(t[3]?"是":"否"):null]})}}}
+document.addEventListener("prefs",draw);let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(one,120)});
+addEventListener("hashchange",()=>{read();draw()});read();lists();draw();
+</script>
+</body>
+</html>

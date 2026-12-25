@@ -24,7 +24,7 @@ from paths import ROOT
 SITE, DEPLOY = ROOT / "site", ROOT / "deploy"
 URL = "https://election.kbs0830.com/"
 NAME = "台灣選舉地圖"
-PAGES = {"index.html": "", "twins.html": "twins", "seats.html": "seats", "village.html": "village", "bellwether.html": "bellwether", "flow.html": "flow"}  # 檔名 → 網址路徑，也是 sitemap 的內容
+PAGES = {"index.html": "", "twins.html": "twins", "seats.html": "seats", "village.html": "village", "bellwether.html": "bellwether", "flow.html": "flow", "history.html": "history"}  # 檔名 → 網址路徑，也是 sitemap 的內容
 CREDIT = ('<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com）</a> · <a href="https://kbs0830.com/tools">其他工具</a> · <a href="https://kbs0830.com/privacy">隱私權</a>'
           # 下面這兩句要跟程式一致，tests/e2e 的 test_privacy_note_is_true 會實際檢查
           '<br>隱私：按過「深色模式」或「色盲友善」後，這兩個設定會記在你自己的瀏覽器裡，不會傳出去；除此之外不存東西，也不用 cookie。'
@@ -192,7 +192,7 @@ def updated(*names: str) -> str:
 
 
 def search_files() -> dict[str, bytes]:
-    src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "seats.html": ("seats.html", "seats-data.js"), "village.html": ("village.html", "village"), "bellwether.html": ("bellwether.html", "bellwether-data.js", "bellwether-village.js"), "flow.html": ("flow.html", "flow-data.js")}
+    src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "seats.html": ("seats.html", "seats-data.js"), "village.html": ("village.html", "village"), "bellwether.html": ("bellwether.html", "bellwether-data.js", "bellwether-village.js"), "flow.html": ("flow.html", "flow-data.js"), "history.html": ("history.html", "history-data.js", "history")}
     urls = "".join(f"  <url><loc>{URL}{path}</loc>{f'<lastmod>{d}</lastmod>' if (d := updated(*src[n])) else ''}</url>\n" for n, path in PAGES.items())
     return {"robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {URL}sitemap.xml\n".encode(),
             "sitemap.xml": f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'.encode(),
@@ -269,14 +269,14 @@ def main() -> None:
         (public / "data" / f"{n}.js").write_bytes(b)
     sums = {n: sri(b) for n, b in raw.items()}
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
-    files = {"index.html": inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode(), **single("twins"), **single("seats", "redraw"), **bellwether(), **single("flow"), **village(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}
+    files = {"index.html": inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode(), **single("twins"), **single("seats", "redraw"), **bellwether(), **single("flow"), **single("history"), **{f"history/{f.name}": f.read_bytes() for f in sorted((SITE / "history").glob("*.csv"))}, **village(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}
     for n in [n for n in files if n.endswith(".html")]:
         files |= outside(n, files[n].decode())
     for n, b in files.items():
         (public / n).parent.mkdir(parents=True, exist_ok=True)
         (public / n).write_bytes(b)
     slices.dump(public / "data" / "meta.json", {**slices.source(), "sha256": {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in raw.items()}})
-    print(f"deploy/public：index.html、twins.html、seats.html、bellwether.html、flow.html、village.html、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
+    print(f"deploy/public：index.html、twins.html、seats.html、bellwether.html、flow.html、history.html、village.html、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
 
 
 if __name__ == "__main__":

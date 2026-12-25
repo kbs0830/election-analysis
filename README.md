@@ -16,7 +16,7 @@
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外五頁：村里地圖、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外六頁：村里地圖、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -76,6 +76,9 @@ python -m venv .venv
 .venv\Scripts\python src\build_bellwether.py
 # 4d-4. 票數變化拆解與選民流向（site/flow.html；要先有村里地圖與 cartogram.py 的輸出，約 1 分鐘）
 .venv\Scripts\python src\build_flow.py
+# 4d-5. 行政區沿革對照表 → site/history/*.csv，再算三十年走勢（site/history.html；約 1 分鐘）
+.venv\Scripts\python src\admin_history.py
+.venv\Scripts\python src\trajectory.py
 # 4e. 村里長
 .venv\Scripts\python src\fetch_village.py
 .venv\Scripts\python src\prepare_village.py
@@ -172,6 +175,22 @@ node src\og_image.mjs
 - 選民流向是推論：只有村里總數，所以列範圍。範圍＝三種受限最小平方（全國村里、全國鄉鎮、各縣市分開）與「同溫層」強度 0–2 的聯集，加上鄉鎮抽樣，再放寬一點，最後用 Duncan–Davis 上下界截斷。
 - 放寬幅度用一組已知答案的假資料決定，成績用另一組不同答案的假資料算，頁面照實列出抓到幾格。
 
+## 三十年走勢與行政區沿革
+
+`src/trajectory.py` → `site/history.html`，看 368 個鄉鎮 1996–2024 八屆總統選舉（民進黨得票率的對數勝算，減掉全國）：
+
+- 把「沒變、慢慢漂移、逐屆晃動、在某一屆換水準」所有可能的說法列出來算機率，幅度與雜訊由 368 個鄉鎮一起估。機率 90% 以上才說有轉向。
+- 結果：52 個有轉向，只用 2000 年以後重算仍是同一屆的剩 14 個，頁面分開列。換成百分點，名單幾乎全換（只剩 2 個一致），所以只講這 14 個，也不要講太滿。
+- 假資料：說有轉向的 91–96% 真的有，完全沒有轉向時誤報最多 0.3%；代價是真的有轉向的只抓到 24–35%。
+- 分不出典型類型：除了 31 個以山地、離島為主的鄉鎮，其餘分成 2–6 群的輪廓係數只有 0.20–0.25，沒有分群的假資料是 0.17–0.26。
+- 限制：每地只有 8 個點；頭尾兩屆的變化不算；鄰近鄉鎮不獨立；不說明原因，也不代表以後不會再變。
+
+`src/admin_history.py` → `site/history/towns.csv`、`villages.csv`，從歷屆名冊推出來的沿革：
+
+- 鄉鎮 368 個全部對得上，124 個改過名稱或升格，合併的只有台南市中區＋西區 → 中西區。
+- 村里比對 2010（只有五都）、2012、2016、2020、2024、2026 的名冊，2014、2018、2022 用來看改變最早出現在哪一次。只有總統選舉有各里選舉人數，所以只有 2012–2024 能推定改名、併入、拆出（人數差 5% 以內、而且只有一種解釋）；一個鄉鎮動到超過 4 個里就不推，標「不可直接比」。
+- 名稱沒變、只調整界線的看不出來；沒有面積加權，因為沒有歷年的村里界圖。村里地圖另外用選舉人數突增突減標「界線可能調整過」。
+
 ## 存圖與下載資料
 
 首頁、村里、雙胞胎的地圖下面可以存圖卡（2160px 寬的 PNG、SVG；村里地圖是畫布，只有 PNG）與下載目前畫面的表格（CSV、JSON）。程式在 `site/export.js`，按了才載入；內容由各頁的 `exportSpec()` 給。CSV 是 UTF-8 BOM、RFC 4180，文字開頭是 `=`、`+`、`-`、`@` 會加 `'`，避免試算表當成公式；欄位說明在 JSON 的 `fields`。
@@ -181,7 +200,7 @@ node src\og_image.mjs
 ```powershell
 .venv\Scripts\pip install -r requirements-e2e.txt
 .venv\Scripts\python -m pytest --ignore=tests/e2e   # 資料與發布檔
-$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 六個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
+$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 七個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
 ```
 
 推上 GitHub 時 CI 會自動跑這兩組。瀏覽器測試包含每個資料集 × 指標 × 地圖形式、每個縣市的村里地圖、亂寫的網址、320／375px 寬度與 WCAG 2.2 AA 掃描（axe-core）。

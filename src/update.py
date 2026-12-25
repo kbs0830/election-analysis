@@ -132,6 +132,8 @@ def main() -> int:
         run("build_village_site")
         run("build_bellwether")
         run("build_flow")
+        run("admin_history")
+        run("trajectory")
     run("export_json")
     if not a.no_validate:
         run("validate")
