@@ -548,7 +548,7 @@ function drawMap(el){
     if(S.sel===k)cls+=" sel";
     if(changedFlag(k))cls+=" flip"+(nominal(k)?" nominal":"");
     html+=`<path data-k="${esc(k)}" d="${it.d}" class="${cls}" style="${fill?`fill:${who===null?fill:pats.fill(PL()[who],fill)}${dim}`:""}" ${cls.includes("nodata")?'aria-disabled="true"':'tabindex="0"'} role="button" aria-pressed="${S.sel===k}" aria-label="${esc(tip)}"><title>${esc(tip)}</title></path>`;
-    if(it.big&&!dim&&!cls.includes("nodata")){labels+=`<text x="${it.a[0]}" y="${it.a[1]}" font-size="${fs}" class="${darkText(fill)?"dark":""}" style="stroke:${fill};stroke-width:${fs*.3}" dy=".35em">${esc(S.county?tname(k):(["新竹縣","嘉義縣"].includes(k)?k:k.replace(/[縣市]$/,"")))}</text>`}
+    if(it.big&&!dim&&!cls.includes("nodata")){labels+=`<text x="${it.a[0]}" y="${it.a[1]}" font-size="${window.EN&&S.county?fs*.75:fs}" class="${darkText(fill)?"dark":""}" style="stroke:${fill};stroke-width:${fs*.3}" dy=".35em">${esc(S.county?tname(k):(["新竹縣","嘉義縣"].includes(k)?k:k.replace(/[縣市]$/,"")))}</text>`}
   }
   el.innerHTML=pats.defs()+html+labels;
   raise(el);
@@ -639,7 +639,7 @@ function historyBlock(k){
 const dot=(c,on)=>on?`background:${c}`:`box-shadow:inset 0 0 0 2px ${c}`;
 function historyR(k){
   const rows=[...window.REF.cases].reverse().map(c=>{const r=rr(k,c.k);if(!r)return"";
-    return`<tr class="${c.k===S.kase?"cur":""}"><td>${c.date.slice(0,4)}案${c.no}</td><td><span class="chip" style="${r.ag==null?"":dot(r.ag>=50?YES:NO,c.res==="Y")}"></span>${esc(c.topic.replace(/\s+/g,"").slice(0,16))}…<br><span class="pt">全國${c.res==="Y"?"通過":"未通過"}</span></td><td>${pc1(r.ag)} · ${pc1(r.to)}<br>占選舉人 ${pc1(r.th)}</td></tr>`}).join("");
+    return`<tr class="${c.k===S.kase?"cur":""}"><td>${c.date.slice(0,4)}案${c.no}</td><td><span class="chip" style="${r.ag==null?"":dot(r.ag>=50?YES:NO,c.res==="Y")}"></span>${esc(window.EN?window.EN.tr(c.topic).slice(0,60):c.topic.replace(/\s+/g,"").slice(0,16))}…<br><span class="pt">全國${c.res==="Y"?"通過":"未通過"}</span></td><td>${pc1(r.ag)} · ${pc1(r.to)}<br>占選舉人 ${pc1(r.th)}</td></tr>`}).join("");
   return`<div class="hist"><h3>各案同意率 · 投票率</h3><table class="hrows">${rows}</table><p class="note" style="margin-top:6px">圓點是這個地方的票：<span style="color:${YES}">${PREF.cvd?"紫":"綠"}</span>＝同意較多，<span style="color:${NO}">橘</span>＝不同意較多。實心＝該案全國通過，空心＝全國未通過。</p></div>`;
 }
 const toVillage=k=>{if(!S.county)return"";const [c,t]=place(k);return`<a class="go" style="text-decoration:none" href="village.html#${new URLSearchParams({c,t,...(S.ds==="P"?{m:"lead"}:{})})}">村里 →</a><a class="go" style="text-decoration:none" href="profile.html#t=${c}/${t}">檔案 →</a>`};
@@ -693,7 +693,7 @@ function pinBlock(k){   // 兩個地方並列（可以跨縣市）
   if(!S.pin||S.pin===me)return`<div style="margin-top:12px">${S.pin?`<span class="pt">已釘選，再點另一個地方就會並列。</span> <button class="pin" id="unpin">取消釘選</button>`:`<button class="pin" id="pin">釘選，跟別的地方比</button>`}</div>`;
   const cell=r=>r?tied(r)?"同票":`<span class="chip" style="${psw(r[0][0][1])}"></span>${esc(pname(r[0][0][1]))} ${r[0][0][2].toFixed(1)}%`:"—";
   const rows=[...D[S.ds].cycles].reverse().map(c=>`<tr class="${c===S.cyc?"cur":""}"><td>${c}</td><td>${cell(pinRec(S.ds,c,S.pin))}</td><td>${cell(pinRec(S.ds,c,me))}</td></tr>`).join("");
-  const dm=window.SPATIAL?.demo,a=dm?.[S.pin],b=dm?.[me],L=["人口","年齡中位數","大專以上","所得中位數"],F=[v=>v.toLocaleString(),v=>v+" 歲",v=>v+"%",v=>(v/10).toFixed(1)+" 萬"];
+  const dm=window.SPATIAL?.demo,a=dm?.[S.pin],b=dm?.[me],L=["人口","年齡中位數","大專以上","所得中位數"],F=[v=>v.toLocaleString(),v=>v+" 歲",v=>v+"%",v=>window.EN?`NT$${v}k`:(v/10).toFixed(1)+" 萬"];
   const demo=a&&b?L.map((t,i)=>`<tr><td>${t}</td><td>${F[i](a[i])}</td><td>${F[i](b[i])}</td></tr>`).join(""):"";
   return`<div class="hist"><h3>並列比較</h3><table class="hrows"><tr><td></td><td><b>${esc(nm(S.pin))}</b></td><td><b>${esc(nm(me))}</b></td></tr>${rows}${demo}</table>${demo?'<p class="note">人口與年齡、教育程度：民國 112 年底；所得：112 年度，每個報稅戶。</p>':""}<button class="pin" id="unpin" style="margin-top:8px">取消釘選</button></div>`;
 }
@@ -855,11 +855,11 @@ $("#cmp").addEventListener("change",e=>go({cmp:e.target.value}));
 
 /* 搜尋：22 縣市＋368 鄉鎮，鍵盤上下選、Enter 確定 */
 const INDEX=[...Object.keys(G.county).map(c=>({t:c,c,u:null})),...Object.entries(G.town).flatMap(([c,g])=>Object.entries(g.t).map(([u,x])=>({t:c+x.n,c,u})))];
-let found=[],cur=0;
+let found=[],cur=0;const near=window.EN?.at??((s,q)=>s.indexOf(q));   // 英文版也能用羅馬拼音找
 function search(){
   const q=$("#q").value.trim().replace(/臺/g,"台").replace(/\s+/g,"");
-  const rank=x=>{const n=x.u?x.t.slice(x.c.length):x.t;return n.startsWith(q)?0:x.t.startsWith(q)?1:2};
-  found=q?INDEX.filter(x=>x.t.includes(q)).sort((a,b)=>rank(a)-rank(b)).slice(0,12):[];cur=0;showFound(!!q);
+  const rank=x=>{const n=x.u?x.t.slice(x.c.length):x.t;return near(n,q)===0?0:near(x.t,q)===0?1:2};
+  found=q?INDEX.filter(x=>near(x.t,q)>=0).sort((a,b)=>rank(a)-rank(b)).slice(0,12):[];cur=0;showFound(!!q);
 }
 function showFound(on){
   $("#qlist").hidden=!on;$("#q").setAttribute("aria-expanded",on);

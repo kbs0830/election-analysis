@@ -70,6 +70,8 @@ document.addEventListener("keydown",e=>{const b=open()[0];if(e.key==="Escape"&&b
 document.addEventListener("focusin",e=>{if(open().length&&!e.target.closest?.(".nav"))close()});
 addEventListener("pageshow",close);
 })();
+/* 換語言：目前選的地方、年份都寫在網址裡，一起帶過去 */
+document.addEventListener("click",e=>{const a=e.target.closest?.("a.lang");if(a){a.search=location.search;a.hash=location.hash}},true);
 /* 「重新整理」按鈕：線上版的安全規則不准把程式寫在 onclick="…" 裡 */
 addEventListener("click",e=>{if(e.target.closest?.("[data-reload]"))location.reload()});
 

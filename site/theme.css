@@ -4,8 +4,9 @@
 .prefs{float:right;display:flex;gap:6px;margin:0 0 4px 12px}
 .prefs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:13px;line-height:1;cursor:pointer}
 .prefs button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.prefs .lang{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:0 8px;border:1px solid var(--edge);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;line-height:1;text-decoration:none;white-space:nowrap}
 .prefs svg{width:16px;height:16px;min-height:0;max-height:none;flex:none;fill:currentColor}
-@media (width < 600px){.prefs button{padding:0}.prefs .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (width < 600px){.prefs button,.prefs .lang{padding:0}.prefs .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .nav{float:right;font-size:14px;line-height:1.5}
 .nav button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:13px;line-height:1;cursor:pointer;white-space:nowrap}
 .nav svg{width:14px;height:14px;min-height:0;max-height:none;flex:none;fill:currentColor}.nav path{stroke:none}

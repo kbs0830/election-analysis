@@ -114,6 +114,7 @@ function load(county,part=""){const id=county+part,done=()=>got(DATA[county],par
     s.onload=()=>end(false);s.onerror=()=>end(true);document.head.append(s)})}
 
 /* ---- 數值與顏色 ---- */
+const lab=c=>window.EN?window.EN.short(c.n):c.n;   // 地圖上的里名
 const mode=()=>MODES.find(m=>m[1]===S.m),isP=()=>mode()[0]==="P";
 const shade=(name,hex,m)=>PREF.tint(PREF.party(name,hex),.45+.55*Math.min(m/25,1));   // 領先越多越濃，跟首頁同一套
 const cmp=()=>S.m==="swing"||S.m==="split",old=()=>isP()&&(cmp()||S.py!=="2024"),wait=c=>(isP()||S.y!=="2026"||S.m==="run")&&!c.x.full||old()&&!c.x.past;   // 還在等後面的檔
@@ -154,7 +155,7 @@ function sketch(g,w,h,dpr){const cv=g.canvas,s=V.s*dpr,hw=w/2/V.s,hh=h/2/V.s,by=
   g.globalAlpha=1;const me=cells.find(c=>c.n===S.v&&c.k===S.t&&c.x.n===S.c);
   if(me){const p=new Path2D();trace(p,me,0);g.strokeStyle=paper;g.lineWidth=6/V.s;g.stroke(p);g.strokeStyle=text;g.lineWidth=3/V.s;g.stroke(p)}
   g.setTransform(dpr,0,0,dpr,0,0);g.font='500 12.5px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';g.textAlign="center";g.textBaseline="middle";g.lineWidth=3;g.strokeStyle=paper+"d9";g.fillStyle=text;g.lineJoin="round";
-  for(const c of seen)if((c.p-c.a)*V.s>c.n.length*13+6&&(c.q-c.b)*V.s>20&&!(S.t&&(c.k!==S.t||c.x.n!==S.c))){const x=(c.at[0]-V.x)*V.s+w/2,y=(c.at[1]-V.y)*V.s+h/2;g.strokeText(c.n,x,y);g.fillText(c.n,x,y)}}
+  for(const c of seen)if((c.p-c.a)*V.s>(window.EN?lab(c).length*7:c.n.length*13)+6&&(c.q-c.b)*V.s>20&&!(S.t&&(c.k!==S.t||c.x.n!==S.c))){const x=(c.at[0]-V.x)*V.s+w/2,y=(c.at[1]-V.y)*V.s+h/2;g.strokeText(lab(c),x,y);g.fillText(lab(c),x,y)}}
 function move(){if(!D)return;const k=V.s/D.s,x=W()/2-(V.x-D.x)*V.s-D.w/2*k,y=H()/2-(V.y-D.y)*V.s-D.h/2*k;cv.style.transform=`translate(${x}px,${y}px) scale(${k})`;return x>0||y>0||x+D.w*k<W()||y+D.h*k<H()}
 let later;const soon=(ms=140)=>{clearTimeout(later);later=setTimeout(paint,ms)};
 function shift(){if(move()&&V.s>=D.s*.99)paint();else soon()}   // 拖出畫好的範圍就馬上補；縮小時等手停下來
@@ -266,13 +267,13 @@ $("#v").onchange=e=>{S.v=e.target.value;render(true);rest(turn)};
 const press=(id,k)=>$(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset[k];S[k==="y"&&isP()?"py":k]=v;const x=$(id).scrollLeft;render(false);rest(turn);$(id).scrollLeft=x;$(`${id} [data-${k}="${v}"]`)?.focus({preventScroll:true})};press("#m","m");press("#y","y");press("#g","g");
 
 /* ---- 搜尋：全台村里名單另外一個檔，點進搜尋框才載入 ---- */
-let names=null,asked=null,found=[],cur=0;
+let names=null,asked=null,found=[],cur=0;const has=window.EN?.at??((s,q)=>s.indexOf(q));   // 英文版也能用羅馬拼音找
 window.VILLAGE_NAMES=x=>{const at=Object.fromEntries(Object.entries(CODE).map(([c,k])=>[k,c]));names=Object.entries(x).flatMap(([k,ts])=>Object.entries(ts).flatMap(([t,[n,v]])=>[{c:at[k],t,v:"",n,s:at[k]+n},...v.split(",").map(v=>({c:at[k],t,v,n:v,s:at[k]+n+v}))]))};
 function ask(){if(names||asked)return;const s=document.createElement("script"),sha=window.SHA?.names;s.src="village/names.js"+(sha?"?v="+encodeURIComponent(sha.slice(0,8)):"");if(sha)s.integrity="sha256-"+sha;asked=s;
   s.onload=s.onerror=()=>{if(!names){s.remove();asked=null}if($("#q").value)search(!names)};document.head.append(s)}
 function search(bad){const q=$("#q").value.replace(/臺/g,"台").replace(/\s+/g,"");cur=0;found=[];if(!q){show(false);return}
   if(!names){show(true,bad===true?"搜尋名單讀不到，再打一個字會重試":"名單載入中…");if(bad!==true)ask();return}
-  const rank=x=>(x.n===q?0:x.n.startsWith(q)?1:x.n.includes(q)?2:3)*2+(x.v?1:0);found=names.filter(x=>x.s.includes(q)).sort((a,b)=>rank(a)-rank(b)).slice(0,30);show(true)}
+  const rank=x=>(x.n===q?0:has(x.n,q)===0?1:has(x.n,q)>0?2:3)*2+(x.v?1:0);found=names.filter(x=>has(x.s,q)>=0).sort((a,b)=>rank(a)-rank(b)).slice(0,30);show(true)}
 function show(on,say){const l=$("#qlist"),q=$("#q");l.hidden=!on;q.setAttribute("aria-expanded",on);
   l.innerHTML=found.length?found.map((x,i)=>`<li role="option" id="q${i}" data-i="${i}" aria-selected="${i===cur}">${esc(x.s)}</li>`).join(""):`<li role="option" aria-disabled="true" aria-selected="false">${say||"沒有這個地方"}</li>`;
   if(on&&found.length){q.setAttribute("aria-activedescendant","q"+cur);$("#q"+cur).scrollIntoView({block:"nearest"})}else q.removeAttribute("aria-activedescendant")}

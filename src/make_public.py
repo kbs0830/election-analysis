@@ -4,6 +4,7 @@
   - 不放 template.html、多 _headers（安全標頭）、head 加 canonical 與 og、頁尾加製作者連結；另外產生 robots.txt 與 sitemap.xml
   - 資料切小：data/<檔名>.js 只留縣市摘要，data/<檔名>/<縣市代碼>.js 是一個縣市的鄉鎮資料，data/<檔名>/all.js 是全部縣市（「全台鄉鎮」用）
     （site/ 維持整包，雙擊就能開；同一份網頁程式，有 window.CUT 才會去抓切片）
+  - en/ 是英文版：同一份網頁換掉句子（src/i18n.py），資料檔共用，地名與政黨由 en/names.js 在畫面上換
   - 每個資料檔的 SHA-256 寫進頁面，瀏覽器下載時會核對，不符就不用；data/meta.json 是同一份雜湊加上程式版本，給人核對線上檔案用
 用法：python src/make_public.py，再到 deploy/ 跑 `npx wrangler@4 deploy`（會直接更新線上網站，不會自動執行）
 """
@@ -17,6 +18,7 @@ import shutil
 import subprocess
 from urllib.parse import quote
 
+import i18n
 import slices
 from datasets import DIST
 from paths import ROOT
@@ -30,8 +32,16 @@ CREDIT = ('<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com�
           '<br>隱私：按過「深色模式」或「色盲友善」後，這兩個設定會記在你自己的瀏覽器裡，不會傳出去；除此之外不存東西，也不用 cookie。'
           '這個網站沒有自己的訪客統計，也不載入別人的統計程式；網站放在 Cloudflare，它會像一般主機一樣處理連線紀錄（例如 IP 位址）。')
 OGDL = "https://data.gov.tw/license"
+CREDIT_EN = ('<br>Made by <a href="https://kbs0830.com">PINGWEI LI (kbs0830.com)</a> · <a href="https://kbs0830.com/tools" hreflang="zh-Hant">Other tools (Chinese)</a> · <a href="https://kbs0830.com/privacy" hreflang="zh-Hant">Privacy (Chinese)</a>'
+             '<br>English edition: place names are the official romanisation by the Ministry of the Interior. Villages abolished before 2024 are not in its list, so those are plain Hanyu Pinyin. Party names, referendum questions and all other text are my own translation; the Chinese original prevails. Names of most candidates and small parties have no official English form and stay in Chinese.'
+             '<br>Privacy: if you use “Dark mode” or “Colour-blind friendly”, those two settings are kept in your own browser and never sent anywhere. Nothing else is stored and no cookies are used. '
+             'This site has no visitor statistics of its own and loads none from others. It is hosted on Cloudflare, which processes connection records (such as IP addresses) like any web host.')
 AUTHOR = {"@type": "Person", "name": "PINGWEI LI", "url": "https://kbs0830.com"}
 SOURCES = [("中央選舉委員會", "選舉資料庫(含選舉區資料)", 13119), ("內政部", "鄉鎮市區界線(TWD97經緯度)", 7441), ("內政部國土測繪中心", "村里界圖(TWD97經緯度)", 7438)]
+SOURCES_EN = [("Central Election Commission", "Election database (with constituencies)"), ("Ministry of the Interior", "Township boundaries (TWD97)"), ("National Land Surveying and Mapping Center", "Village boundaries (TWD97)")]
+NAME_EN = "Taiwan Election Map"
+LANG = "zh"  # 正在產生哪一種語言，build() 會切換
+TABLE: i18n.Table | None = None
 BASE = ("geo", "data")  # 頁面一開始就要的檔
 DATASET_JS = {"legislator": "l", "council": "c", "village": "v", "ref": "ref"}  # site/data 的檔名 → dist 的檔名
 
@@ -125,8 +135,34 @@ def sri(b: bytes) -> str:
     return base64.b64encode(hashlib.sha256(b).digest()).decode()
 
 
+def source(name: str) -> str:
+    """site/ 裡的網頁或程式，英文版是翻好的。"""
+    text = (SITE / name).read_text(encoding="utf-8")
+    if LANG == "zh":
+        return text
+    return i18n.translate(text, TABLE, name) if name.endswith(".html") else i18n.translate_js(text, TABLE, name)
+
+
+def json_ld_en(name: str, title: str, desc: str) -> dict:
+    url, home = URL + "en/" + PAGES[name], URL + "en/"
+    base = {"name": title, "description": desc, "url": url, "inLanguage": "en", "author": AUTHOR, "image": URL + "og-en.png"}
+    if name != "index.html":
+        return {"@context": "https://schema.org", "@type": "WebPage", **base, "isPartOf": {"@type": "WebApplication", "@id": home + "#app", "name": NAME_EN, "url": home}}
+    return {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebApplication", "@id": home + "#app", **base, "name": NAME_EN, "applicationCategory": "EducationalApplication", "operatingSystem": "Any",
+         "browserRequirements": "Requires JavaScript", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": 0, "priceCurrency": "TWD"}},
+        {"@type": "Dataset", "@id": home + "#data", "name": "Taiwan election and referendum results (counties, townships, villages)", "description": desc + " Compiled by an individual, not an official publication; the Central Election Commission’s announcements prevail.",
+         "url": url, "inLanguage": "en", "creator": AUTHOR, "license": OGDL, "isAccessibleForFree": True, "temporalCoverage": "1995/2026",
+         "spatialCoverage": {"@type": "Place", "name": "Taiwan"}, "variableMeasured": ["vote share", "turnout", "margin", "referendum yes share"],
+         "isBasedOn": [{"@type": "Dataset", "name": n, "description": f"Open government data “{n}” from the {who}, released under the Open Government Data License, Version 1.0.", "url": f"https://data.gov.tw/dataset/{i}",
+                        "license": OGDL, "creator": {"@type": "GovernmentOrganization", "name": who}} for (who, n), (_, _, i) in zip(SOURCES_EN, SOURCES)]},
+    ]}
+
+
 def json_ld(name: str, title: str, desc: str) -> dict:
     """首頁是網頁工具加資料集；其他頁是網站裡的一頁。"""
+    if LANG == "en":
+        return json_ld_en(name, title, desc)
     url = URL + PAGES[name]
     base = {"name": title, "description": desc, "url": url, "inLanguage": "zh-Hant", "author": AUTHOR, "image": URL + "og.png"}
     if name != "index.html":
@@ -145,9 +181,9 @@ def json_ld(name: str, title: str, desc: str) -> dict:
 def inline(html: str) -> str:
     """四頁共用的 theme.js、theme.css 直接寫進頁面：不用多下載，深色模式也不會先閃一下白。"""
     for mark, tag, f in (('<script src="theme.js"></script>', "script", "theme.js"), ('<link rel="stylesheet" href="theme.css">', "style", "theme.css")):
-        body = (SITE / f).read_text(encoding="utf-8")
+        body = source(f) if tag == "script" else (SITE / f).read_text(encoding="utf-8")
         if tag == "script":  # 存圖的程式按了才載入，帶版本與雜湊
-            s = sri((SITE / "export.js").read_bytes())
+            s = sri(source("export.js").encode())
             if body.count('s.src="export.js"') != 1:
                 raise SystemExit("theme.js 裡載入 export.js 的地方應該剛好 1 個")
             body = body.replace('s.src="export.js"', f's.src="export.js?v={quote(s[:8], safe="")}";s.integrity="sha256-{s}"')
@@ -157,15 +193,45 @@ def inline(html: str) -> str:
     return html
 
 
-def outside(name: str, html: str) -> dict[str, bytes]:
+def switch(name: str, html: str) -> str:
+    """右上角的語言連結；theme.js 會把目前選的地方（網址 # 後面）一起帶過去。"""
+    mark, en = '<div class="prefs"', LANG == "en"
+    if html.count(mark) != 1:
+        raise SystemExit(f"{name} 裡的 {mark} 應該剛好 1 個")
+    href, code, text, label = (f"../{name}", "zh-Hant", "中文", "中文版") if en else (f"en/{name}", "en", "EN", "EN, English edition")
+    at = html.index(">", html.index(mark)) + 1
+    return html[:at] + f'<a class="lang" href="{href}" lang="{code}" hreflang="{code}" aria-label="{label}">{text}</a>' + html[at:]
+
+
+def english(pages: dict[str, bytes]) -> dict[str, bytes]:
+    """英文版的網頁放進 en/：先載入名稱對照，資料檔與程式的路徑往上一層。"""
+    n = json.loads(i18n.NAMES.read_text(encoding="utf-8"))
+    villages = f'EN_VILLAGES({dump(n.pop("village"))});'.encode()
+    names = ("window.NAMES=" + dump({**n, "src": f"villages.js?v={quote(sri(villages)[:8], safe='')}", "sri": "sha256-" + sri(villages)}) + ";\n" + (SITE / "en.js").read_text(encoding="utf-8")).encode()
+    first = f'<script src="names.js?v={quote(sri(names)[:8], safe="")}" integrity="sha256-{sri(names)}"></script>\n'
+    out = {"en/names.js": names, "en/villages.js": villages, "en/export.js": source("export.js").encode()}
+    for name, b in pages.items():
+        html = b.decode()
+        html = re.sub(r'(["`])((?:data|village|station|history|download)/|[\w-]+-(?:data|village)\.js)', r"\1../\2", html)
+        html = html.replace('href="${f.file}"', 'href="../${f.file}"')
+        html = html.replace('<script id="theme-script">', first + '<script id="theme-script">')
+        # 拉丁字母用西文字型（中文字型的引號是全形寬）；英文標題比較長，不跟導覽列擠同一行
+        html = html.replace('"Noto Sans TC","Microsoft JhengHei"', '"Segoe UI",system-ui,"Helvetica Neue",Arial,"Noto Sans TC","Microsoft JhengHei"')
+        html = html.replace('"Noto Serif JP","Noto Serif TC"', '"Noto Serif TC"').replace('"Noto Serif TC"', 'Georgia,"Noto Serif TC"').replace('<span class="en"> · Election Map</span>', "")
+        html = html.replace("</head>", "<style>h1{clear:right}.ctl .lab{width:4.4em;letter-spacing:0}.hrows td:last-child{white-space:normal}</style>\n</head>")
+        out |= {f"en/{k}" if k.endswith(".html") else k: v for k, v in outside(name, html, "../").items()}
+    return out
+
+
+def outside(name: str, html: str, up: str = "") -> dict[str, bytes]:
     """頁面裡的程式搬成 js/ 裡的獨立檔（檔名帶雜湊），安全規則才能禁止任何寫在網頁裡的程式。順序不變；site/ 的離線版不受影響。"""
     out, stem = {}, name.removesuffix(".html")
 
     def move(m: re.Match) -> str:
         b = m[2].strip("\n").encode()
-        path = f"js/{'theme' if 'theme-script' in m[1] else stem}-{hashlib.sha256(b).hexdigest()[:10]}.js"
+        path = f"js/{'en-' if up else ''}{'theme' if 'theme-script' in m[1] else stem}-{hashlib.sha256(b).hexdigest()[:10]}.js"
         out[path] = b
-        return f'<script{m[1]} src="{path}" integrity="sha256-{sri(b)}"></script>'
+        return f'<script{m[1]} src="{up}{path}" integrity="sha256-{sri(b)}"></script>'
 
     html = re.sub(r'<script((?: id="[^"]+")?)>(.*?)</script>', move, html, flags=re.S)
     if re.search(r"<script(?![^>]*(?: src=| type=\"application/ld\+json\"))", html) or re.search(r"<[a-z][^>]*\son[a-z]+=", html.split("<body>")[1]):
@@ -178,10 +244,12 @@ def outside(name: str, html: str) -> dict[str, bytes]:
 def head(name: str, html: str) -> str:
     """canonical、社群分享與結構化資料。標題與說明取自頁面自己的 <title> 與 description，不另外寫一份。"""
     title, desc = (htmllib.unescape(re.search(p, html)[1]) for p in (r"<title>([^<$]+)</title>", r'<meta name="description" content="([^"]+)">'))
-    meta = [("property", "og:title", title), ("property", "og:description", desc), ("property", "og:type", "website"), ("property", "og:url", URL + PAGES[name]),
-            ("property", "og:site_name", NAME), ("property", "og:locale", "zh_TW"), ("property", "og:image", URL + "og.png"), ("property", "og:image:width", "1200"),
-            ("property", "og:image:height", "630"), ("property", "og:image:alt", "台灣各鄉鎮市區 2024 總統選舉投票率地圖"), ("name", "twitter:card", "summary_large_image")]
-    return "\n".join([f'<link rel="canonical" href="{URL}{PAGES[name]}">', '<link rel="icon" href="data:,">', *(f'<meta {k}="{n}" content="{htmllib.escape(v)}">' for k, n, v in meta),
+    en, zh_url, en_url = LANG == "en", URL + PAGES[name], URL + "en/" + PAGES[name]
+    url = en_url if en else zh_url
+    meta = [("property", "og:title", title), ("property", "og:description", desc), ("property", "og:type", "website"), ("property", "og:url", url),
+            ("property", "og:site_name", NAME_EN if en else NAME), ("property", "og:locale", "en_US" if en else "zh_TW"), ("property", "og:locale:alternate", "zh_TW" if en else "en_US"), ("property", "og:image", URL + ("og-en.png" if en else "og.png")), ("property", "og:image:width", "1200"),
+            ("property", "og:image:height", "630"), ("property", "og:image:alt", "Map of turnout by township in Taiwan’s 2024 presidential election" if en else "台灣各鄉鎮市區 2024 總統選舉投票率地圖"), ("name", "twitter:card", "summary_large_image")]
+    return "\n".join([f'<link rel="canonical" href="{url}">', *(f'<link rel="alternate" hreflang="{k}" href="{v}">' for k, v in (("zh-Hant", zh_url), ("en", en_url), ("x-default", zh_url))), '<link rel="icon" href="data:,">', *(f'<meta {k}="{n}" content="{htmllib.escape(v)}">' for k, n, v in meta),
                       '<script type="application/ld+json">' + dump(json_ld(name, title, desc)).replace("<", "\\u003c") + "</script>", ""])
 
 
@@ -193,15 +261,17 @@ def updated(*names: str) -> str:
 
 def search_files() -> dict[str, bytes]:
     src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "seats.html": ("seats.html", "seats-data.js"), "village.html": ("village.html", "village"), "bellwether.html": ("bellwether.html", "bellwether-data.js", "bellwether-village.js"), "flow.html": ("flow.html", "flow-data.js"), "history.html": ("history.html", "history-data.js", "history"), "model.html": ("model.html", "model-data.js"), "redraw.html": ("redraw.html", "redraw-data.js"), "referendum.html": ("referendum.html", "referendum-data.js"), "profile.html": ("profile.html", "profile-data.js"), "catalog.html": ("catalog.html", "catalog-data.js"), "local-power.html": ("local-power.html", "local-power-data.js"), "stations.html": ("stations.html", "stations-data.js", "station")}
-    urls = "".join(f"  <url><loc>{URL}{path}</loc>{f'<lastmod>{d}</lastmod>' if (d := updated(*src[n])) else ''}</url>\n" for n, path in PAGES.items())
+    alt = lambda path: "".join(f'<xhtml:link rel="alternate" hreflang="{k}" href="{URL}{v}"/>' for k, v in (("zh-Hant", path), ("en", "en/" + path), ("x-default", path)))
+    day = {n: updated(*src[n]) for n in PAGES}
+    urls = "".join(f"  <url><loc>{URL}{up}{path}</loc>{f'<lastmod>{day[n]}</lastmod>' if day[n] else ''}{alt(path)}</url>\n" for up in ("", "en/") for n, path in PAGES.items())
     return {"robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {URL}sitemap.xml\n".encode(),
-            "sitemap.xml": f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'.encode(),
-            "og.png": (SITE / "og.png").read_bytes()}
+            "sitemap.xml": f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n{urls}</urlset>\n'.encode(),
+            "og.png": (SITE / "og.png").read_bytes(), "og-en.png": (SITE / "og-en.png").read_bytes()}
 
 
 def page(html: str, sums: dict[str, str]) -> str:
     cut = "<script>window.CUT=" + dump({"code": slices.COUNTY_CODE, "sha": sums}) + "</script>\n"
-    marks = [("<style>", head("index.html", html) + "<style>"), ("</footer>", CREDIT + "</footer>")]
+    marks = [("<style>", head("index.html", html) + "<style>"), ("</footer>", (CREDIT_EN if LANG == "en" else CREDIT) + "</footer>")]
     for i, n in enumerate(BASE):
         tag = f'<script src="data/{n}.js"></script>'
         marks.append((tag, ("" if i else cut) + f'<script src="data/{n}.js?v={quote(sums[n][:8], safe="")}" integrity="sha256-{sums[n]}"></script>'))
@@ -215,8 +285,8 @@ def page(html: str, sums: dict[str, str]) -> str:
 def single(name: str, *more: str) -> dict[str, bytes]:
     """投票雙胞胎、席次模擬：獨立一頁加自己的資料檔（more＝另外的），不影響首頁。資料檔的雜湊寫進頁面。"""
     data = {f"{n}-data.js": (SITE / f"{n}-data.js").read_bytes() for n in (name, *more)}
-    html = (SITE / f"{name}.html").read_text(encoding="utf-8")
-    for mark, new in (("<style>", head(f"{name}.html", html) + "<style>"), ("</footer>", CREDIT + "</footer>"),
+    html = source(f"{name}.html")
+    for mark, new in (("<style>", head(f"{name}.html", html) + "<style>"), ("</footer>", (CREDIT_EN if LANG == "en" else CREDIT) + "</footer>"),
                       *((f'<script src="{f}"></script>', f'<script src="{f}?v={quote(sri(b)[:8], safe="")}" integrity="sha256-{sri(b)}"></script>') for f, b in data.items())):
         if html.count(mark) != 1:
             raise SystemExit(f"{name}.html 裡的 {mark} 應該剛好 1 個")
@@ -248,9 +318,9 @@ def village() -> dict[str, bytes]:
     files = {f"village/{f.name}": f.read_bytes() for f in sorted((SITE / "village").glob("*.js"))}
     if set(files) != {f"village/{c}{r}.js" for c in slices.COUNTY_CODE.values() for r in ("", "-r", "-p")} | {"village/names.js"}:
         raise SystemExit(f"村里資料應該是 {len(slices.COUNTY_CODE)} 個縣市各三個檔加一個名單，實際 {len(files)} 個，先跑 build_village_site.py")
-    html = (SITE / "village.html").read_text(encoding="utf-8")
+    html = source("village.html")
     sha = "<script>window.SHA=" + dump({n[8:-3]: sri(b) for n, b in files.items()}) + "</script>\n"
-    for mark, new in (("<style>", head("village.html", html) + "<style>"), ("</footer>", CREDIT + "</footer>"), ("<script>\nconst $=", sha + "<script>\nconst $=")):
+    for mark, new in (("<style>", head("village.html", html) + "<style>"), ("</footer>", (CREDIT_EN if LANG == "en" else CREDIT) + "</footer>"), ("<script>\nconst $=", sha + "<script>\nconst $=")):
         if html.count(mark) != 1:
             raise SystemExit(f"village.html 裡的 {mark} 應該剛好 1 個")
         html = html.replace(mark, new)
@@ -267,6 +337,18 @@ def stations() -> dict[str, bytes]:
         raise SystemExit("stations.html 裡找不到放雜湊的位置")
     sha = "<script>window.SHA=" + dump({n[8:-3]: sri(b) for n, b in files.items()}) + "</script>\n"
     return {**out, "stations.html": html.replace(mark, sha + mark).encode(), **files}
+
+
+def build(lang: str, sums: dict[str, str]) -> dict[str, bytes]:
+    """一種語言的全部網頁，加上各頁的資料檔。"""
+    global LANG, TABLE
+    LANG, TABLE = lang, TABLE or i18n.Table()
+    try:
+        return {"index.html": inline(page(source("index.html"), sums)).encode(), **single("twins"), **single("seats", "redraw"), **bellwether(), **single("flow"), **single("history"), **single("model"),
+                **single("redraw"), **single("referendum"), **single("profile"), **single("local-power"), **catalog(), **village(), **stations()}
+    finally:
+        if lang == "zh":
+            LANG = "zh"
 
 
 def main() -> None:
@@ -290,14 +372,23 @@ def main() -> None:
         (public / "data" / f"{n}.js").write_bytes(b)
     sums = {n: sri(b) for n, b in raw.items()}
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
-    files = {"index.html": inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode(), **single("twins"), **single("seats", "redraw"), **bellwether(), **single("flow"), **single("history"), **single("model"), **single("redraw"), **single("referendum"), **single("profile"), **single("local-power"), **catalog(), **{f"history/{f.name}": f.read_bytes() for f in sorted((SITE / "history").glob("*.csv"))}, **village(), **stations(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}
-    for n in [n for n in files if n.endswith(".html")]:
-        files |= outside(n, files[n].decode())
+    files: dict[str, bytes] = {f"history/{f.name}": f.read_bytes() for f in sorted((SITE / "history").glob("*.csv"))} | search_files() | {"export.js": source("export.js").encode()}
+    for lang in ("zh", "en"):
+        x = build(lang, sums)
+        pages = {n: switch(n, b.decode()).encode() for n, b in x.items() if n.endswith(".html")}
+        files |= {n: b for n, b in x.items() if n not in pages}  # 資料檔兩種語言共用
+        if lang == "en":
+            files |= english(pages)
+            if TABLE.missing:
+                raise SystemExit("還沒翻成英文（補在 i18n/en.json）：\n" + "\n".join(f"{v[0]}｜{k}" for k, v in TABLE.missing.items()))
+        else:
+            for n, b in pages.items():
+                files |= outside(n, b.decode())
     for n, b in files.items():
         (public / n).parent.mkdir(parents=True, exist_ok=True)
         (public / n).write_bytes(b)
     slices.dump(public / "data" / "meta.json", {**slices.source(), "sha256": {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in raw.items()}})
-    print(f"deploy/public：index.html、twins.html、seats.html、bellwether.html、flow.html、history.html、model.html、redraw.html、referendum.html、profile.html、catalog.html、local-power.html、stations.html、village.html、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
+    print(f"deploy/public：index.html、twins.html、seats.html、bellwether.html、flow.html、history.html、model.html、redraw.html、referendum.html、profile.html、catalog.html、local-power.html、stations.html、village.html、en/ 的英文版、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
 
 
 if __name__ == "__main__":

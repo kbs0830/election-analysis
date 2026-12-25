@@ -27,7 +27,7 @@ def public(tmp_path_factory):
 
 def code(public, name):
     """一頁自己的程式：線上版搬到 js/ 裡，照載入順序接起來。"""
-    html = (public / name).read_text(encoding="utf-8")
+    html = (public / name).read_text(encoding="utf-8").replace('src="../js/', 'src="js/')
     return "\n".join((public / f).read_text(encoding="utf-8") for f in re.findall(r'<script[^>]* src="(js/[^"]+)"', html))
 
 
@@ -37,8 +37,8 @@ def test_no_code_inside_pages(public):
     rule = dict(x.strip().split(" ", 1) for x in csp.split(";"))
     assert rule["script-src"] == "'self'" and rule["object-src"] == "'none'" and rule["default-src"] == "'self'"
     used = set()
-    for name in make_public.PAGES:
-        html = (public / name).read_text(encoding="utf-8")
+    for name in [*make_public.PAGES, *(f"en/{n}" for n in make_public.PAGES)]:
+        html = (public / name).read_text(encoding="utf-8").replace('src="../js/', 'src="js/')
         for attr, body in re.findall(r"<script([^>]*)>(.*?)</script>", html, re.S):
             assert "ld+json" in attr or (not body and "src=" in attr and "integrity=" in attr), (name, attr)
         assert not re.search(r"<[a-z][^>]*\son[a-z]+=", html.split("<body>")[1]), name
@@ -69,8 +69,8 @@ def test_public_page(public):
 def test_search_and_share(public):
     """每一頁都有自己的標題、說明、分享圖與結構化資料，而且都在 sitemap 裡。"""
     locs = re.findall(r"<loc>(.*?)</loc>", (public / "sitemap.xml").read_text(encoding="utf-8"))
-    pages = {p.name: p.read_text(encoding="utf-8") for p in public.glob("*.html")}
-    assert set(pages) == set(make_public.PAGES)
+    pages = {p.relative_to(public).as_posix(): p.read_text(encoding="utf-8") for p in public.rglob("*.html")}
+    assert set(pages) == set(make_public.PAGES) | {f"en/{n}" for n in make_public.PAGES}
     canon = [re.findall(r'<link rel="canonical" href="(.*?)">', h) for h in pages.values()]
     assert sorted(locs) == sorted(c[0] for c in canon) and all(len(c) == 1 for c in canon)
     for html in pages.values():
@@ -144,3 +144,35 @@ def test_station_files(public):
     """投開票所：每個縣市一個檔，雜湊寫在頁面的程式裡。"""
     sha = json.loads(re.search(r"window\.SHA=(\{.*?\})", code(public, "stations.html"))[1])
     assert sha == {f.stem: make_public.sri(f.read_bytes()) for f in (public / "station").glob("*.js")} and len(sha) == 22
+
+
+def test_export_file_matches_its_hash(public):
+    """存圖的程式按了才載入，雜湊寫在 theme 的程式裡；換行字元不同也要對得上。"""
+    for up in ("", "en/"):
+        js = code(public, up + "twins.html")
+        assert re.search(r's\.integrity="(sha256-[^"]+)"', js)[1] == "sha256-" + make_public.sri((public / up / "export.js").read_bytes())
+
+
+def test_two_languages_point_at_each_other(public):
+    """每一頁的中英文互指，sitemap 也一樣；英文頁的標題、說明、分享圖與結構化資料都是英文。"""
+    sitemap = (public / "sitemap.xml").read_text(encoding="utf-8")
+    for name, path in make_public.PAGES.items():
+        want = {"zh-Hant": make_public.URL + path, "en": make_public.URL + "en/" + path, "x-default": make_public.URL + path}
+        for f, lang in ((name, "zh-Hant"), (f"en/{name}", "en")):
+            html = (public / f).read_text(encoding="utf-8")
+            assert dict(re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">', html)) == want
+            assert f'<html lang="{lang}">' in html and f'<link rel="canonical" href="{want[lang]}">' in html
+            entry = re.search(rf"<url><loc>{re.escape(want[lang])}</loc>.*?</url>", sitemap)[0]
+            assert dict(re.findall(r'hreflang="([^"]+)" href="([^"]+)"', entry)) == want
+        text = re.sub(r"<style.*?</style>|<!--.*?-->|<a class=\"lang\".*?</a>", "", html, flags=re.S)
+        assert not re.search(r"[\u3400-\u9fff]", text), name
+
+
+def test_english_files_are_reachable(public):
+    """英文頁用到的每個檔都在，雜湊相符。"""
+    for name in make_public.PAGES:
+        html = (public / "en" / name).read_text(encoding="utf-8")
+        for src, sri in re.findall(r'<script[^>]* src="([^"?]+)[^"]*" integrity="sha256-([^"]+)"', html):
+            assert make_public.sri((public / "en" / src).resolve().read_bytes()) == sri, (name, src)
+    names = (public / "en" / "names.js").read_text(encoding="utf-8")
+    assert "sha256-" + make_public.sri((public / "en" / "villages.js").read_bytes()) in names
