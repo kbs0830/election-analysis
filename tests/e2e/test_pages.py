@@ -104,9 +104,10 @@ def test_index_bad_url(tab, base, h):
 def test_village_every_county(tab, base):
     p = tab()
     village(p, base)
-    n = p.evaluate("""async()=>{let n=0;for(const c of Object.keys(CODE)){Object.assign(S,{c,t:"",v:""});await open();await rest(turn);
-      for(const [,m] of MODES)for(const y of ["2009/10","2014","2018","2022","2026"]){S.m=m;S.y=y;render(false);if(cells.some(c=>!/^#[0-9a-f]{6}$/.test(c.fill))||/undefined|NaN|載入中|讀不到/.test(document.body.innerText))throw new Error(c+m+y);n++}}return n}""")
-    assert n == 550
+    n = p.evaluate("""async()=>{let n=0;for(const c of Object.keys(CODE)){Object.assign(S,{c,t:"",v:"",m:"swing"});await open();await rest(turn);
+      const V=["2009/10","2014","2018","2022","2026"].map(y=>({y})),P=PY.map(py=>({py})),all={lead:P,turn:P,swing:P.slice(1).flatMap(p=>[KMT,DPP].map(g=>({...p,g}))),split:PARTIES.map(([g])=>({g}))};
+      for(const [,m] of MODES)for(const o of all[m]||V){Object.assign(S,{m},o);render(false);const y=JSON.stringify(o);if(Object.entries(o).some(([k,v])=>S[k]!==v))throw new Error("被改掉"+m+y);if(cells.some(c=>!/^#[0-9a-f]{6}$/.test(c.fill))||/undefined|NaN|載入中|讀不到/.test(document.body.innerText))throw new Error(c+m+y);n++}}return n}""")
+    assert n == 22 * (3 * 5 + 4 + 4 + 6 + 3)
     p.select_option("#c", "*")
     ready(p)
     assert p.evaluate("cells.length") == 7781
@@ -141,6 +142,52 @@ def test_village_bad_town_after_loaded(tab, base, key):
     for h in (f"#c={key}", f"#c=*&t={key}"):
         p.goto("about:blank")
         village(p, base, h)
+
+
+def test_village_history(tab, base):
+    """歷屆資料要看的時候才載入；側欄有四屆走勢與兩張票的比較；重新整理後畫面相同。"""
+    p = tab(390, 844)
+    village(p, base, "#c=" + quote("台南市"))
+    assert p.evaluate("!DATA['台南市'].past")
+    p.click('[data-m="swing"]')
+    until(p, "DATA['台南市'].past")
+    p.click('[data-y="2020"]')
+    until(p, "document.querySelector('#legend').innerText.includes('界線可能調整過')")
+    p.select_option("#t", "後壁")
+    p.select_option("#v", "菁寮里")
+    text = p.inner_text("#panel")
+    assert p.locator("#panel svg.trend circle").count() == 12 and "虛線" in text and "2020 總統" in text and "政黨票" in text
+    clean(p, "菁寮里")
+    p.reload()
+    ready(p)
+    until(p, "DATA['台南市'].past&&document.querySelector('.trend')")
+    assert p.inner_text("#panel") == text and p.evaluate("[S.m,S.py,S.g]") == ["swing", "2020", "中國國民黨"]
+
+
+@pytest.mark.parametrize("h", ["m=swing&y=2012&g=" + quote("台灣民眾黨"), "m=split&g=constructor&y=2016", "m=lead&y=__proto__", "m=party&y=2012"])
+def test_village_history_bad_url(tab, base, h):
+    p = tab()
+    village(p, base, "#c=" + quote("連江縣") + "&" + h)
+    until(p, "!document.querySelector('#legend').innerText.includes('載入中')")
+    clean(p, h)
+    assert p.locator("#y:not([hidden]) [aria-pressed=true]").count() == (0 if "split" in h else 1)
+
+
+def test_village_history_retry(tab, base):
+    """歷屆檔讀不到：說清楚、可以再試，2024 與里長照常看得到。"""
+    p = tab()
+    p.allow = "Failed to load"
+    village(p, base, "#c=" + quote("嘉義市"))
+    p.route("**/village/*-p.js*", lambda r: r.abort())
+    p.click('[data-m="swing"]')
+    p.wait_for_selector("#more")
+    p.click('[data-m="party"]')
+    assert "讀不到" not in p.inner_text("#note")
+    p.click('[data-m="split"]')
+    p.wait_for_selector("#more")
+    p.unroute("**/village/*-p.js*")
+    p.click("#more")
+    until(p, "DATA['嘉義市'].past&&document.querySelector('#legend').innerText.includes('差不多')")
 
 
 def test_village_search(tab, base):
@@ -285,6 +332,10 @@ def test_width_and_accessibility(tab, base, width):
     village(p, base, "#c=" + quote("高雄市") + "&t=" + quote("美濃"))
     fits(p, "村里")
     scan(p, "村里")
+    village(p, base, "#c=" + quote("台南市") + "&t=" + quote("後壁") + "&v=" + quote("菁寮里") + "&m=swing&y=2020")
+    p.wait_for_selector(".trend")
+    fits(p, "村里歷屆")
+    scan(p, "村里歷屆")
     p.fill("#q", "天玉")
     p.wait_for_selector("#qlist [aria-selected=true]")
     fits(p, "村里搜尋")

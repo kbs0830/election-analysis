@@ -1,12 +1,12 @@
-"""村里地圖要的兩份資料（約 50 MB），已有的檔會跳過：
+"""村里地圖要的資料，已有的檔會跳過：
 
   data/raw/village_geo/village_1151130.zip   村里界圖(TWD97經緯度)，內政部國土測繪中心，data.gov.tw 資料集 7438（OGDL v1），2026-11-30 版
-  data/raw/village_pres/2024-01-13/{tickets,profiles}_<縣市>.json   2024 總統各村里得票與投票率，中選會選舉資料庫
+  data/raw/village_pres/<投票日>/{tickets,profiles}_<縣市>.json   2012 起總統各村里得票與投票率，中選會選舉資料庫
+  data/raw/village_pv/2024-01-13/                                2024 立委不分區政黨票，同上
 
 村里界核對大小與 SHA-256；zip 不解壓縮，shp.py 直接從 zip 讀。中選會一次一個檔、間隔 1 秒以上。用法：python src/fetch_village_map.py
 """
 import hashlib
-import json
 import time
 
 import http_client
@@ -19,6 +19,8 @@ SIZE = 22_899_957
 SHA256 = "7bc55401f57c4e942639b97bfcae4dbfa356de43437c71b30454f773d4ae98cb"
 DATE = "2024-01-13"
 PRES = RAW / "village_pres" / DATE
+PRES_DATES = ("2012-01-14", "2016-01-16", "2020-01-11", DATE)
+PV = RAW / "village_pv" / DATE
 
 
 def fetch_geo() -> None:
@@ -33,25 +35,39 @@ def fetch_geo() -> None:
     print("村里界", f"{GEO.stat().st_size:,}", hashlib.sha256(GEO.read_bytes()).hexdigest())
 
 
-def fetch_president() -> None:
-    theme = next(t["theme_id"] for a in json.loads((RAW / "p0_list.json").read_text(encoding="utf-8")) for t in a["theme_items"] if t["vote_date"] == DATE)
-    codes = sorted(f.stem[len("tickets_"):] for f in (RAW / "village" / "hist_2022-11-26").glob("tickets_*.json"))
-    PRES.mkdir(parents=True, exist_ok=True)
+def codes_of(folder: str) -> list[str]:
+    """那一屆自己的縣市代碼（各屆不同），取自已經抓好的鄉鎮層級檔名。"""
+    got = sorted(f.stem.removeprefix("tickets_").removeprefix("D_") for f in (RAW / folder).glob("tickets_*.json") if not f.stem.startswith(("tickets_C_", "tickets_N_")))
+    if len(got) < 22:
+        raise SystemExit(f"{folder} 只有 {len(got)} 個縣市，先跑 fetch_town.py 與 fetch_legislator.py")
+    return got
+
+
+def fetch_race(out, path: str, theme: str, codes: list[str]) -> None:
+    out.mkdir(parents=True, exist_ok=True)
     for kind in ("tickets", "profiles"):
         for code in codes:
-            dest = PRES / f"{kind}_{code}.json"
+            dest = out / f"{kind}_{code}.json"
             if dest.exists():
                 continue
-            r = http_client.get(f"{DB}/data/{kind}/ELC/P0/00/{theme}/L/{code}_00_000_0000.json", timeout=60)
+            r = http_client.get(f"{DB}/data/{kind}/ELC/{path}/{theme}/L/{code}_00_000_0000.json", timeout=120)
             r.raise_for_status()
             if not r.json() or len(r.content) != int(r.headers.get("Content-Length", len(r.content))) and "Content-Encoding" not in r.headers:
                 raise SystemExit(f"{dest.name} 不完整，沒有存檔")
             dest.write_bytes(r.content)
             time.sleep(1)
-    fs = list(PRES.glob("*.json"))
-    print("總統村里", len(fs), "個檔", f"{sum(f.stat().st_size for f in fs):,}")
+    fs = list(out.glob("*.json"))
+    print(out.name, path, len(fs), "個檔", f"{sum(f.stat().st_size for f in fs):,}", flush=True)
+
+
+def fetch_votes() -> None:
+    lists = {k: http_client.get(f"{DB}/list/ELC_{k}.json").json()[0]["theme_items"] for k in ("P0", "L0")}
+    theme = {(t["legislator_type_id"] if k == "L0" else "P0", t["vote_date"]): t["theme_id"] for k, v in lists.items() for t in v}
+    for d in PRES_DATES:
+        fetch_race(RAW / "village_pres" / d, "P0/00", theme["P0", d], codes_of(f"town/P0_{d}"))
+    fetch_race(PV, "L0/L4", theme["L4", DATE], codes_of(f"legislator/L4_{DATE}"))
 
 
 if __name__ == "__main__":
     fetch_geo()
-    fetch_president()
+    fetch_votes()

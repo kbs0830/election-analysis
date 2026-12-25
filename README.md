@@ -75,7 +75,7 @@ python -m venv .venv
 # 4e. 村里長
 .venv\Scripts\python src\fetch_village.py
 .venv\Scripts\python src\prepare_village.py
-.venv\Scripts\python src\fetch_village_map.py         # 村里界與 2024 總統村里得票（約 50 MB）
+.venv\Scripts\python src\fetch_village_map.py         # 村里界、2012–2024 總統與 2024 政黨票村里得票（約 190 MB；要先跑過總統與 4f）
 .venv\Scripts\python src\prepare_village_detail.py   # 每個村里一列，村里地圖用（docs/VILLAGE_MAP.md）
 .venv\Scripts\python src\build_village_geo.py         # 村里界切片與對名報告
 .venv\Scripts\python src\build_village_site.py        # 村里地圖頁的資料 → site/village/*.js（要在 cartogram.py 之後）

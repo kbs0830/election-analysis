@@ -1,5 +1,5 @@
-"""村里地圖（site/village.html）的資料：一個縣市兩個檔，點了才載入：
-site/village/<縣市代碼>.js 是界線與最新一屆里長，先載入就看得到地圖；<縣市代碼>-r.js 是 2024 總統與歷屆里長，隨後補上。
+"""村里地圖（site/village.html）的資料：一個縣市三個檔，點了才載入：
+site/village/<縣市代碼>.js 是界線與最新一屆里長，先載入就看得到地圖；<縣市代碼>-r.js 是 2024 總統與歷屆里長，隨後補上；<縣市代碼>-p.js 是 2012–2020 總統與 2024 政黨票，看得到的時候才載入（格式見 village_history.py）。
 
 要先有 build_village_geo.py（界線）、prepare_village_detail.py（里長）、cartogram.py（鄉鎮全名）的輸出。用法：python src/build_village_site.py
 
@@ -20,6 +20,7 @@ from collections import defaultdict
 import pandas as pd
 
 import slices
+import village_history
 from datasets import DIST, PARTY_COLOR, PARTY_SHORT
 from fetch_village_map import PRES
 from paths import PROCESSED, RAW, ROOT
@@ -135,7 +136,7 @@ def president() -> tuple[list[tuple[str, str]], dict[tuple[str, str], dict[str, 
     return [cands[i] for i in sorted(cands)], out
 
 
-def place(have: dict[str, list[int]], names: list[str]) -> tuple[list, list[tuple[str, int]]]:
+def place(have: dict[str, list[int]], names: list[str], valid: int = -3) -> tuple[list, list[tuple[str, int]]]:
     """一個鄉鎮的總統票排成跟村里名同順序。「甲村、乙村」合併計票：成員都沒有自己的票時，每個成員都放合併後的數字並註明；不然就算進畫不出來的。"""
     got, left = {}, []
     for name, x in have.items():
@@ -148,7 +149,7 @@ def place(have: dict[str, list[int]], names: list[str]) -> tuple[list, list[tupl
         if len(parts) > 1 and all(p in names and p not in got for p in parts):
             got |= {p: [*x, name] for p in parts}
         else:
-            left.append((name, x[-3]))
+            left.append((name, x[valid]))
     return [got.get(n, 0) for n in names], left
 
 
@@ -190,17 +191,43 @@ def build() -> dict[str, tuple[dict, dict]]:
     return out
 
 
+def history(towns: dict[str, dict], cands24: list[tuple[str, str]]) -> dict[str, dict]:
+    """歷屆總統與 2024 政黨票，格式見 village_history.py。towns＝{縣市: build() 先載入的那份}"""
+    now = {(c, k): t["v"] for c, x in towns.items() for k, t in x["towns"].items()}
+    cands, past, pv = village_history.load(now, [p for _, p in cands24])
+    years = [y for y in cands if y != "2024"]
+    out = {}
+    for county, x in towns.items():
+        left, by = {y: [] for y in [*years, "pv"]}, {}
+        for tk, t in x["towns"].items():
+            k, own = (county, tk), {"y": {}, "cut": {}}
+            for y in years:
+                own["y"][y], miss = place(past[y][k], t["v"])
+                left[y] += [[t["n"], *m] for m in miss]
+            own["pv"], miss = place(pv[k], t["v"], -1)
+            left["pv"] += [[t["n"], *m] for m in miss]
+            for a, b in zip(cands, [*cands][1:]):
+                hit = village_history.moved_borders(past[a][k], past[b][k])
+                if hit:
+                    own["cut"][b] = [i for i, n in enumerate(t["v"]) if n in hit]
+            by[tk] = own
+        out[county] = {"cand": {y: [[n, p, PARTY_SHORT.get(p, p), PARTY_COLOR.get(p, OTHER)] for n, p in cands[y]] for y in years}, "towns": by, "left": left}
+    return out
+
+
 def main() -> None:
     out = build()
+    past = history({c: x for c, (x, _) in out.items()}, president()[0])
+    out = {c: (*two, past[c]) for c, two in out.items()}
     OUT.mkdir(parents=True, exist_ok=True)
-    for county, two in out.items():
+    for county, three in out.items():
         code = slices.COUNTY_CODE[county]
-        for name, call, x in zip((code, f"{code}-r"), ("VILLAGES", "VILLAGES_R"), two):
+        for name, call, x in zip((code, f"{code}-r", f"{code}-p"), ("VILLAGES", "VILLAGES_R", "VILLAGES_P"), three):
             (OUT / f"{name}.js").write_text(f'{call}("{code}",{json.dumps(x, ensure_ascii=False, separators=(",", ":"))});', encoding="utf-8")
-    names = {slices.COUNTY_CODE[c]: {k: [t["n"], ",".join(t["v"])] for k, t in x["towns"].items()} for c, (x, _) in out.items()}
+    names = {slices.COUNTY_CODE[c]: {k: [t["n"], ",".join(t["v"])] for k, t in x["towns"].items()} for c, (x, *_) in out.items()}
     (OUT / "names.js").write_text(f"VILLAGE_NAMES({json.dumps(names, ensure_ascii=False, separators=(',', ':'))});", encoding="utf-8")
     size = sum(f.stat().st_size for f in OUT.glob("*.js"))
-    print(f"村里地圖 {len(out)} 個縣市、{sum(len(t['v']) for x, _ in out.values() for t in x['towns'].values())} 個村里，{size / 1e6:.1f} MB；總統票畫不出來的 {sum(m[2] for _, x in out.values() for m in x['left']['P']):,} 張")
+    print(f"村里地圖 {len(out)} 個縣市、{sum(len(t['v']) for x, *_ in out.values() for t in x['towns'].values())} 個村里，{size / 1e6:.1f} MB；總統票畫不出來的 {sum(m[2] for _, x, _ in out.values() for m in x['left']['P']):,} 張")
 
 
 if __name__ == "__main__":
