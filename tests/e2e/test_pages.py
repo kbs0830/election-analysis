@@ -356,7 +356,7 @@ def test_width_and_accessibility(tab, base, width):
 
 
 # ---------- 深色、色盲友善 ----------
-PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
+PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
          "village.html#c=" + quote("新竹市"): "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full"}
 
 
@@ -398,7 +398,7 @@ def test_theme_buttons(tab, base, url):
     until(p, PAGES[url])
     assert p.evaluate("first") == dark
     p.click("[data-pref=theme]")
-    if "twins" not in url and "bellwether" not in url:  # 雙胞胎、章魚哥只有一種色系，沒有政黨色
+    if "twins" not in url and "bellwether" not in url and "flow" not in url:  # 這幾頁的圖例只有一種色系，沒有政黨色
         p.click("[data-pref=cvd]")
         assert p.evaluate(legend) != before
         p.click("[data-pref=cvd]")
@@ -447,7 +447,8 @@ SAVES = [("index.html#ds=P&y=2024", 22, 22, ["2024 總統", "民進黨 14", "國
          ("index.html#ds=P&m=tri&c=*", 368, 368, ["民眾黨比全國高", "民眾黨比例最高", "國民黨"]),
          ("index.html#ds=P&m=bi&s=i&c=*&b=21", 368, 368, ["所得中位數", "只看：民進黨多 10 點以上", "民國 112 年", "財政部"]),
          ("index.html#ds=V&m=female", 22, 22, ["女性里長占比最高"]),
-         ("twins.html", 368, 367, ["大安區", "3 以下"])]
+         ("twins.html", 368, 367, ["大安區", "3 以下"]),
+         ("flow.html#p=k&y=2012-2016", 368, 368, ["國民黨 2012 → 2016", "得票率造成的增減", "少 30 以上"])]
 
 
 @pytest.mark.parametrize("url,shapes,rows,words", SAVES)
@@ -642,3 +643,54 @@ def test_bellwether_load_failure(tab, base):
     p.unroute("**/bellwether-village.js*")
     p.click("#again")
     until(p, "document.querySelectorAll('#top tr').length>20")
+
+
+# ---------- 票去哪了 ----------
+def test_flow_split(tab, base):
+    """七組屆次、兩黨、五種顏色都畫得出來；全國＝各地相加；選了地方表格跟著換，網址還原得回來。"""
+    p = tab()
+    p.goto(base + "flow.html")
+    until(p, "document.querySelectorAll('#svg path').length===368")
+    assert p.evaluate("PAIRS.length") == 7
+    for y in p.evaluate("PAIRS"):
+        for who in "dk":
+            p.evaluate("([y,p])=>{S.y=y;S.p=p;draw()}", [y, who])
+            assert p.evaluate("rows.every(r=>(r.r?r.r.every(Number.isFinite):r.a[2]<30)&&Math.abs(r.v[0]+r.v[1]+r.v[2]-r.d)<1e-6)&&Math.abs(rows.reduce((s,r)=>s+r.d,0)-nation.d)<1e-6"), (y, who)
+    p.evaluate("S.y='1996-2000';S.p='d';S.me=TI.get('連江縣/莒光');draw()")  # 1996 年 0 票
+    assert "—" in p.inner_text("#parts") and "不到 30 票" in p.inner_text("#legend") and "不算比例" in p.get_attribute("#svg path.me", "aria-label")
+    for m in "steab":
+        p.select_option("#m", m)
+        assert p.evaluate("PATHS.every(x=>/^#/.test(x.getAttribute('fill')))")
+    p.select_option("#c", "台南市")
+    p.select_option("#u", label="七股區")
+    assert "台南市七股區" in p.inner_text("#h") and p.evaluate("PATHS[S.me].getAttribute('class')") == "me"
+    before = p.inner_text("#parts")
+    p.reload()
+    until(p, "document.querySelectorAll('#parts tr').length===5")
+    assert p.inner_text("#parts") == before and p.input_value("#m") == "b"
+    p.focus("#svg path.me")
+    p.keyboard.press("ArrowUp")
+    p.keyboard.press("Enter")
+    assert "七股區" not in p.inner_text("#h") and p.evaluate("document.activeElement.getAttribute('class')") == "me"
+
+
+def test_flow_ranges(tab, base):
+    """流向表只給範圍；太寬或人太少的不強調；圖的兩邊加起來相等；手機不會左右捲。"""
+    p = tab(320, 700)
+    p.goto(base + "flow.html")
+    until(p, "document.querySelectorAll('#cells tr').length===5")
+    assert "不是民調" in p.inner_text(".warn") and p.inner_text("#cells tr:nth-child(4)").count("分不出來") == 4
+    assert p.evaluate("[...document.querySelectorAll('#cells b')].every(b=>/^\\d+–\\d+$/.test(b.textContent))")
+    p.click("[data-f=pv2024]")
+    until(p, "location.hash.includes('f=pv2024')&&document.querySelectorAll('#cells th').length===6")
+    assert p.evaluate("document.activeElement.dataset.f") == "pv2024"
+    fits(p, "流向")
+    scan(p, "流向")
+
+
+@pytest.mark.parametrize("h", ["#t=不存在&y=1&m=x&p=x&f=x", "#%", "#t=<img src=x>"])
+def test_flow_bad_url(tab, base, h):
+    p = tab()
+    p.goto(base + "flow.html" + h)
+    until(p, "document.querySelectorAll('#cells tr').length===5")
+    assert p.evaluate("[S.y,S.p,S.m,S.me,S.f]") == ["2020-2024", "d", "s", None, "p2024"]

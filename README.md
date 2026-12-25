@@ -74,6 +74,8 @@ python -m venv .venv
 .venv\Scripts\python src\build_seats.py
 # 4d-3. 章魚哥排行（site/bellwether.html；要先有村里地圖與 cartogram.py 的輸出）
 .venv\Scripts\python src\build_bellwether.py
+# 4d-4. 票數變化拆解與選民流向（site/flow.html；要先有村里地圖與 cartogram.py 的輸出，約 1 分鐘）
+.venv\Scripts\python src\build_flow.py
 # 4e. 村里長
 .venv\Scripts\python src\fetch_village.py
 .venv\Scripts\python src\prepare_village.py
@@ -158,6 +160,14 @@ node src\og_image.mjs
 
 - 三黨比例：每黨得票率除以全國得票率、三次方後正規化，再用 OKLab 混三個顏色；三黨都跟全國一樣就是灰色。看的是跟全國差多少，不是誰領先。民眾黨在一般模式改用黃色，因為青色夾在藍、綠中間分不出來。
 - 兩個指標：兩大黨差距（−10、+10 點）× 投票率、所得中位數、大專以上學歷或 65 歲以上人口（三等份）。看單一縣市時用全台 368 個鄉鎮的切點。所得沒有縣市的中位數，只有鄉鎮圖。
+
+## 票去哪了
+
+`src/build_flow.py` → `site/flow.html`，分兩部分，不要混在一起講：
+
+- 票數變化拆解是算術：得票＝選舉人數 × 有效票比例 × 得票率，用 Shapley 值分攤，加起來剛好等於票數變化。
+- 選民流向是推論：只有村里總數，所以列範圍。範圍＝三種受限最小平方（全國村里、全國鄉鎮、各縣市分開）與「同溫層」強度 0–2 的聯集，加上鄉鎮抽樣，再放寬一點，最後用 Duncan–Davis 上下界截斷。
+- 放寬幅度用一組已知答案的假資料決定，成績用另一組不同答案的假資料算，頁面照實列出抓到幾格。
 
 ## 存圖與下載資料
 

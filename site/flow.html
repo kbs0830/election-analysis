@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>票去哪了 · 沒出來投，還是改投別人</title>
+<meta name="description" content="把 368 個鄉鎮市區兩屆總統選舉的票數變化拆成人口、投票率與得票率三部分，並估計 2020 到 2024 選民可能怎麼流動，附上區間與限制。資料：中央選舉委員會。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:0 0 6px}
+h3{font-size:14.5px;font-weight:600;margin:14px 0 2px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.bar select,.bar input{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;max-width:100%}
+.bar input{flex:1 1 220px;min-width:0}
+.found button,.again{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+.ans{font-size:17px}b{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border-radius:10px;padding:10px}
+svg{display:block;width:100%}svg text{font:12.5px "Noto Sans TC","Microsoft JhengHei",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#luck{margin-bottom:8px}main>h2{margin-top:32px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid}
+.scroll{overflow-x:auto;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:4px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;white-space:nowrap}th{color:var(--muted);font-size:13px}td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal}
+td button{min-height:40px;border:0;background:none;padding:0;text-align:left;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+tr.me td{background:var(--surface);font-weight:600}tr.gap td{border-top:3px double var(--edge)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.map path{stroke:var(--card);stroke-width:.5px;vector-effect:non-scaling-stroke;cursor:pointer;fill-rule:evenodd}
+.map path.me{stroke:var(--text);stroke-width:2.6px}.map path:focus-visible{outline:none;stroke:var(--accent);stroke-width:4px}
+.map svg{height:auto;max-height:72svh}
+.legend i{border-radius:3px;border:0;width:14px;height:14px}
+#dots circle{cursor:pointer}
+.warn{border-left:4px solid var(--accent);background:var(--surface);padding:10px 14px;border-radius:0 8px 8px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{min-height:44px;border:1px solid var(--edge);border-radius:999px;background:var(--card);padding:0 14px;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+#cells td,#cells th{text-align:right}#cells td:first-child,#cells th:first-child{text-align:left;white-space:normal;min-width:6.5em}
+#cells small{display:block;color:var(--muted);font-size:12px}#cells td.no{color:var(--muted)}
+#parts td:first-child,#parts th:first-child,#tests td:first-child,#tests th:first-child{text-align:left;white-space:normal}#parts td:nth-child(2),#parts th:nth-child(2),#tests td:nth-child(2),#tests th:nth-child(2){text-align:right}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>票去哪了</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">一個黨的票變少，是大家沒出來投，還是投給別人？前半是照票數算出來的，後半是推論。</p>
+  <h2>一、票數變化拆成三塊（精確計算）</h2>
+  <div class="bar">
+    <select id="y" aria-label="哪兩屆總統選舉"></select>
+    <select id="p" aria-label="政黨"><option value="d">民進黨</option><option value="k">國民黨</option></select>
+    <select id="m" aria-label="地圖顏色"><option value="s">得票率造成的</option><option value="t">投票率造成的</option><option value="e">選舉人數造成的</option><option value="a">票數總變化</option><option value="b">影響最大的是哪一塊</option></select>
+    <select id="c" aria-label="縣市"></select><select id="u" aria-label="鄉鎮市區"></select>
+  </div>
+  <p class="ans" id="ans" aria-live="polite"></p>
+  <div class="grid">
+    <div>
+      <div class="card map"><svg id="svg" role="group" aria-label="全台鄉鎮市區票數變化，方向鍵移動，Enter 選取"></svg></div>
+      <div class="legend" id="legend"></div>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
+      <p class="note">顏色是前一屆每 100 票，增加或減少幾票。點地圖換地方（鍵盤：Tab 移到地圖後用方向鍵移動，Enter 選取）。</p>
+    </div>
+    <div>
+      <h2 id="h"></h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="票數變化拆解表"><table id="parts"></table></div>
+      <p id="say"></p>
+      <h3>各鄉鎮放在一起看（每 100 票的增減）</h3>
+      <div class="card"><svg id="dots" role="img"></svg></div>
+      <p class="note">越往左，越多票是因為投票率下降而少的；越往下，越多票是因為得票率下降而少的。圈起來的是選定的地方。前一屆不到 30 票的地方不算比例，沒有畫。</p>
+    </div>
+  </div>
+  <p class="note">得票＝選舉人數 × 有效票比例 × 得票率。三樣同時在變，所以用 Shapley 值平均所有先後順序，加起來剛好等於票數變化；全國的數字是 368 個地方相加。得票率下降不等於支持者改投別人：也可能是支持者沒來、別人的支持者來得多。</p>
+  <h2>二、選民可能怎麼流動（統計推論）</h2>
+  <p class="warn"><b>這不是民調，也沒有人知道真正答案。</b>選票不記名，只有每個村里的總數。下面的數字是從村里總數反推的可能範圍，請看範圍，不要看單一數字。</p>
+  <div class="tabs" id="tabs" role="group" aria-label="哪一種流向"></div>
+  <div class="card"><svg id="flow" role="img"></svg></div>
+  <p class="note" id="flownote"></p>
+  <h3 id="cellh"></h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="流向範圍表"><table id="cells"></table></div>
+  <p class="note">大字是推論的範圍；小字是「數學上不可能超出」的上下界，不加任何假設。灰字表示範圍超過 20 個百分點或那一組人太少，等於從總數分不出來。</p>
+  <h2>這個方法準不準？拿假資料考它</h2>
+  <p id="testsay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="假資料測試成績"><table id="tests"></table></div>
+  <p class="note" id="testnote"></p>
+  <footer>選舉人數、有效票與得票：1996–2024 年總統選舉，368 個鄉鎮市區。流向用 2020、2024 年總統與 2024 年立委政黨票的村里得票，去掉合併計票、資料不齊與界線可能調整過的村里。「沒投或廢票」＝選舉人數減掉投給上面幾組的票。<br>
+  流向的限制：兩屆的選舉人不是同一批人（首投族、遷徙、死亡），這裡把兩屆都換成占當地選舉人的比例；村里的整體結果不能直接推到個人（生態謬誤）；所有算法都假設流向只隨地區與當地政黨強弱變動，如果還有別的規律，真正的數字可能在範圍外。<br>
+  資料：中央選舉委員會選舉資料庫；鄉鎮界：內政部「鄉鎮市區界線(TWD97經緯度)」（2025-03-18 版，已簡化）。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，非官方公告。</footer>
+</main>
+<script src="flow-data.js"></script>
+<script>
+// 得票＝選舉人數 × 有效票比例 × 得票率；a、b＝前後兩屆的 [選舉人數, 有效票, 得票]。src/build_flow.py 的 split() 是同一個算法
+function split(a,b){const f=x=>[x[0],x[1]/x[0],x[2]/x[1]],p=f(a),q=f(b);return[0,1,2].map(i=>{const[j,k]=[0,1,2].filter(x=>x!==i);return(q[i]-p[i])*((p[j]*p[k]+q[j]*q[k])/3+(p[j]*q[k]+q[j]*p[k])/6)})}
+</script>
+<script>
+const $=s=>document.querySelector(s),F=window.FLOW;
+if(!F){$("#ans").innerHTML='資料載入失敗。<button class="again" onclick="location.reload()">重新整理</button>';throw new Error("flow-data.js")}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),f1=x=>x.toFixed(1),sg=(x,t)=>(x>0?"+":x<0?"−":"")+t(Math.abs(x)),int=x=>Math.round(x).toLocaleString();
+const YS=Object.keys(F.t).sort(),PAIRS=YS.slice(1).map((y,i)=>YS[i]+"-"+y).reverse(),NAME={d:"民進黨",k:"國民黨"},PART=["選舉人數","投票率","得票率"],MET={e:0,t:1,s:2,a:3,b:4},WHAT={s:"得票率造成的增減",t:"投票率造成的增減",e:"選舉人數造成的增減",a:"票數總變化",b:"影響最大的是哪一塊"};
+const TI=new Map(F.towns.map((t,i)=>[t[0],i])),county=i=>F.towns[i][0].split("/")[0],full=i=>county(i)+F.towns[i][1];
+const S={y:PAIRS[0],p:"d",m:"s",me:null,f:"p2024"};let rows=[],nation;
+const at=(y,p,i)=>{const t=F.t[y];return[t[0][i],t[1][i],t[p==="d"?2:3][i]]};
+const FEW=30;   // 前一屆不到 30 票，「每 100 票」沒有意義
+function calc(a,b){const v=split(a,b);return{a,b,v,d:b[2]-a[2],r:a[2]<FEW?null:[...v,b[2]-a[2]].map(x=>x/a[2]*100)}}
+function compute(){const[y0,y1]=S.y.split("-"),sum=y=>F.towns.reduce((s,_,i)=>at(y,S.p,i).map((v,j)=>v+s[j]),[0,0,0]);rows=F.towns.map((_,i)=>calc(at(y0,S.p,i),at(y1,S.p,i)));
+  const v=rows.reduce((s,r)=>s.map((x,j)=>x+r.v[j]),[0,0,0]),a=sum(y0),b=sum(y1);nation={a,b,v,d:b[2]-a[2],r:[...v,b[2]-a[2]].map(x=>x/a[2]*100)}}   // 全國＝各鄉鎮相加，才跟地圖對得起來
+const STEP=[-30,-15,-5,5,15,30],LAB=["少 30 以上","少 15–30","少 5–15","差不到 5","多 5–15","多 15–30","多 30 以上"];
+const big=r=>[0,1,2].reduce((m,j)=>Math.abs(r.v[j])>Math.abs(r.v[m])?j:m,0),MAIN=()=>[PREF.none,PREF.yes,PREF.no];
+const color=r=>S.m==="b"?MAIN()[big(r)]:!r.r?PREF.none:PREF.div[STEP.filter(s=>r.r[MET[S.m]]>=s).length];
+function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h),pick=(x,y)=>y.includes(x)?x:y[0];S.y=pick(q.get("y"),PAIRS);S.p=pick(q.get("p"),["d","k"]);S.m=pick(q.get("m"),["s","t","e","a","b"]);S.f=pick(q.get("f"),F.flows.map(f=>f.id));S.me=TI.get(q.get("t"))??null}
+function save(){const q=new URLSearchParams();if(S.y!==PAIRS[0])q.set("y",S.y);if(S.p!=="d")q.set("p",S.p);if(S.m!=="s")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);if(S.f!==F.flows[0].id)q.set("f",S.f);const h=decodeURIComponent(q);history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+const NS="http://www.w3.org/2000/svg",svg=$("#svg"),PATHS=[];svg.setAttribute("viewBox",F.vb.join(" "));
+F.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.append(document.createElementNS(NS,"title"));p.setAttribute("role","button");PATHS.push(p);svg.append(p)});
+const tell=(r,i)=>`${full(i)}：${S.m==="b"?PART[big(r)]:!r.r?`前一屆不到 ${FEW} 票，不算比例`:sg(r.r[MET[S.m]],f1)+" 票／每 100 票"}`;
+function draw(){compute();const[y0,y1]=S.y.split("-"),cs=[...new Set(F.towns.map((_,i)=>county(i)))],cur=S.me===null?"":county(S.me);
+  $("#y").innerHTML=PAIRS.map(y=>`<option value="${y}"${y===S.y?" selected":""}>${y.replace("-"," → ")}</option>`).join("");$("#p").value=S.p;$("#m").value=S.m;
+  $("#c").innerHTML=`<option value="">全國</option>`+cs.map(c=>`<option${c===cur?" selected":""}>${c}</option>`).join("");$("#u").hidden=!cur;$("#u").innerHTML=F.towns.map((t,i)=>county(i)===cur?`<option value="${i}"${i===S.me?" selected":""}>${t[1]}</option>`:"").join("");
+  PATHS.forEach((p,i)=>{const s=tell(rows[i],i);p.setAttribute("fill",color(rows[i]));p.setAttribute("class",i===S.me?"me":"");p.setAttribute("aria-pressed",i===S.me);p.setAttribute("aria-label",s);p.firstChild.textContent=s;p.tabIndex=i===(S.me??0)?0:-1});
+  const f=document.activeElement;if(S.me!==null){svg.append(PATHS[S.me]);if(PATHS.includes(f))f.focus()}
+  const n=nation,w=j=>`${PART[j]} <b>${sg(n.v[j],int)}</b>`;
+  $("#ans").innerHTML=`${y0} 到 ${y1}，${NAME[S.p]}全國${n.d<0?"少":"多"}了 <b>${int(Math.abs(n.d))}</b> 票：${w(0)}、${w(1)}、${w(2)}。`;
+  const r=S.me===null?n:rows[S.me],who=S.me===null?"全國":full(S.me);$("#h").textContent=`${who}　${NAME[S.p]} ${y0} → ${y1}`;
+  const rate=(x,i)=>i?f1(x[i]/x[i-1]*100)+"%":int(x[0]);
+  $("#parts").innerHTML=`<tr><th></th><th>${y0}</th><th>${y1}</th><th>造成幾票</th><th>每 100 票</th></tr>`+[0,1,2].map(j=>`<tr><td>${["選舉人數","有效票比例","得票率"][j]}</td><td>${rate(r.a,j)}</td><td>${rate(r.b,j)}</td><td>${sg(r.v[j],int)}</td><td>${r.r?sg(r.r[j],f1):"—"}</td></tr>`).join("")+`<tr class="me"><td>得票</td><td>${int(r.a[2])}</td><td>${int(r.b[2])}</td><td>${sg(r.d,int)}</td><td>${r.r?sg(r.r[3],f1):"—"}</td></tr>`;
+  const b=big(r),tot=r.v.reduce((s,x)=>s+Math.abs(x),0);$("#say").innerHTML=`影響最大的是<b>${PART[b]}</b>${tot?`，占三塊合計變動的 ${Math.round(Math.abs(r.v[b])/tot*100)}%`:""}。`;
+  legend();dots();save()}
+const legend=()=>$("#legend").innerHTML=(S.m==="b"?PART.map((t,j)=>[MAIN()[j],t+` ${rows.filter(r=>big(r)===j).length} 個`]):[...LAB.map((t,j)=>[PREF.div[j],t]),...(rows.some(r=>!r.r)?[[PREF.none,`前一屆不到 ${FEW} 票`]]:[])]).map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join("");
+function dots(){const s=$("#dots"),W=Math.max(260,s.clientWidth),H=300,L=38,R=10,T=12,Bt=40;s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";const own=rows.map((r,i)=>[r,i]).filter(([r])=>r.r),X=own.map(([r])=>r.r[1]),Y=own.map(([r])=>r.r[2]);
+  const nice=v=>{const m=Math.max(...v.map(Math.abs),5),k=m>100?50:m>50?25:m>20?10:5;return[Math.floor(Math.min(0,...v)/k)*k,Math.ceil(Math.max(0,...v)/k)*k,k]},[x0,x1,kx]=nice(X),[y0,y1,ky]=nice(Y),x=v=>L+(v-x0)/(x1-x0||1)*(W-L-R),y=v=>T+(y1-v)/(y1-y0||1)*(H-T-Bt),lab=v=>v<0?"−"+-v:v;let o="";
+  const sx=kx*Math.ceil((x1-x0)/kx/6),sy=ky*Math.ceil((y1-y0)/ky/7);for(let v=Math.ceil(x0/sx)*sx;v<=x1;v+=sx)o+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H-Bt}" stroke="${v?"var(--line)":"var(--muted)"}"/><text class="m" x="${x(v)}" y="${H-Bt+16}" text-anchor="middle">${lab(v)}</text>`;
+  for(let v=Math.ceil(y0/sy)*sy;v<=y1;v+=sy)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v?"var(--line)":"var(--muted)"}"/><text class="m" x="${L-5}" y="${y(v)+4}" text-anchor="end">${lab(v)}</text>`;
+  o+=`<text class="m" x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">投票率造成的增減</text><text class="m" x="${L+4}" y="${T+10}">↑ 得票率造成的增減</text>`;
+  o+=own.map(([,i],n)=>`<circle data-i="${i}" cx="${f1(x(X[n]))}" cy="${f1(y(Y[n]))}" r="3.6" fill="${PREF.seq[3]}" fill-opacity=".55"><title>${esc(full(i))}　投票率 ${sg(X[n],f1)}　得票率 ${sg(Y[n],f1)}</title></circle>`).join("");
+  const now=S.me===null?null:rows[S.me].r;if(now)o+=`<circle cx="${x(now[1])}" cy="${y(now[2])}" r="7" fill="none" stroke="var(--text)" stroke-width="2.5"/>`;
+  s.innerHTML=o;s.setAttribute("aria-label",`散佈圖：橫軸投票率、縱軸得票率造成的增減。得票率影響最大的有 ${rows.filter(r=>big(r)===2).length} 個地方，投票率 ${rows.filter(r=>big(r)===1).length} 個，選舉人數 ${rows.filter(r=>big(r)===0).length} 個。`)}
+// ---------- 流向 ----------
+const FL=()=>F.flows.find(f=>f.id===S.f),few=(f,i)=>f.n[i]/f.n.reduce((a,b)=>a+b)<.05,rng=(f,i,j)=>[f.lo[i][j],f.hi[i][j]].map(v=>Math.round(v/10)),vague=(f,i,j)=>few(f,i)||f.hi[i][j]-f.lo[i][j]>200;
+const ink=t=>/民進黨/.test(t)?PREF.trio[0]:/國民黨/.test(t)?PREF.trio[1]:/民眾黨/.test(t)?PREF.trio[2]:/親民黨|其他/.test(t)?"var(--muted)":"var(--edge)";
+function sankey(){const f=FL(),s=$("#flow"),W=Math.max(280,s.clientWidth),slim=W<520,H=slim?430:400,G=16,side=slim?84:128,bw=12,all=f.n.reduce((a,b)=>a+b),k=(H-20-G*4)/all;s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";
+  const cols=[...f.cols],amt=f.rows.map((_,i)=>few(f,i)?[...cols.map(()=>0),f.n[i]]:[...f.p[i].map(p=>p/1000*f.n[i]),0]);if(amt.some(r=>r.at(-1)))cols.push("分不出來");
+  const sum=cols.map((_,j)=>amt.reduce((a,r)=>a+r[j],0)),x0=side,x1=W-side-bw;let y=10;const L=f.n.map(n=>{const t=y;y+=n*k+G;return t});y=10;const R=sum.map(n=>{const t=y;y+=n*k+G;return t}),l=[...L],r=[...R];let o="";
+  f.rows.forEach((t,i)=>cols.forEach((c,j)=>{const h=(amt[i][j]||0)*k;if(h<=0)return;const a=l[i],b=r[j],m=(x0+bw+x1)/2;l[i]+=h;r[j]+=h;if(h<.6)return;const u=c==="分不出來",[p,q]=u?[]:rng(f,i,j);
+    o+=`<path d="M${x0+bw},${f1(a)}C${m},${f1(a)} ${m},${f1(b)} ${x1},${f1(b)}V${f1(b+h)}C${m},${f1(b+h)} ${m},${f1(a+h)} ${x0+bw},${f1(a+h)}Z" fill="${ink(t)}" fill-opacity="${u||vague(f,i,j)?.22:.5}"><title>${esc(t)} → ${esc(c)}：${u?"人太少，分不出來":`大約 ${p}–${q}%`}</title></path>`}));
+  const tag=(t,x,y,h,end,n)=>{const z=t.match(/^(2020|總統投)\s?(.*)$/),two=slim&&z?[z[1],z[2]]:[t],c=y+h/2-(two.length-1)*8;return two.map((u,q)=>`<text x="${x}" y="${f1(c+q*16-1)}" text-anchor="${end}">${esc(u)}</text>`).join("")+`<text class="m" x="${x}" y="${f1(c+two.length*16-3)}" text-anchor="${end}">${n}</text>`};
+  f.rows.forEach((t,i)=>o+=`<rect x="${x0}" y="${f1(L[i])}" width="${bw}" height="${f1(Math.max(1,f.n[i]*k))}" fill="${ink(t)}"/>`+tag(t,x0-6,L[i],f.n[i]*k,"end",int(f.n[i]/1e4)+" 萬人"));
+  cols.forEach((t,j)=>o+=`<rect x="${x1}" y="${f1(R[j])}" width="${bw}" height="${f1(Math.max(1,sum[j]*k))}" fill="${ink(t)}"/>`+tag(t,x1+bw+6,R[j],sum[j]*k,"start",""));
+  s.innerHTML=o;s.setAttribute("aria-label",`流向圖：${f.rows.join("、")}流向${cols.join("、")}，數字見下表`);
+  $("#tabs").innerHTML=F.flows.map(g=>`<button data-f="${g.id}" aria-pressed="${g.id===S.f}">${{p2024:"2020 總統 → 2024 總統",pv2024:"2024 總統 → 2024 政黨票"}[g.id]}</button>`).join("");
+  $("#flownote").textContent=`帶子的寬度是各種算法的平均，只用來看大方向；顏色淡的表示範圍太寬。左邊的人數是納入計算的 ${f.villages.toLocaleString()} 個村里的合計，不是全國總數。`;
+  $("#cellh").textContent=S.f==="p2024"?"2020 年這樣投的人，每 100 個在 2024 年大約有幾個…":"總統這樣投的人，每 100 個在政黨票大約有幾個…";
+  $("#cells").innerHTML=`<tr><th></th>${f.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>`+f.rows.map((t,i)=>`<tr><td>${esc(t)}</td>${f.cols.map((_,j)=>{const[a,b]=rng(f,i,j),[c,d]=[f.bl[i][j]/10,f.bh[i][j]/10].map(Math.round);return`<td class="${vague(f,i,j)?"no":""}">${few(f,i)?"分不出來":`<b>${a}–${b}</b>`}<small>界限 ${c}–${d}</small></td>`}).join("")}</tr>`).join("")}
+function tests(){const c=F.check,h=c.reduce((s,x)=>s+x.hit,0),o=c.reduce((s,x)=>s+x.old,0),n=c.reduce((s,x)=>s+x.n,0);
+  $("#testsay").innerHTML=`先假設一套流向，用真的 2020 年村里得票造出假的下一屆，再看方法能不能猜回來。五種情況共 ${n} 格，真正的答案落在範圍裡的有 <b>${h}</b> 格（${Math.round(h/n*100)}%）；如果只用一般教科書的做法，只有 ${o} 格（${Math.round(o/n*100)}%）。`;
+  $("#tests").innerHTML="<tr><th>假設的情況</th><th>這一頁的範圍</th><th>一般做法的範圍</th></tr>"+c.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.hit}/${x.n}</td><td>${x.old}/${x.n}</td></tr>`).join("");
+  $("#testnote").textContent=`「同溫層」指某個黨越強的地方，每個人越容易投它。這種情況下一般做法會很有自信地猜錯，所以這裡把同溫層的強弱都算一遍，再依另一組假資料的成績把範圍往兩邊各放寬 ${F.margin/10} 個百分點。即使如此仍有答案落在範圍外，範圍不是保證。`}
+function pick(i){S.me=S.me===i?null:i;draw()}
+svg.onclick=e=>{const i=PATHS.indexOf(e.target.closest("path"));if(i>=0)pick(i)};
+let mids;   // 方向鍵：往那個方向最近的鄉鎮
+svg.onkeydown=e=>{const i=PATHS.indexOf(e.target);if(i<0||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(i);PATHS[i].focus();return}
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();mids??=PATHS.map(p=>{const b=p.getBBox();return[b.x+b.width/2,b.y+b.height/2]});
+  let best=-1,low=1e9;mids.forEach(([x,y],j)=>{const a=(x-mids[i][0])*d[0]+(y-mids[i][1])*d[1],b=Math.abs((x-mids[i][0])*d[1])+Math.abs((y-mids[i][1])*d[0]);if(j!==i&&a>0&&b<=a&&a+b*2<low){low=a+b*2;best=j}});
+  if(best>=0){PATHS[i].tabIndex=-1;PATHS[best].tabIndex=0;svg.append(PATHS[best]);PATHS[best].focus()}};
+$("#dots").onclick=e=>{const i=e.target.dataset?.i;if(i!==undefined)pick(+i)};
+$("#y").onchange=e=>{S.y=e.target.value;draw()};$("#p").onchange=e=>{S.p=e.target.value;draw()};$("#m").onchange=e=>{S.m=e.target.value;draw()};
+$("#c").onchange=e=>{S.me=e.target.value?F.towns.findIndex((_,i)=>county(i)===e.target.value):null;draw()};$("#u").onchange=e=>{S.me=+e.target.value;draw()};
+$("#tabs").onclick=e=>{const b=e.target.closest("button");if(b){S.f=b.dataset.f;sankey();save();$(`#tabs [data-f="${S.f}"]`).focus()}};
+function exportSpec(){const[y0,y1]=S.y.split("-"),n=nation,who=NAME[S.p];return{file:`票數變化拆解_${who}_${y0}-${y1}`,title:`${who} ${y0} → ${y1}　${WHAT[S.m]}`,maps:[{title:"每 100 票的增減",svg}],
+  lines:[`全國 ${sg(n.d,int)} 票：`+[0,1,2].map(j=>`${PART[j]} ${sg(n.v[j],int)}`).join("、")],note:"得票＝選舉人數 × 有效票比例 × 得票率，用 Shapley 值把票數變化分給三塊，加起來剛好等於總變化。得票率下降不等於支持者改投別人。",
+  source:"中央選舉委員會選舉資料庫；內政部鄉鎮市區界線(TWD97經緯度)。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+  table:{cols:[["縣市","縣市名稱"],["鄉鎮市區","鄉鎮市區名稱"],[`${y0} 得票`,who],[`${y1} 得票`,who],["票數變化","後一屆減前一屆"],["選舉人數造成","票數"],["投票率造成","票數"],["得票率造成","票數"],["影響最大","三塊裡絕對值最大的"]],rows:rows.map((r,i)=>[county(i),F.towns[i][1],r.a[2],r.b[2],r.d,...r.v.map(x=>+f1(x)),PART[big(r)]])}}}
+document.addEventListener("prefs",()=>{draw();sankey()});let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{dots();sankey()},120)});
+addEventListener("hashchange",()=>{read();draw();sankey()});read();tests();draw();sankey();
+</script>
+</body>
+</html>
