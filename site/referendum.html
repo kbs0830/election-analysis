@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>23 案公投，哪些只是藍綠對決</title>
+<meta name="description" content="2004–2026 年 23 案全國性公投，368 個鄉鎮市區的同意率有多少能從藍綠版圖看出來；哪幾案跨出藍綠、各地跟預期差多少、投票率怎麼變。資料：中央選舉委員會、內政部、財政部。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:0 0 6px}
+h3{font-size:14.5px;font-weight:600;margin:14px 0 2px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.bar select,.bar input{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;max-width:100%}
+.bar input{flex:1 1 220px;min-width:0}
+.found button,.again{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+.ans{font-size:17px}b{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border-radius:10px;padding:10px}
+svg{display:block;width:100%}svg text{font:12.5px "Noto Sans TC","Microsoft JhengHei",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#luck{margin-bottom:8px}main>h2{margin-top:32px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid}
+.scroll{overflow-x:auto;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:4px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;white-space:nowrap}th{color:var(--muted);font-size:13px}td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal}
+td button{min-height:40px;border:0;background:none;padding:0;text-align:left;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+tr.me td{background:var(--surface);font-weight:600}tr.gap td{border-top:3px double var(--edge)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.map path{stroke:var(--card);stroke-width:.5px;vector-effect:non-scaling-stroke;cursor:pointer;fill-rule:evenodd}
+.map path.me{stroke:var(--text);stroke-width:2.6px}.map path:focus-visible{outline:none;stroke:var(--accent);stroke-width:4px}
+.map svg{height:auto;max-height:72svh}
+.legend i{border-radius:3px;border:0;width:14px;height:14px}
+.warn{border-left:4px solid var(--accent);background:var(--surface);padding:10px 14px;border-radius:0 8px 8px 0}
+details{margin:0 0 12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.scroll td:first-child,.scroll th:first-child{text-align:left;white-space:normal}#one td:nth-child(2),#one th:nth-child(2),#turn td:nth-child(2),#turn th:nth-child(2){text-align:right}
+#all td:first-child{white-space:nowrap}#all td:nth-child(2){min-width:9em}#one td:first-child{min-width:7em}
+#rank g[data-i]{cursor:pointer}#rank .on text:first-of-type{font-weight:700}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>23 案公投，哪些只是藍綠對決</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">如果知道一個鄉鎮總統選舉投給誰，就能猜中它的公投結果，那一案就跟著藍綠走。猜不中的，才是有別的東西在影響。</p>
+  <p class="ans" id="top"></p>
+  <div class="grid">
+    <div>
+      <h2>跟藍綠版圖有多像</h2>
+      <div class="card"><svg id="rank" role="img" aria-label="23 案的政黨綁定度，數字見下面的總表"></svg></div>
+      <div class="legend" id="key"></div>
+      <p class="note">100% 是各鄉鎮的高低完全照藍綠版圖，0% 是完全無關。線是 5–95% 的區間。點一列換案子。</p>
+    </div>
+    <div>
+      <div class="bar">
+        <select id="k" aria-label="公投案"></select>
+        <select id="m" aria-label="地圖顏色"><option value="e">跟藍綠版圖預期差多少</option><option value="y">同意率</option></select>
+        <select id="c" aria-label="縣市"></select><select id="u" aria-label="鄉鎮市區"></select>
+      </div>
+      <p class="ans" id="ans" aria-live="polite"></p>
+      <div class="card map"><svg id="svg" role="group" aria-label="全台鄉鎮市區，方向鍵移動，Enter 選取"></svg></div>
+      <div class="legend" id="legend"></div>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
+      <p class="note" id="note"></p>
+      <details><summary>這一案的主文與數字</summary><p id="topic"></p><div class="scroll" tabindex="0" role="region" aria-label="這一案的數字"><table id="one"></table></div>
+      <p class="note">後五列是「跟藍綠版圖預期的差」和人口條件的相關，−1 到 1，0 是無關。這是鄉鎮的關係，不能推到個人。</p></details>
+    </div>
+  </div>
+  <h2>兩條軸：藍綠之外，還有一條</h2>
+  <p id="axsay"></p>
+  <div class="grid">
+    <div><h3>每一案在哪裡（數字是案號，「修」是 2022 修憲）</h3><div class="card"><svg id="load" role="img" aria-label="23 案在兩條軸上的位置，數字見下面的總表"></svg></div></div>
+    <div><h3 id="sh"></h3><div class="card"><svg id="town" role="img" aria-label="368 個鄉鎮市區在兩條軸上的位置"></svg></div></div>
+  </div>
+  <p class="note" id="axnote"></p>
+  <h2>綁大選跟單獨投，投票率差多少</h2>
+  <p id="turnsay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="公投投票率"><table id="turn"></table></div>
+  <p class="note">同一天有好幾案時取平均。每次的題目也不一樣，所以差別不全是有沒有綁大選造成的。</p>
+  <h2>總表</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="23 案總表"><table id="all"></table></div>
+  <p class="note">換政黨票：改用不分區政黨票的民進黨、國民黨得票率來猜。加人口：除了藍綠，再加五個人口條件。軸一、軸二是這一案跟兩條軸的相關。</p>
+  <h2>怎麼看才不會看錯</h2>
+  <p class="warn"><b>跟藍綠像，不等於選民只看政黨。</b>也可能是政黨選了支持者本來就在意的題目。這裡只看得出兩張地圖像不像，看不出誰影響誰，也不能推到個人。</p>
+  <p id="early"></p>
+  <footer>算法：各鄉鎮市區的同意率（同意票 ÷ 有效票）對時間最近的總統選舉民進黨、國民黨得票率做加權迴歸，權重是有效票，綁定度是 R²。2004 年用 2004 總統，2008 年用 2008，2018、2021 年用 2020，2022 年以後用 2024。區間是整個縣市一起重抽 1,000 次。兩條軸是 23 案加權相關矩陣的前兩個主成分，再做 varimax 轉軸。<br>
+  限制：公投與總統選舉不是同一天，投票的人也不同（公投從 2018 年起滿 18 歲可以投，總統要滿 20 歲）；同意率相差很小的案子，R² 容易受雜訊影響；2018 年一次投 10 案，彼此很像。<br>
+  資料：中央選舉委員會全國性公民投票、總統、不分區立委選舉；內政部戶政司 112 年底人口、教育程度、原住民身分；財政部 112 年度綜合所得；鄉鎮界：內政部「鄉鎮市區界線(TWD97經緯度)」（2025-03-18 版，已簡化）。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，非官方公告。</footer>
+</main>
+<script src="referendum-data.js"></script>
+<script>
+const $=s=>document.querySelector(s),F=window.REF;
+if(!F){$("#ans").innerHTML='資料載入失敗。<button class="again" data-reload>重新整理</button>';throw new Error("referendum-data.js")}
+const f1=x=>x.toFixed(1),sg=x=>(x>=.05?"+":x<=-.05?"−":"")+f1(Math.abs(x)),s2=x=>(x<=-.005?"−":"")+Math.abs(x).toFixed(2),pc=x=>Math.round(x*100)+"%",TI=new Map(F.towns.map((t,i)=>[t[0],i])),county=i=>F.towns[i][0].split("/")[0],full=i=>county(i)+F.towns[i][1];
+const C=F.cases,yr=c=>c.date.slice(0,4),label=c=>`${yr(c)} ${c.no==="修憲"?"修憲":"第 "+c.no+" 案"}　${c.name}`,EARLY=c=>c.date<"2018",ORDER=C.map((_,i)=>i).sort((a,b)=>+EARLY(C[a])-+EARLY(C[b])||(EARLY(C[a])?a-b:C[b].r2-C[a].r2));
+const S={k:C.findIndex(c=>c.id==="2018-14"),m:"e",me:null};
+const STEP=()=>S.m==="e"?[-5,-2.5,-1,1,2.5,5]:[-15,-8,-3,3,8,15],val=i=>S.m==="e"?F.e[S.k][i]/10:F.y[S.k][i]/10-C[S.k].agree;
+const color=i=>PREF.div[STEP().filter(s=>val(i)>=s).length];
+const tell=i=>`${full(i)}：同意 ${f1(F.y[S.k][i]/10)}%，比藍綠版圖預期${gap(F.e[S.k][i]/10)}`,gap=x=>Math.abs(x)<.05?"一樣":`${x>0?"高":"低"} ${f1(Math.abs(x))} 個百分點`;
+function read(){const q=new URLSearchParams(location.hash.slice(1)),k=C.findIndex(c=>c.id===q.get("k"));S.k=k<0?C.findIndex(c=>c.id==="2018-14"):k;S.m=q.get("m")==="y"?"y":"e";S.me=TI.get(q.get("t")||"")??null}
+function save(){const q=new URLSearchParams();if(C[S.k].id!=="2018-14")q.set("k",C[S.k].id);if(S.m!=="e")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+const NS="http://www.w3.org/2000/svg",svg=$("#svg"),PATHS=[];svg.setAttribute("viewBox",F.vb.join(" "));
+F.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.append(document.createElementNS(NS,"title"));p.setAttribute("role","button");PATHS.push(p);svg.append(p)});
+
+function draw(){const cs=[...new Set(F.towns.map((_,i)=>county(i)))],cur=S.me===null?"":county(S.me),c=C[S.k];
+  $("#k").innerHTML=[...C.keys()].reverse().map(i=>`<option value="${i}"${i===S.k?" selected":""}>${label(C[i])}</option>`).join("");$("#m").value=S.m;
+  $("#c").innerHTML=`<option value="">選一個縣市</option>`+cs.map(x=>`<option${x===cur?" selected":""}>${x}</option>`).join("");$("#u").hidden=!cur;$("#u").innerHTML=F.towns.map((t,i)=>county(i)===cur?`<option value="${i}"${i===S.me?" selected":""}>${t[1]}</option>`:"").join("");
+  const now=PATHS.indexOf(document.activeElement),at=now>=0?now:S.me??0;   // 焦點在地圖上時，Tab 停的位置跟著焦點
+  PATHS.forEach((p,i)=>{const s=tell(i);p.setAttribute("fill",color(i));p.setAttribute("class",i===S.me?"me":"");p.setAttribute("aria-pressed",i===S.me);p.setAttribute("aria-label",s);p.firstChild.textContent=s;p.tabIndex=i===at?0:-1});
+  const f=document.activeElement;if(S.me!==null){svg.append(PATHS[S.me]);if(PATHS.includes(f))f.focus()}
+  $("#ans").innerHTML=S.me===null?`${label(c)}：全國同意 <b>${f1(c.agree)}%</b>，各地高低有 <b>${pc(c.r2)}</b> 能從藍綠版圖看出來。`:`${full(S.me)}同意 <b>${f1(F.y[S.k][S.me]/10)}%</b>（全國 ${f1(c.agree)}%），比藍綠版圖預期<b>${gap(F.e[S.k][S.me]/10)}</b>。`;
+  $("#note").textContent=(S.m==="e"?`用 ${c.base} 總統得票率預期的同意率，跟實際差幾個百分點。`:`跟全國同意率 ${f1(c.agree)}% 比，差幾個百分點。`)+"點地圖換地方（鍵盤：Tab 移到地圖後用方向鍵移動，Enter 選取）。";
+  const s=STEP();$("#legend").innerHTML=[`低 ${-s[0]} 以上`,`低 ${-s[1]}–${-s[0]}`,`低 ${-s[2]}–${-s[1]}`,`差不到 ${s[3]}`,`高 ${s[3]}–${s[4]}`,`高 ${s[4]}–${s[5]}`,`高 ${s[5]} 以上`].map((t,j)=>`<span><i style="background:${PREF.div[j]}"></i>${t}</span>`).join("");
+  $("#topic").textContent=c.topic;
+  $("#one").innerHTML=`<tr><th>項目</th><th>數字</th></tr>`+[["結果",c.pass?"通過":"不通過"],["全國同意率",f1(c.agree)+"%"],["投票率",f1(c.turn)+"%"],["同意率的政黨綁定度",`${pc(c.r2)}（${pc(c.ci[0])}–${pc(c.ci[1])}）`],["投票率的政黨綁定度",pc(c.r2turn)],["跟民進黨得票率的相關",s2(c.r)],["各鄉鎮同意率的差距（標準差）",f1(c.sd)+" 點"],["藍綠猜不中的部分（標準差）",f1(c.rest)+" 點"],...F.demo.map((n,j)=>[n,s2(c.demo[j])])].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+  charts();table();save()}
+function charts(){rank();loads();towns();turnTable()}
+function rank(){const s=$("#rank"),W=Math.max(280,s.clientWidth),row=26,L=Math.min(206,W*.55),R=12,T=22,H=T+C.length*row+52,X=v=>L+Math.max(0,v)*(W-L-R);let o="",y=T;
+  for(const v of[0,.5,1])o+=`<line x1="${f1(X(v))}" x2="${f1(X(v))}" y1="${T}" y2="${H-24}" stroke="var(--line)"/><text class="m" x="${f1(X(v))}" y="${H-8}" text-anchor="${v===1?"end":"middle"}">${v*100}%</text>`;
+  ORDER.forEach((i,n)=>{const c=C[i];if(!n||EARLY(c)!==EARLY(C[ORDER[n-1]])){if(n)y+=24;o+=`<text class="m" x="0" y="${y-7}">${EARLY(c)?"2004、2008 年（差別在投票率）":"2018 年以後"}</text>`}
+    const m=y+row/2;o+=`<g data-i="${i}" class="${i===S.k?"on":""}"><title>${label(c)}：同意率 ${pc(c.r2)}（${pc(c.ci[0])}–${pc(c.ci[1])}），投票率 ${pc(c.r2turn)}</title><rect x="0" y="${y}" width="${W}" height="${row}" fill="${i===S.k?"var(--card)":"transparent"}"/><text x="4" y="${m+4}" textLength="${c.name.length*12.5>L-14?f1(L-14):""}" lengthAdjust="spacingAndGlyphs">${c.name}</text><line x1="${f1(X(c.ci[0]))}" x2="${f1(X(c.ci[1]))}" y1="${m}" y2="${m}" stroke="var(--accent)" stroke-width="2.5"/><rect x="${f1(X(c.r2turn)-4)}" y="${m-4}" width="8" height="8" fill="var(--card)" stroke="var(--muted)" stroke-width="1.6"/><circle cx="${f1(X(c.r2))}" cy="${m}" r="5" fill="var(--accent)"/></g>`;y+=row});
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o.replaceAll(' textLength=""','').replace(/(textLength="[^"]+")|( lengthAdjust="spacingAndGlyphs")/g,(m,a)=>a||m);
+  $("#key").innerHTML='<span><i style="background:var(--accent);border-radius:50%"></i>同意率</span><span><i style="background:var(--card);border:2px solid var(--muted)"></i>投票率</span>'}
+function frame(s,lim,names){const W=Math.max(280,s.clientWidth),H=Math.min(W,440),P=22,X=v=>P+(v+lim)/(2*lim)*(W-2*P),Y=v=>H-P-(v+lim)/(2*lim)*(H-2*P);s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";
+  return{X,Y,W,H,o:`<line x1="${P}" x2="${W-P}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><line y1="${P}" y2="${H-P}" x1="${X(0)}" x2="${X(0)}" stroke="var(--line)"/><text class="m" x="2" y="${H-6}">← ${names[0]}</text><text class="m" x="${W-2}" y="${H-6}" text-anchor="end">${names[1]} →</text><text class="m" x="${X(0)}" y="14" text-anchor="middle">↑ ${names[2]}</text>`}}
+function loads(){const s=$("#load"),q=frame(s,1.12,["同國民黨強的地方","同民進黨強的地方","同支持同婚的地方"]);let o=q.o;const put=[];
+  const at=C.map((c,i)=>[i,q.X(c.load[0]),q.Y(c.load[1])]).sort((a,b)=>a[2]-b[2]),free=(x,y,n)=>!put.some(p=>Math.abs(p[0]-x)<20&&Math.abs(p[1]-y)<14)&&!at.some(p=>p[0]!==n&&Math.abs(p[1]-x)<13&&Math.abs(p[2]-y)<10);
+  at.forEach(([i,x,y])=>{const c=C[i],t=c.no==="修憲"?"修":c.no;let side=1,d=0;   // 案號放在旁邊，擋到別的就換邊、再往上下移
+    for(const v of[0,8,-8,16,-16,24,-24,32,-32,40,-40,50,-50]){const s=[1,-1].find(s=>free(x+s*18,y+v,i));if(s){side=s;d=v;break}}
+    const tx=x+side*11,ty=y+d+4;put.push([x+side*18,y+d]);
+    if(Math.abs(d)>10)o+=`<line x1="${f1(x)}" y1="${f1(y)}" x2="${f1(tx)}" y2="${f1(y+d)}" stroke="var(--muted)" stroke-width=".8"/>`;
+    o+=`<g><title>${label(c)}</title><circle cx="${f1(x)}" cy="${f1(y)}" r="${i===S.k?7:4.5}" fill="${EARLY(c)?"var(--card)":"var(--accent)"}" stroke="${i===S.k?"var(--text)":"var(--accent)"}" stroke-width="1.8"/><text x="${f1(tx)}" y="${f1(ty)}" text-anchor="${side<0?"end":"start"}"${i===S.k?' font-weight="700"':""}>${t}</text></g>`});s.innerHTML=o}
+function towns(){const s=$("#town"),lim=Math.ceil(Math.max(...F.score.flat().map(Math.abs))/50)/2,q=frame(s,lim,["偏國民黨","偏民進黨","偏支持同婚"]),me=S.me??TI.get("台北市/大安")??0;let o=q.o;
+  F.score.forEach(([a,b],i)=>{if(i!==me)o+=`<circle data-t="${i}" cx="${f1(q.X(a/100))}" cy="${f1(q.Y(b/100))}" r="3.2" fill="var(--accent)" fill-opacity=".45"><title>${full(i)}</title></circle>`});
+  const[a,b]=F.score[me],x=q.X(a/100),y=q.Y(b/100),e=x>q.W/2;o+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="var(--text)" stroke="var(--card)" stroke-width="2"/><text x="${f1(x+(e?-12:12))}" y="${f1(y+4)}" text-anchor="${e?"end":"start"}" font-weight="700" stroke="var(--surface)" stroke-width="4" paint-order="stroke">${full(me)}</text>`;s.innerHTML=o;
+  $("#sh").textContent=`每個鄉鎮在哪裡（黑點是${full(me)}${S.me===null?"，選地方會換":""}）`}
+function turnTable(){const t=F.turnout,me=S.me??TI.get("台北市/大安")??0,how={"2018-11-24":"跟縣市長同一天","2021-12-18":"單獨投","2022-11-26":"跟縣市長同一天（修憲）","2025-08-23":"單獨投（部分選區同日罷免立委）","2026-11-28":"跟縣市長同一天"};
+  $("#turn").innerHTML=`<tr><th>投票日</th><th>全國</th><th>${full(me)}</th></tr>`+t.days.map((d,j)=>`<tr><td>${d.slice(0,4)} 年　${how[d]||""}</td><td>${f1(t.nat[j])}%</td><td>${f1(t.town[me][j])}%</td></tr>`).join("")}
+function table(){$("#all").innerHTML="<tr><th>年</th><th>公投案</th><th>同意</th><th>投票率</th><th>綁定度<br>（同意率）</th><th>綁定度<br>（投票率）</th><th>換政黨票</th><th>加人口</th><th>軸一</th><th>軸二</th></tr>"+[...C.keys()].reverse().map(i=>{const c=C[i];return`<tr${i===S.k?' class="me"':""}><td>${yr(c)}</td><td><button data-k="${i}">${c.no==="修憲"?"":c.no+" "}${c.name}</button></td><td>${f1(c.agree)}%</td><td>${f1(c.turn)}%</td><td>${pc(c.r2)}</td><td>${pc(c.r2turn)}</td><td>${pc(c.r2pv)}</td><td>${pc(c.r2demo)}</td><td>${s2(c.load[0])}</td><td>${s2(c.load[1])}</td></tr>`}).join("")}
+const by=id=>C.find(c=>c.id===id),span=(ids,k)=>{const v=ids.map(i=>by(i)[k]),a=pc(Math.min(...v)),b=pc(Math.max(...v));return a===b?a:`${a}–${b}`},GAY=["2018-10","2018-11","2018-12","2018-14","2018-15"],Y21=["2021-17","2021-18","2021-19","2021-20"],OLD=C.filter(EARLY).map(c=>c.id);
+$("#top").innerHTML=`2021 年四案（核四、萊豬、公投綁大選、藻礁）幾乎就是藍綠地圖，綁定度 <b>${span(Y21,"r2")}</b>；18 歲公民權也有 <b>${span(["2022-1"],"r2")}</b>。最不像藍綠地圖的，是 2018 年同性婚姻與性平教育那五案，只有 <b>${span(GAY,"r2")}</b>。`;
+$("#axsay").innerHTML=`把 23 案放在一起看，各地的差別有 <b>${pc(F.eig[0]+F.eig[1])}</b> 可以濃縮成兩條軸。橫軸跟民進黨得票率幾乎一樣（相關 ${s2(F.axis.dpp[0])}）；縱軸跟藍綠無關（${s2(F.axis.dpp[1])}），主要是同性婚姻與性平教育，跟大專以上占比（${s2(F.axis.demo[1][2])}）、所得（${s2(F.axis.demo[1][3])}）比較有關。`;
+$("#axnote").textContent=`空心點是 2004、2008 年的案子，投票的人偏向一邊，位置參考就好。只用 2018 年以後的案子重算，或讓每個投票日一樣重，兩條軸幾乎不變（一致係數最低 ${s2(Math.min(...F.same.late,...F.same.day))}，1 是完全一樣）。第三條軸另占 ${pc(F.eig[2])}，沒有放進來。`;
+const st=F.turnout.step;$("#turnsay").innerHTML=`2018 年綁大選，投票率 ${f1(F.turnout.nat[0])}%；2021 年單獨投掉到 ${f1(F.turnout.nat[1])}%，2022 年綁大選又回到 ${f1(F.turnout.nat[2])}%。2021 年掉的幅度，跟大專以上占比的相關是 ${s2(st["2018→2021"].demo[2])}（占比高的地方掉得少），跟 65 歲以上占比只有 ${s2(st["2018→2021"].demo[0])}；2022 年回升時，跟大專以上占比是 ${s2(st["2021→2022"].demo[2])}（占比高的地方回升得少）。`;
+$("#early").innerHTML=`<b>2004、2008 年要看投票率。</b>那六案只看同意率，綁定度只有 ${span(OLD,"r2")}，像是跟藍綠無關；但有沒有去領票，${span(OLD,"r2turn")} 看得出藍綠。領票的人偏向一邊，剩下的人之間就看不太出藍綠了。<br><b>同婚那五案的數字會隨算法變。</b>改用不分區政黨票來猜，綁定度變成 ${span(GAY,"r2pv")}，仍然遠低於 2021 年四案的 ${span(Y21,"r2pv")}。`;
+function pick(i){S.me=S.me===i?null:i;draw()}
+svg.onclick=e=>{const i=PATHS.indexOf(e.target.closest("path"));if(i>=0)pick(i)};
+let mids;   // 方向鍵：往那個方向最近的鄉鎮
+svg.onkeydown=e=>{const i=PATHS.indexOf(e.target);if(i<0||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(i);PATHS[i].focus();return}
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();mids??=PATHS.map(p=>{const b=p.getBBox();return[b.x+b.width/2,b.y+b.height/2]});
+  let best=-1,low=1e9;mids.forEach(([x,y],j)=>{const a=(x-mids[i][0])*d[0]+(y-mids[i][1])*d[1],b=Math.abs((x-mids[i][0])*d[1])+Math.abs((y-mids[i][1])*d[0]);if(j!==i&&a>0&&b<=a&&a+b*2<low){low=a+b*2;best=j}});
+  if(best>=0){PATHS[i].tabIndex=-1;PATHS[best].tabIndex=0;svg.append(PATHS[best]);PATHS[best].focus()}};
+const choose=i=>{S.k=i;draw()};
+$("#rank").onclick=e=>{const g=e.target.closest("[data-i]");if(g)choose(+g.dataset.i)};$("#all").onclick=e=>{const b=e.target.closest("[data-k]");if(b){const i=b.dataset.k;choose(+i);$(`#all [data-k="${i}"]`).focus()}};$("#town").onclick=e=>{const p=e.target.closest("[data-t]");if(p){S.me=+p.dataset.t;draw()}};
+$("#k").onchange=e=>choose(+e.target.value);$("#m").onchange=e=>{S.m=e.target.value;draw()};$("#c").onchange=e=>{S.me=e.target.value?F.towns.findIndex((_,i)=>county(i)===e.target.value):null;draw()};$("#u").onchange=e=>{S.me=+e.target.value;draw()};
+function exportSpec(){const c=C[S.k],t=S.m==="e"?"跟藍綠版圖預期差多少":"同意率";return{file:`公投_${c.id}_${t}`,title:label(c),maps:[{title:t,svg}],lines:[$("#ans").textContent],note:S.m==="e"?`用 ${c.base} 總統得票率預期的同意率，跟實際差幾個百分點。這是鄉鎮的關係，不能推到個人，也不是因果。`:`跟全國同意率 ${f1(c.agree)}% 比，差幾個百分點。`,
+  source:"中央選舉委員會；內政部鄉鎮市區界線(TWD97經緯度)。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+  table:{cols:[["縣市","縣市名稱"],["鄉鎮市區","鄉鎮市區名稱"],["同意率(%)","同意票除以有效票"],["跟預期差(百分點)",`實際減去用 ${c.base} 總統得票率預期的同意率`],["軸一","藍綠軸，越大越偏民進黨；加權標準差是 1"],["軸二","越大越偏支持同性婚姻；加權標準差是 1"]],rows:F.towns.map((x,i)=>[county(i),x[1],F.y[S.k][i]/10,F.e[S.k][i]/10,F.score[i][0]/100,F.score[i][1]/100])}}}
+document.addEventListener("prefs",draw);let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(charts,120)});
+addEventListener("hashchange",()=>{read();draw()});read();draw();
+</script>
+</body>
+</html>

@@ -146,6 +146,7 @@ def main() -> int:
         run("trajectory")
     if not stale_demographics(PROCESSED / "demographics.csv"):  # 沒有原住民、遷徙的原始檔時少這幾欄，社經模型頁就沿用舊的
         run("bym2")
+        run("build_referendum")
     run("export_json")
     if not a.no_validate:
         run("validate")

@@ -356,7 +356,7 @@ def test_width_and_accessibility(tab, base, width):
 
 
 # ---------- 深色、色盲友善 ----------
-PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
+PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
          "village.html#c=" + quote("新竹市"): "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full"}
 
 
@@ -398,7 +398,7 @@ def test_theme_buttons(tab, base, url):
     until(p, PAGES[url])
     assert p.evaluate("first") == dark
     p.click("[data-pref=theme]")
-    if "twins" not in url and "bellwether" not in url and "flow" not in url and "history" not in url and "model" not in url and "redraw" not in url:  # 這幾頁的圖例只有一種色系，沒有政黨色
+    if "twins" not in url and "bellwether" not in url and "flow" not in url and "history" not in url and "model" not in url and "redraw" not in url and "referendum" not in url:  # 這幾頁的圖例只有一種色系，沒有政黨色
         p.click("[data-pref=cvd]")
         assert p.evaluate(legend) != before
         p.click("[data-pref=cvd]")
@@ -451,6 +451,7 @@ SAVES = [("index.html#ds=P&y=2024", 22, 22, ["2024 總統", "民進黨 14", "國
          ("twins.html", 368, 367, ["大安區", "3 以下"]),
          ("flow.html#p=k&y=2012-2016", 368, 368, ["國民黨 2012 → 2016", "得票率造成的增減", "少 30 以上"]),
          ("history.html#m=t", 368, 368, ["在哪裡明顯轉向", "往下，比較穩固", "名單對算法很敏感"]),
+         ("referendum.html#k=2021-18", 368, 368, ["第 18 案", "禁止萊豬進口", "高 5 以上"]),
          ("model.html#p=k", 368, 368, ["國民黨", "鄰近效應", "高 15 以上"])]
 
 
@@ -733,7 +734,7 @@ def test_history_bad_url(tab, base, h):
     fits(p, "三十年走勢")
 
 
-@pytest.mark.parametrize("page", ["history", "model", "flow"])
+@pytest.mark.parametrize("page", ["history", "model", "flow", "referendum"])
 def test_map_keeps_one_tab_stop(tab, base, page):
     """選取、取消選取之後，地圖仍然只有一個 Tab 停的位置，而且就是焦點所在（#49）。"""
     p = tab()
@@ -743,6 +744,23 @@ def test_map_keeps_one_tab_stop(tab, base, page):
     for k in ("ArrowDown", "Enter", "Enter", "ArrowDown"):
         p.keyboard.press(k)
         assert p.locator("#svg path[tabindex='0']").count() == 1 and p.evaluate("document.activeElement.tabIndex") == 0, k
+
+
+def test_referendum(tab, base):
+    """換案子、換地方：地圖、排行、總表、網址一起變。"""
+    p = tab()
+    p.goto(base + "referendum.html")
+    until(p, PAGES["referendum.html"])
+    assert "同性婚姻" in p.inner_text("#top") and p.locator("#rank g[data-i]").count() == 23
+    p.click("#all button[data-k='17']")   # 2021 第 18 案
+    assert "k=2021-18" in p.url and "禁止萊豬進口" in p.inner_text("#ans") and p.evaluate("document.activeElement.dataset.k") == "17"
+    assert "萊克多巴胺" in p.evaluate("document.querySelector('#topic').textContent") and p.locator("#rank g.on").count() == 1
+    p.select_option("#c", "金門縣")
+    assert "金門縣" in p.inner_text("#ans") and "金門縣" in p.inner_text("#sh") and "金門縣" in p.inner_text("#turn")
+    p.select_option("#m", "y")
+    assert "m=y" in p.url and "全國同意率" in p.inner_text("#note")
+    labels = p.evaluate("[...document.querySelectorAll('#load g text')].map(t=>{const b=t.getBoundingClientRect();return[b.x,b.y+3,b.right,b.bottom-3]})")
+    assert len(labels) == 23 and not any(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for i, a in enumerate(labels) for b in labels[:i])
 
 
 def test_redraw_never_rounds_to_certain(tab, base):
@@ -758,7 +776,7 @@ def test_redraw_never_rounds_to_certain(tab, base):
     assert "100%" not in p.inner_html("#s2") and ">99%" in p.evaluate("document.querySelector('#s2').textContent")
 
 
-@pytest.mark.parametrize("url,want", [("history.html#m=t&x=%", "S.m==='t'"), ("model.html#p=k&x=%", "S.p===1"), ("redraw.html#r=3&x=%", "S.r===3"), ("flow.html#p=k&x=%", "S.p==='k'"),
+@pytest.mark.parametrize("url,want", [("history.html#m=t&x=%", "S.m==='t'"), ("model.html#p=k&x=%", "S.p===1"), ("redraw.html#r=3&x=%", "S.r===3"), ("referendum.html#k=2022-1&x=%", "C[S.k].id==='2022-1'"), ("flow.html#p=k&x=%", "S.p==='k'"),
                                       ("bellwether.html#l=v&x=%", "S.l==='v'"), ("history.html#t=" + quote("嘉義縣/布袋") + "&x=%", "F.towns[S.me][0]==='嘉義縣/布袋'")])
 def test_cut_off_links_keep_the_rest(tab, base, url, want):
     """網址尾巴被截斷留下一個 %，前面的設定要保留（#53）。"""
@@ -807,7 +825,7 @@ def test_lisa_correction(tab, base):
 
 
 # ---------- 安全規則 ----------
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum"])
 def test_injected_code_is_blocked(tab, base, page):
     """就算有人把程式塞進網頁，也不會執行：<script>、onerror=、javascript: 連結三種都試。"""
     p = tab()
@@ -823,7 +841,7 @@ def test_injected_code_is_blocked(tab, base, page):
 BAD = quote('"><img src=x onerror=alert(1)><svg/onload=alert(1)>')
 
 
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum"])
 def test_bad_links_do_not_inject(tab, base, page):
     """網址裡每個參數都塞 HTML：不能變成元素，頁面照常開。"""
     p = tab()
@@ -852,7 +870,7 @@ def test_privacy_note_is_true(tab, base):
     p, out = tab(), []
     p.on("request", lambda r: r.url.startswith((base, "data:", "blob:")) or out.append(r.url))
     stored = "[Object.keys(localStorage).sort(),Object.keys(sessionStorage),document.cookie]"
-    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw"):
+    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum"):
         p.goto(base + page + ".html")
         until(p, "document.readyState==='complete'")
         p.wait_for_timeout(500)
@@ -919,7 +937,7 @@ def test_home_links_to_other_pages(tab, base, width):
     p.goto(base + "index.html")
     until(p, PAGES["index.html"])
     links = p.locator("footer nav a")
-    assert links.count() == 8 and all(links.nth(i).is_visible() for i in range(8))
+    assert links.count() == 9 and all(links.nth(i).is_visible() for i in range(9))
     assert p.evaluate("getComputedStyle(document.querySelector('footer nav')).borderRadius") == "0px"
 
 
