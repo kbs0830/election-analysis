@@ -30,7 +30,7 @@ function mapSvg(m,x,y,w,h,col){   // 頁面樣式寫在 CSS，存成檔案要把
   for(const e of m.svg.children){
     if(e.localName==="defs"){out+=new XMLSerializer().serializeToString(e).replace(/ xmlns="[^"]+"/g,"");continue}
     const c=getComputedStyle(e);
-    if(e.localName==="path"){const fill=e.classList.contains("nodata")?col("--line"):e.classList.contains("me")?col("--card"):e.style.fill||e.getAttribute("fill")||c.fill,dash=c.strokeDasharray;
+    if(e.localName==="path"){const own=e.style.fill||e.getAttribute("fill"),fill=e.classList.contains("nodata")?col("--line"):own&&!(e.classList.contains("me")&&!own.includes("url("))?own:c.fill,dash=c.strokeDasharray;
       out+=`<path d="${e.getAttribute("d")}" fill="${xml(fill.replace(/"/g,""))}" fill-rule="evenodd" stroke="${c.stroke}" stroke-width="${(parseFloat(c.strokeWidth)*u).toPrecision(3)}"${e.style.opacity?` opacity="${e.style.opacity}"`:""}${dash==="none"?"":` stroke-dasharray="${dash.match(/[\d.]+/g).map(v=>+v*u).join(" ")}"`}>${e.querySelector("title")?`<title>${xml(e.querySelector("title").textContent)}</title>`:""}</path>`}
     else if(e.localName==="text")out+=`<text x="${e.getAttribute("x")}" y="${e.getAttribute("y")}" dy=".35em" font-size="${e.getAttribute("font-size")}" font-weight="500" text-anchor="middle" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${parseFloat(c.strokeWidth)||0}" stroke-linejoin="round" paint-order="stroke">${xml(e.textContent)}</text>`;
   }
