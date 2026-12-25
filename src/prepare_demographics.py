@@ -52,16 +52,19 @@ def main() -> None:
     out["college"] = (e.c / e.n * 100).round(2)
     out["income_median"] = pd.Series(inc)
     out["young"] = (a[list(range(20, 40))].sum(axis=1) / a.sum(axis=1) * 100).round(2)
-    ind = [r for r in read("indigenous_11212.csv") if r["總計"].strip().isdigit()]
-    native = [c for c in ind[0] if c.startswith("原住民人口數_")]
-    assert len(native) == 4, native
-    i = pd.DataFrame([{**dict(zip(("county", "tkey"), split_area(r["區域別"]))), "n": int(r["總計"]), "i": sum(int(r[c]) for c in native)} for r in ind]).groupby(["county", "tkey"]).sum()
-    if not (i.n == a.sum(axis=1)).all():
-        raise SystemExit("原住民檔的總人口跟單一年齡人口對不上")
-    out["indigenous"] = (i.i / i.n * 100).round(2)
-    mv = [r for m in range(1, 13) for r in read(f"move_112{m:02}.csv") if r["遷入人數_合計_男"].strip().isdigit()]
-    net = pd.DataFrame([{**dict(zip(("county", "tkey"), split_area(r["區域別"]))), "d": sum(int(r[f"遷入人數_合計_{s}"]) - int(r[f"遷出人數_合計_{s}"]) for s in "男女")} for r in mv]).groupby(["county", "tkey"]).d.sum()
-    out["move"] = (net / a.sum(axis=1) * 1000).round(2)
+    if missing := [n for n in ("indigenous_11212.csv", *(f"move_112{m:02}.csv" for m in range(1, 13))) if not (D / n).exists()]:
+        print(f"沒有 {missing[0]} 等 {len(missing)} 個檔，不算原住民占比與淨遷入率（先跑 fetch_demographics.py）")
+    else:
+        ind = [r for r in read("indigenous_11212.csv") if r["總計"].strip().isdigit()]
+        native = [c for c in ind[0] if c.startswith("原住民人口數_")]
+        assert len(native) == 4, native
+        i = pd.DataFrame([{**dict(zip(("county", "tkey"), split_area(r["區域別"]))), "n": int(r["總計"]), "i": sum(int(r[c]) for c in native)} for r in ind]).groupby(["county", "tkey"]).sum()
+        if not (i.n == a.sum(axis=1)).all():
+            raise SystemExit("原住民檔的總人口跟單一年齡人口對不上")
+        out["indigenous"] = (i.i / i.n * 100).round(2)
+        mv = [r for m in range(1, 13) for r in read(f"move_112{m:02}.csv") if r["遷入人數_合計_男"].strip().isdigit()]
+        net = pd.DataFrame([{**dict(zip(("county", "tkey"), split_area(r["區域別"]))), "d": sum(int(r[f"遷入人數_合計_{s}"]) - int(r[f"遷出人數_合計_{s}"]) for s in "男女")} for r in mv]).groupby(["county", "tkey"]).d.sum()
+        out["move"] = (net / a.sum(axis=1) * 1000).round(2)
     votes = pd.read_csv(PROCESSED / "town_turnout.csv")
     want = {(r.county, r.tkey) for r in votes[(votes.dataset == "P") & (votes.date == "2024-01-13")].itertuples()}
     if set(out.index) != want:

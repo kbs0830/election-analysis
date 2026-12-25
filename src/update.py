@@ -9,10 +9,12 @@
 2028 總統＋立委：中選會公布資料後直接跑 `python src/update.py` 就會自動納入（見 docs/ADD_ELECTION.md）。
 """
 import argparse
+import csv
 import json
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import requests
 
@@ -92,6 +94,14 @@ def run(script: str) -> None:
     subprocess.run([sys.executable, "-X", "utf8", str(SRC / f"{script}.py")], cwd=SRC, check=True)
 
 
+def stale_demographics(f: Path) -> bool:
+    """沒有這個檔，或是舊版、少了後來加的欄位，就要重做。"""
+    if not f.exists():
+        return True
+    with open(f, encoding="utf-8-sig", newline="") as g:
+        return not {"income_median", "indigenous", "young", "move"} <= set(next(csv.reader(g), []))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="只偵測有沒有新的一屆")
@@ -120,7 +130,7 @@ def main() -> int:
         for s in prep:
             run(s)
     run("build_site")
-    if not (PROCESSED / "demographics.csv").exists():  # 人口、教育、所得是固定年度，有了就不重抓
+    if stale_demographics(PROCESSED / "demographics.csv"):  # 人口、教育、所得是固定年度，有了就不重抓
         if not a.skip_fetch:
             run("fetch_demographics")
         run("prepare_demographics")
@@ -134,7 +144,7 @@ def main() -> int:
         run("build_flow")
         run("admin_history")
         run("trajectory")
-    if (PROCESSED.parent / "raw" / "demographics" / "indigenous_11212.csv").exists():
+    if not stale_demographics(PROCESSED / "demographics.csv"):  # 沒有原住民、遷徙的原始檔時少這幾欄，社經模型頁就沿用舊的
         run("bym2")
     run("export_json")
     if not a.no_validate:
