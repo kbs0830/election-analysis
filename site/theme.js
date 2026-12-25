@@ -7,6 +7,10 @@ const nums=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hex=a=>"#"+a.map(v=>Ma
 const lum=h=>{const [r,g,b]=nums(h).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
 const contrast=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
 const mix=(a,b,t)=>{const x=nums(a),y=nums(b);return hex(x.map((v,i)=>v+(y[i]-v)*t))};
+const cbrt=Math.cbrt,lab=h=>{const [r,g,b]=nums(h).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4),p=cbrt(.4122214708*r+.5363325363*g+.0514459929*b),q=cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+  return[.2104542553*p+.793617785*q-.0040720468*s,1.9779984951*p-2.428592205*q+.4505937099*s,.0259040371*p+.7827717662*q-.808675766*s]};
+const unlab=([L,a,b])=>{const p=(L+.3963377774*a+.2158037573*b)**3,q=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;
+  return hex([4.0767416621*p-3.3077115913*q+.2309699292*s,-1.2684380046*p+2.6097574011*q-.3413193965*s,-.0041960863*p-.7034186147*q+1.707614701*s].map(v=>Math.min(255,Math.max(0,255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)))))};
 const DARK="#201e1b";   // 深色模式的地圖底色，跟 theme.css 的 --surface 相同
 const lift=h=>{let c=h;for(let t=.05;contrast(c,DARK)<4&&t<1;t+=.05)c=mix(h,"#ffffff",t);return c};   // 深色底上看不清楚的顏色調亮
 const SAFE={"中國國民黨":"#1f4fa8","民主進步黨":"#d98200","台灣民眾黨":"#38b6c9","無黨籍及未經政黨推薦":"#6b6b6b","親民黨":"#c2448e","新黨":"#efcf3b"};
@@ -17,6 +21,8 @@ const SETS={   // yes／no：公投同意／不同意；seq：弱到強；div：
 const P=window.PREF={dark:false,cvd:false,contrast,mix,
   party:(name,c)=>{const h=P.cvd&&SAFE[name]||c;return P.dark?lift(h):h},
   tint:(h,s)=>mix(P.dark?DARK:"#ffffff",h,s),   // s 越小越接近底色
+  /* 三色混合（OKLab）：w＝三個權重、加起來是 1；三個一樣多時是中間的灰 */
+  blend:w=>{const c=P.trio.map(lab),g=lab(P.div[3]),t=Math.min(1,Math.hypot(...w.map(v=>v-1/3))*2.4);return unlab(g.map((v,i)=>v+(c.reduce((s,x,j)=>s+x[i]*w[j],0)-v)*t))},
   kind:name=>!P.cvd||name==null?"":KIND[name]??"grid",
   ink:c=>lum(c)>.18?"#000000":"#ffffff",
   /* 色塊的 style：顏色加網紋 */
@@ -34,6 +40,7 @@ const P=window.PREF={dark:false,cvd:false,contrast,mix,
     k==="dots"?x.fill():x.stroke();return g.createPattern(c,"repeat")}};
 function apply(){const t=get("theme");P.dark=t==="dark"||t!=="light"&&sys.matches;P.cvd=get("cvd")==="1";
   Object.assign(P,SETS[P.dark?"dark":"light"]);if(P.cvd){P.yes=P.div[6];P.no=P.div[0]}
+  P.trio=(P.cvd?[SAFE["民主進步黨"],SAFE["中國國民黨"],SAFE["台灣民眾黨"]]:["#1b8a3c","#1d4e9e","#e0a800"]).map(h=>P.dark?lift(h):h);   // 三元色圖：民進黨、國民黨、民眾黨。民眾黨的青色夾在藍綠中間分不出來，改用黃色
   root.dataset.theme=P.dark?"dark":"light";root.style.colorScheme=root.dataset.theme;
   for(const [k,v] of [["--yes",P.yes],["--no",P.no],["--s0",P.seq[0]],["--s1",P.seq[3]]])root.style.setProperty(k,v);
   buttons()}

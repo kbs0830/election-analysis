@@ -1,6 +1,6 @@
 /* 存圖與下載資料。按了才載入（theme.js 的 SAVE），首頁、村里、雙胞胎共用。各頁的 exportSpec() 給：
    {file, title, maps:[{title, svg, drop} 或 {title, w, h, draw(倍數)→畫布}], lines:[摘要], note, source, table:{cols:[[欄名, 說明]], rows:[[…]]}}
-   圖卡是一張 SVG（地圖、圖例、摘要、出處），PNG 是把它畫成 2 倍大。CSV：RFC 4180、UTF-8 BOM，每列欄位數相同 */
+   圖卡是一張 SVG（地圖、圖例（key＝另外畫的圖例 {w, h, body}）、摘要、出處），PNG 是把它畫成 2 倍大。CSV：RFC 4180、UTF-8 BOM，每列欄位數相同 */
 (()=>{
 const SITE="election.kbs0830.com",FONT='"Noto Sans TC","Microsoft JhengHei","PingFang TC","Hiragino Sans TC","Heiti TC",sans-serif',WIDTH=1080,PAD=40;
 const xml=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -31,7 +31,7 @@ function mapSvg(m,x,y,w,h,col){   // 頁面樣式寫在 CSS，存成檔案要把
     if(e.localName==="defs"){out+=new XMLSerializer().serializeToString(e).replace(/ xmlns="[^"]+"/g,"");continue}
     const c=getComputedStyle(e);
     if(e.localName==="path"){const fill=e.classList.contains("nodata")?col("--line"):e.classList.contains("me")?col("--card"):e.style.fill||e.getAttribute("fill")||c.fill,dash=c.strokeDasharray;
-      out+=`<path d="${e.getAttribute("d")}" fill="${xml(fill.replace(/"/g,""))}" fill-rule="evenodd" stroke="${c.stroke}" stroke-width="${(parseFloat(c.strokeWidth)*u).toPrecision(3)}"${dash==="none"?"":` stroke-dasharray="${dash.match(/[\d.]+/g).map(v=>v*u).join(" ")}"`}>${e.querySelector("title")?`<title>${xml(e.querySelector("title").textContent)}</title>`:""}</path>`}
+      out+=`<path d="${e.getAttribute("d")}" fill="${xml(fill.replace(/"/g,""))}" fill-rule="evenodd" stroke="${c.stroke}" stroke-width="${(parseFloat(c.strokeWidth)*u).toPrecision(3)}"${e.style.opacity?` opacity="${e.style.opacity}"`:""}${dash==="none"?"":` stroke-dasharray="${dash.match(/[\d.]+/g).map(v=>v*u).join(" ")}"`}>${e.querySelector("title")?`<title>${xml(e.querySelector("title").textContent)}</title>`:""}</path>`}
     else if(e.localName==="text")out+=`<text x="${e.getAttribute("x")}" y="${e.getAttribute("y")}" dy=".35em" font-size="${e.getAttribute("font-size")}" font-weight="500" text-anchor="middle" fill="${c.fill}" stroke="${c.stroke}" stroke-width="${parseFloat(c.strokeWidth)||0}" stroke-linejoin="round" paint-order="stroke">${xml(e.textContent)}</text>`;
   }
   picked.forEach(p=>p.classList.add(m.drop));
@@ -60,6 +60,7 @@ function card(s){   // → {svg, h, shots:[要另外貼上去的畫布]}
   s.maps.forEach((m,i)=>{const x=PAD+i*(w+20);out+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${col("--surface")}"/>`;
     if(m.svg)out+=mapSvg(m,x+10,y+10,w-20,h-20,col);else{const k=Math.min(w/m.w,h/m.h);shots.push({m,x:x+(w-m.w*k)/2,y:y+(h-m.h*k)/2,w:m.w*k,h:m.h*k})}});
   y+=h+14;const L=legend(document.querySelector("#legend"),y,col);out+=L.svg;y=L.y;
+  if(s.key){const k=s.key.h*1.5;out+=`<svg x="${PAD}" y="${y+16}" width="${s.key.w*1.5}" height="${k}" viewBox="0 0 ${s.key.w} ${s.key.h}">${s.key.body.replace(/var\((--\w+)\)/g,(_,v)=>col(v))}</svg>`;y+=k+24}
   if(s.lines.length){y+=6;for(const l of s.lines)say(l,20,text)}
   if(s.note){y+=6;say(s.note,16,muted)}
   y+=24;out+=`<line x1="${PAD}" x2="${WIDTH-PAD}" y1="${y}" y2="${y}" stroke="${col("--line")}" stroke-width="2"/>`;y+=6;

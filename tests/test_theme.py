@@ -20,6 +20,9 @@ CVD = {"紅色盲": [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099
        "藍色盲": [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]]}
 
 
+SAME = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+
+
 def linear(h):
     return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))]
 
@@ -46,7 +49,7 @@ def js():
     parties = {**PARTY_COLOR, "其他黨": FALLBACK_COLOR}
     code = """const out=[];for(const [dark,cvd] of %s){const root={dataset:{},style:{setProperty(){}}};globalThis.window={};
       globalThis.document={documentElement:root,addEventListener(){},querySelectorAll:()=>[]};globalThis.matchMedia=()=>({matches:dark,addEventListener(){}});globalThis.addEventListener=()=>{};globalThis.localStorage={getItem:k=>k==="cvd"&&cvd?"1":null};
-      eval(%s);const P=window.PREF,o={theme:root.dataset.theme,yes:P.yes,no:P.no,seq:P.seq,div:P.div,tie:P.tie,none:P.none,nocmp:P.nocmp,party:{},kind:{},tint:{}};
+      eval(%s);const P=window.PREF,o={theme:root.dataset.theme,yes:P.yes,no:P.no,seq:P.seq,div:P.div,tie:P.tie,none:P.none,nocmp:P.nocmp,party:{},kind:{},tint:{},trio:P.trio,mixed:[[1,0,0],[0,1,0],[0,0,1],[1/3,1/3,1/3],[.5,.5,0],[.5,0,.5],[0,.5,.5]].map(P.blend)};
       for(const [n,c] of Object.entries(%s)){const h=P.party(n,c);o.party[n]=h;o.kind[n]=P.kind(n);o.tint[n]=[.45,.6,.8,1].map(s=>P.tint(h,s))}out.push(o)}console.log(JSON.stringify(out))""" % (
         json.dumps(MODES), json.dumps((ROOT / "site" / "theme.js").read_text(encoding="utf-8")), json.dumps(parties))
     got = json.loads(subprocess.run(["node", "-"], input=code.encode(), capture_output=True, check=True).stdout)
@@ -119,3 +122,14 @@ def test_steps(js, mode):
         assert apart(a, b) >= 6, (a, b)
     light = [sum(w * c for w, c in zip((0.2126, 0.7152, 0.0722), linear(h))) for h in x["seq"]]
     assert light == sorted(light, reverse=not mode[0])
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_three_party_blend(js, mode):
+    """三元色圖：純一黨＝那個角的顏色，三黨一樣多＝灰；三個角跟灰、兩兩之間都分得開（色盲模式用色盲眼睛看）。"""
+    x = js[mode]
+    assert all(abs(int(a[i:i + 2], 16) - int(b[i:i + 2], 16)) <= 1 for a, b in zip([*x["trio"], x["div"][3]], x["mixed"]) for i in (1, 3, 5))
+    for a, b in itertools.combinations(x["mixed"][:4], 2):
+        assert (apart(a, b) if mode[1] else min(100 * sum((p - q) ** 2 for p, q in zip(seen(a, SAME), seen(b, SAME))) ** 0.5, 99)) >= 10, (a, b)
+    for h in x["mixed"]:
+        assert max(contrast(h, "#000000"), contrast(h, "#ffffff")) >= 4.5

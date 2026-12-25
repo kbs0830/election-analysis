@@ -444,6 +444,8 @@ SAVES = [("index.html#ds=P&y=2024", 22, 22, ["2024 總統", "民進黨 14", "國
          ("index.html#ds=P&m=swing&view=pop", 22, 22, ["消長", "增減最高"]),
          ("index.html#ds=P&m=lisa&c=*", 368, 368, ["高得票區"]),
          ("index.html#ds=L&m=pv", 22, 22, ["政黨票"]),
+         ("index.html#ds=P&m=tri&c=*", 368, 368, ["民眾黨比全國高", "民眾黨比例最高", "國民黨"]),
+         ("index.html#ds=P&m=bi&s=i&c=*&b=21", 368, 368, ["所得中位數", "只看：民進黨多 10 點以上", "民國 112 年", "財政部"]),
          ("index.html#ds=V&m=female", 22, 22, ["女性里長占比最高"]),
          ("twins.html", 368, 367, ["大安區", "3 以下"])]
 
@@ -460,7 +462,8 @@ def test_save_card_and_table(tab, base, tmp_path, url, shapes, rows, words):
     svg = save(p, "svg", tmp_path).read_text(encoding="utf-8")
     root = ElementTree.fromstring(svg)
     ns = "{http://www.w3.org/2000/svg}"
-    maps = root.findall(f"{ns}svg")
+    maps = [m for m in root.findall(f"{ns}svg") if not m.get("viewBox").startswith("0 0 240 ")]  # 240 寬的是另外畫的圖例
+    assert len(root.findall(f"{ns}svg")) - len(maps) == ("m=tri" in url or "m=bi" in url)
     assert sum(len(m.findall(f"{ns}path")) for m in maps) == shapes
     text = "".join(root.itertext())
     for w in [*words, "election.kbs0830.com", "中央選舉委員會", "政府資料開放授權條款", "非官方公告"]:
@@ -518,3 +521,61 @@ def test_village_label_outline(tab, base):
         paper = p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--card').trim()")
         assert p.evaluate("(()=>{const c=document.createElement('canvas').getContext('2d');let last;const o=c.strokeText;c.strokeText=function(...a){last=this.strokeStyle;return o.apply(this,a)};sketch(c,300,150,1);zoom(9);sketch(c,300,150,1);return last})()").startswith("rgba(" + ", ".join(str(int(paper[i:i + 2], 16)) for i in (1, 3, 5)))
         p.click("[data-pref=theme]")
+
+
+# ---------- 三黨比例、兩個指標 ----------
+@pytest.mark.parametrize("ds,years", [("P", ["2024"]), ("L", ["2020", "2024"])])
+def test_three_party_map(tab, base, ds, years):
+    """三角形圖例跟著選到的地方移動；三黨都跟全國一樣就是灰色；數字跟明細一致。"""
+    p = tab()
+    p.goto(base + f"index.html#ds={ds}&m=tri&c=*")
+    until(p, "document.querySelectorAll('#svg path').length>300&&!document.querySelector('#key').hidden")
+    assert p.evaluate("avail()") == years
+    assert p.evaluate("PREF.contrast(triCol(triNat()),PREF.div[3])") < 1.02
+    assert p.evaluate("units().every(k=>xval(k)?.every(v=>v>0&&v<100))")
+    seen = set()
+    for k in ("新竹市/東區", "花蓮縣/鳳林"):
+        p.evaluate("k=>{S.sel=k;hoverRender()}", p.evaluate("k=>units().find(x=>x.startsWith(k))", k[:5]))
+        seen.add(p.evaluate("[...document.querySelectorAll('#key path')].at(-1).getAttribute('d')"))
+        shown = [float(x) for x in re.findall(r"([\d.]+)%", p.inner_text("#key"))]
+        assert shown == p.evaluate("xval(S.sel).map(v=>+v.toFixed(1))") and p.inner_text("#key b") in p.inner_text("#panel h2")
+    assert len(seen) == 2
+
+
+@pytest.mark.parametrize("sub", ["t", "i", "c", "a"])
+def test_two_measures_map(tab, base, sub):
+    """九格的數量加起來＝地方數，每格都對得上切點；按一格只留那一類，網址記得住，再按取消。"""
+    p = tab()
+    p.goto(base + f"index.html#ds=P&m=bi&s={sub}&c=*")
+    until(p, "document.querySelectorAll('.nine button').length===9&&document.querySelectorAll('#svg path').length>300")
+    counts = {b.get_attribute("data-b"): int(b.inner_text()) for b in p.query_selector_all(".nine button")}
+    assert sum(counts.values()) == 368 == p.evaluate("units().length")
+    assert all(abs(sum(v for k, v in counts.items() if k[1] == r) - 368 / 3) <= 8 for r in "012"), counts
+    cell = max(counts, key=counts.get)
+    p.click(f"[data-b='{cell}']")
+    bright = "[...document.querySelectorAll('#svg path')].filter(x=>!x.style.opacity).length"
+    until(p, f"{bright}===" + str(counts[cell]))
+    until(p, f"location.hash.includes('b={cell}')")
+    p.reload()
+    until(p, f"document.querySelectorAll('.nine button').length===9&&{bright}===" + str(counts[cell]))
+    p.click(f"[data-b='{cell}']")
+    until(p, f"{bright}===368")
+
+
+def test_two_measures_levels(tab, base):
+    """縣市：投票率、學歷、高齡都有數字；所得只有鄉鎮，自動換到全台鄉鎮；看單一縣市用全台的切點。"""
+    p = tab()
+    p.goto(base + "index.html#ds=P&m=bi&view=hex")
+    for sub in "tca":
+        until(p, "document.querySelectorAll('.nine button').length===9")
+        p.click(f"#subSeg [data-s={sub}]")
+        until(p, f"S.sub==='{sub}'")
+        assert p.evaluate("Object.values(tally).reduce((a,b)=>a+b,0)") == 22
+    p.click("#subSeg [data-s=i]")
+    until(p, "S.county==='*'&&S.sub==='i'")
+    whole = p.evaluate("Object.fromEntries(units().filter(k=>k.startsWith('台南市')).map(k=>[k.split('/')[1],xval(k).cell]))")
+    p.evaluate("go({county:'台南市',sel:null})")
+    until(p, "S.county==='台南市'")
+    assert p.evaluate("Object.fromEntries(units().map(k=>[k,xval(k).cell]))") == whole
+    p.click("#crumb [data-l=c]")
+    until(p, "S.county===null&&S.sub==='t'&&S.metric==='bi'")

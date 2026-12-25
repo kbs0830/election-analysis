@@ -1,4 +1,4 @@
-"""社會經濟資料（村里）→ 每個鄉鎮市區一列 → data/processed/demographics.csv
+"""社會經濟資料（村里）→ 每個鄉鎮市區一列 → data/processed/demographics.csv（縣市加總在 demographics_county.csv）
 
   pop            戶籍人口（112 年 12 月）
   age_median     年齡中位數；age65 65 歲以上占比（%）
@@ -53,6 +53,9 @@ def main() -> None:
     want = {(r.county, r.tkey) for r in votes[(votes.dataset == "P") & (votes.date == "2024-01-13")].itertuples()}
     if set(out.index) != want:
         raise SystemExit(f"鄉鎮對不上：多 {set(out.index) - want}、少 {want - set(out.index)}")
+    # 縣市：人口與學歷直接加總再算；所得沒有縣市的中位數（財政部的檔只到鄉鎮），不自己估
+    ca, ce = a.groupby("county").sum(), e.groupby("county").sum()
+    pd.DataFrame({"pop": ca.sum(axis=1), "age65": (ca[list(range(65, 101))].sum(axis=1) / ca.sum(axis=1) * 100).round(2), "college": (ce.c / ce.n * 100).round(2)}).reset_index().to_csv(PROCESSED / "demographics_county.csv", index=False, encoding="utf-8-sig")
     lost = out[out.isna().any(axis=1)]
     out.reset_index().to_csv(PROCESSED / "demographics.csv", index=False, encoding="utf-8-sig")
     print(f"{len(out)} 個鄉鎮市區，人口 {out['pop'].sum():,}；缺值：{lost.index.tolist()}")

@@ -23,6 +23,7 @@ FIVE_CITIES = {"台北市", "新北市", "台中市", "台南市", "高雄市"}
 KNOWN_MISSING = {("v", "2009/10"): lambda counties: counties - FIVE_CITIES}  # 2010 年 6 月的縣市村里長，中選會沒有得票資料
 errors: list[str] = []
 warns: list[str] = []
+TRIO = ["民主進步黨", "中國國民黨", "台灣民眾黨"]  # spatial_econ.py 的 TRIO
 
 
 def load(name: str) -> dict:
@@ -152,9 +153,30 @@ def check_extra(counties: set[str], towns: dict) -> None:
                 lost = set(x["nat"][a]) & set(x["nat"][b]) - set(swing["ds"][ds["id"]]["nat"].get(b, {}))
                 if lost:
                     errors.append(f"swing.{ds['id']} {b}: 缺縣市 {sorted(lost)}")
+    triples(spatial, counties, full)
     for label, keys, want in (("六角格", carto["hex"], counties), ("縣市圓", carto["circle"][""], counties), ("鄉鎮圓", carto["circle"]["*"], full), ("全台鄉鎮底圖", carto["nation"], full), ("社經資料", spatial["demo"], full), *((f"模型差距 {p}", r, full) for p, r in spatial["resid"].items())):
         if set(keys) != want:
             errors.append(f"{label}: 少 {sorted(want - set(keys))[:5]}、多 {sorted(set(keys) - want)[:5]}")
+
+
+def triples(spatial: dict, counties: set, full: set) -> None:
+    """三元色圖、雙變量地圖的數字：地方齊全，政黨票要跟立委那份資料一樣，切點由小到大。"""
+    leg = load("l.json")
+    for cy, by in spatial["tri"].items():
+        lost = (counties | full) ^ set(by)
+        if lost:
+            errors.append(f"三黨比例 {cy}: 地方不符 {sorted(lost)[:5]}")
+        rows = {**leg["nat"][cy], **{f"{c}/{t}": r for c, x in leg["town"].items() for t, r in x.get(cy, {}).items()}}
+        for k, r in rows.items():
+            for name, _, pct in (r[7] or [[]])[0]:
+                if name in TRIO and abs(by[k][TRIO.index(name)] - pct) > 0.011:
+                    errors.append(f"三黨比例 {cy} {k} {name}: {by[k]} ≠ {pct}")
+    if set(spatial["demoCounty"]) != counties:
+        errors.append("社經資料（縣市）: 縣市不符")
+    for name, x in spatial["cut"].items():
+        for q in ([c for y in x.values() for c in y.values()] if name == "t" else x.values()):
+            if not q[0] < q[1]:
+                errors.append(f"切點 {name}: {q}")
 
 
 def summary(name: str, label: str, d: dict) -> str:
