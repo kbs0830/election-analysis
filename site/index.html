@@ -414,7 +414,7 @@ const TRIO=["民主進步黨","中國國民黨","台灣民眾黨"],TN=["民進�
 const shares=(k,ps)=>{const m=new Map((rec("P",S.cyc,k)?.[0]||[]).map(c=>[D.P_[c[1]],c[2]])),v=ps.map(p=>m.get(p));return v.includes(undefined)?null:v};
 const triCol=v=>{const n=triNat(),w=v.map((x,i)=>(x/n[i])**3),s=w[0]+w[1]+w[2];return PREF.blend(w.map(x=>x/s))};
 /* 兩個指標：橫的是兩大黨差距（−10、+10 點），直的是另一個指標（三等份，切點在 spatial.js 的 cut） */
-const BI={t:["投票率","%",1],i:["所得中位數"," 千元",0],c:["大專以上學歷","%",1],a:["65 歲以上人口","%",1]},SIDE=["國民黨多 10 點以上","差距 10 點以內","民進黨多 10 點以上"],LEVEL=["低","中","高"];
+const BI={t:["投票率","%",1,"投票率"],i:["所得中位數"," 千元",0,"所得"],c:["大專以上學歷","%",1,"學歷"],a:["65 歲以上人口","%",1,"高齡"]},SIDE=["國民黨多 10 點以上","差距 10 點以內","民進黨多 10 點以上"],LEVEL=["低","中","高"];
 const biCut=()=>{const c=window.SPATIAL.cut[S.sub],x=S.sub==="t"?c[S.cyc]:c;return S.county?x.u:x.c};
 function bival(k){const s=shares(k,TRIO.slice(0,2)),[c,u]=place(k),P=window.SPATIAL,x=S.sub==="t"?rec("P",S.cyc,k)?.[2]:c?P.demo[c+"/"+u]?.[{i:3,c:2,a:4}[S.sub]]:P.demoCounty[u]?.[{c:1,a:2}[S.sub]];if(!s||x==null)return null;
   const d=s[0]-s[1],q=biCut();return{d,x,cell:`${d<=-10?0:d>=10?2:1}${x<q[0]?0:x<q[1]?1:2}`}}
@@ -603,13 +603,13 @@ function triKey(){   // 三角形圖例：越靠近哪個角，那一黨在三�
   return{w:240,h:214,body:h}}
 function biKey(){   // 存圖用的 3×3
   let h="";for(let c=0;c<3;c++)for(let r=0;r<3;r++)h+=box3(`d="M${74+c*52} ${4+(2-r)*36}h50v34h-50z"`,`fill:${biCol(""+c+r)};stroke:none;opacity:${S.cell&&S.cell!==""+c+r?.25:1}`);
-  LEVEL.forEach((l,r)=>{h+=box3(`x="66" y="${25+(2-r)*36}"`,"t",(r===2?BI[S.sub][0].slice(0,4):"")+l,"end")});["國民黨多","接近","民進黨多"].forEach((l,c)=>{h+=box3(`x="${99+c*52}" y="128"`,"t",l)});
+  LEVEL.forEach((l,r)=>{h+=box3(`x="66" y="${25+(2-r)*36}"`,"t",BI[S.sub][3]+l,"end")});["國民黨多","接近","民進黨多"].forEach((l,c)=>{h+=box3(`x="${99+c*52}" y="128"`,"t",l)});
   return{w:240,h:134,body:h}}
 function key(){
   const el=$("#key");el.hidden=!isTri()&&!isBi();if(el.hidden){el.innerHTML="";return}
   if(isTri()){const k=triKey(),s=S.sel&&xval(S.sel);el.innerHTML=`<svg viewBox="0 0 ${k.w} ${k.h}" role="img" aria-label="三角形圖例：越靠近哪個角，那一黨的比例越高">${k.body}</svg><p>越靠近哪個角，那一黨在三黨裡的比例越高。小點是每個地方${s?`，圓圈是<b>${esc(unitName(S.sel))}</b>：${xText(s)}`:""}。</p>`;return}
   const t=BI[S.sub][0];
-  el.innerHTML=`<div class="nine" role="group" aria-label="圖例，按一格只看那一類">${[2,1,0].map(r=>`<span>${r===2?t:""}${LEVEL[r]}</span>`+[0,1,2].map(c=>{const id=""+c+r,n=tally[id]||0,bg=biCol(id);return`<button data-b="${id}" aria-pressed="${S.cell===id}" aria-label="${SIDE[c]}、${t}${LEVEL[r]}：${n} 個" style="background:${bg};color:${PREF.ink(bg)}">${n}</button>`}).join("")).join("")}<span></span><span>國民黨多</span><span>接近</span><span>民進黨多</span></div><p>格子裡是${S.county?"鄉鎮市區":"縣市"}數。按一格只看那一類，再按一次取消。</p>`}
+  el.innerHTML=`<div class="nine" role="group" aria-label="圖例，按一格只看那一類">${[2,1,0].map(r=>`<span>${BI[S.sub][3]}${LEVEL[r]}</span>`+[0,1,2].map(c=>{const id=""+c+r,n=tally[id]||0,bg=biCol(id);return`<button data-b="${id}" aria-pressed="${S.cell===id}" aria-label="${SIDE[c]}、${t}${LEVEL[r]}：${n} 個" style="background:${bg};color:${PREF.ink(bg)}">${n}</button>`}).join("")).join("")}<span></span><span>國民黨多</span><span>接近</span><span>民進黨多</span></div><p>格子裡是${S.county?"鄉鎮市區":"縣市"}數。按一格只看那一類，再按一次取消。</p>`}
 
 /* ---- 側欄 ---- */
 function cands(r){return r[0].map((c,i)=>`<div class="cand ${i?"":"w"}"><span class="nm">${PD()?esc(pname(c[1])):`${esc(c[0])} <span class="pt">${esc(pname(c[1]))}</span>`}</span><span>${c[2].toFixed(1)}%</span><div class="bar"><b style="width:${c[2]}%;${psw(c[1])}"></b></div></div>`).join("")}

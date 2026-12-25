@@ -468,7 +468,7 @@ def test_save_card_and_table(tab, base, tmp_path, url, shapes, rows, words):
     text = "".join(root.itertext())
     for w in [*words, "election.kbs0830.com", "中央選舉委員會", "政府資料開放授權條款", "非官方公告"]:
         assert w in text, w
-    assert "var(--" not in svg and "class=" not in svg and all(m.get("fill") for m in root.iter(f"{ns}path"))
+    assert "var(--" not in svg and "class=" not in svg and all(m.get("fill") or "fill:" in m.get("style", "") for m in root.iter(f"{ns}path"))
     png = save(p, "png", tmp_path).read_bytes()
     assert png[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(png[16:20]) == 2160 and int.from_bytes(png[20:24]) == 2 * int(root.get("height"))
     data = json.loads(save(p, "json", tmp_path).read_text(encoding="utf-8"))
