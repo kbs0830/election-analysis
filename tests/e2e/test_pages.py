@@ -794,7 +794,7 @@ def test_catalog_citations(tab, base):
         p.select_option("#style", style)
         assert want in p.inner_text("#cite")
     p.click("#copy")
-    p.wait_for_function("document.querySelector('#done').textContent!==''")
+    until(p, "document.querySelector('#done').textContent!==''")
 
 
 def test_referendum(tab, base):
@@ -847,7 +847,7 @@ def test_export_notes_match_the_view(tab, base):
     until(p, PAGES["model.html"])
     assert p.evaluate("exportSpec().note.includes(f1(mean())+'%')") and "所得中位數（對數）" in p.inner_text("#coef") and "取對數" in p.inner_text("main")
     p.goto(base + "seats.html")
-    assert p.locator("a[href='redraw.html']").count() == 1
+    assert p.locator("main a[href='redraw.html']:not(.nav a)").count() == 1
 
 
 # ---------- 群聚的多重比較校正 ----------
@@ -1058,7 +1058,10 @@ def test_nav_carries_the_town(tab, base, url):
     p.goto(base + url + "#" + quote(CARRY.get(url, "t=高雄市/左營"), safe="=&/"))
     until(p, PLAIN[url])
     want = {u: CARRY.get(u, "t=高雄市/左營") for u in PLAIN}
-    p.wait_for_function("w=>[...document.querySelectorAll('.nav a')].every(a=>decodeURIComponent(a.getAttribute('href').split('#')[1]||'')===w[a.getAttribute('href').split('#')[0]])", arg=want, timeout=5000)
+    for _ in range(50):
+        if nav_hashes(p) == want:
+            break
+        p.wait_for_timeout(100)
     assert nav_hashes(p) == want
 
 
@@ -1079,7 +1082,7 @@ def test_nav_walks_through_pages(tab, base):
     until(p, PAGES["history.html"])
     p.evaluate("location.hash='t=高雄市/左營'")
     for group, url in (("選制", "seats.html"), ("地方", "twins.html"), ("選制", "redraw.html"), ("地圖", "village.html"), ("地圖", "index.html"), ("地方", "profile.html")):
-        p.wait_for_function("u=>document.querySelector(`.nav a[href^='${u}']`).getAttribute('href').includes('左營')", arg=url, timeout=5000)
+        until(p, f"document.querySelector(`.nav a[href^='{url}']`).getAttribute('href').includes('左營')")
         p.click(f".nav button:text-is('{group}')")
         p.click(f".nav a[href^='{url}']")
         p.wait_for_url(re.compile(url.replace(".html", "")))
