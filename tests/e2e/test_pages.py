@@ -356,7 +356,7 @@ def test_width_and_accessibility(tab, base, width):
 
 
 # ---------- 深色、色盲友善 ----------
-PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
+PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
          "village.html#c=" + quote("新竹市"): "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full"}
 
 
@@ -390,7 +390,7 @@ def test_theme_buttons(tab, base, url):
     assert p.evaluate("first") == dark and p.get_attribute("[data-pref=theme]", "aria-pressed") == "true"
     p.emulate_media(color_scheme="light")
     until(p, "document.documentElement.dataset.theme==='light'")
-    legend = "(document.querySelector('#legend')||document.querySelector('#arc')||document.querySelector('.legend')).innerHTML"
+    legend = "(e=>e.innerHTML+[...e.querySelectorAll('i')].map(i=>getComputedStyle(i).backgroundColor))(document.querySelector('#legend')||document.querySelector('#arc')||document.querySelector('.legend'))"
     before = p.evaluate(legend)
     p.click("[data-pref=theme]")
     assert p.evaluate("getComputedStyle(document.body).backgroundColor") == dark and p.evaluate(legend) != before
@@ -731,6 +731,54 @@ def test_history_bad_url(tab, base, h):
     until(p, PAGES["history.html"])
     assert p.evaluate("[S.m,S.me]") == ["c", None]
     fits(p, "三十年走勢")
+
+
+@pytest.mark.parametrize("page", ["history", "model", "flow"])
+def test_map_keeps_one_tab_stop(tab, base, page):
+    """選取、取消選取之後，地圖仍然只有一個 Tab 停的位置，而且就是焦點所在（#49）。"""
+    p = tab()
+    p.goto(base + page + ".html")
+    until(p, PAGES[page + ".html"])
+    p.focus("#svg path[tabindex='0']")
+    for k in ("ArrowDown", "Enter", "Enter", "ArrowDown"):
+        p.keyboard.press(k)
+        assert p.locator("#svg path[tabindex='0']").count() == 1 and p.evaluate("document.activeElement.tabIndex") == 0, k
+
+
+def test_redraw_never_rounds_to_certain(tab, base):
+    """不是百分之百就不能印成 100%（#52）。"""
+    p = tab()
+    p.goto(base + "redraw.html")
+    until(p, PAGES["redraw.html"])
+    assert p.evaluate("C.every(c=>['main','loose','wide'].every(k=>Object.values(F[c][k].seats).flat().every(v=>v>=1||v<=0||pc(v)!=='100%')))")
+    p.goto("about:blank")
+    p.goto(base + "redraw.html#r=7")
+    until(p, PAGES["redraw.html"])
+    assert "99.5%" in p.inner_text("#n2") or "99.6%" in p.inner_text("#n2")
+    assert "100%" not in p.inner_html("#s2") and ">99%" in p.evaluate("document.querySelector('#s2').textContent")
+
+
+@pytest.mark.parametrize("url,want", [("history.html#m=t&x=%", "S.m==='t'"), ("model.html#p=k&x=%", "S.p===1"), ("redraw.html#r=3&x=%", "S.r===3"), ("flow.html#p=k&x=%", "S.p==='k'"),
+                                      ("bellwether.html#l=v&x=%", "S.l==='v'"), ("history.html#t=" + quote("嘉義縣/布袋") + "&x=%", "F.towns[S.me][0]==='嘉義縣/布袋'")])
+def test_cut_off_links_keep_the_rest(tab, base, url, want):
+    """網址尾巴被截斷留下一個 %，前面的設定要保留（#53）。"""
+    p = tab()
+    p.goto(base + url)
+    until(p, want)
+
+
+def test_export_notes_match_the_view(tab, base):
+    p = tab()
+    p.goto(base + "history.html")
+    until(p, PAGES["history.html"])
+    assert "前三屆" in p.evaluate("exportSpec().note")
+    p.select_option("#m", "t")
+    assert "90%" in p.evaluate("exportSpec().note") and "前三屆" not in p.evaluate("exportSpec().note")
+    p.goto(base + "model.html#m=y")
+    until(p, PAGES["model.html"])
+    assert p.evaluate("exportSpec().note.includes(f1(mean())+'%')") and "所得中位數（對數）" in p.inner_text("#coef") and "取對數" in p.inner_text("main")
+    p.goto(base + "seats.html")
+    assert p.locator("a[href='redraw.html']").count() == 1
 
 
 # ---------- 群聚的多重比較校正 ----------

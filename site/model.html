@@ -77,7 +77,7 @@ details{margin:0 0 12px}summary{cursor:pointer;min-height:44px;display:flex;alig
       <h2>每個條件差一截，得票率差幾個百分點</h2>
       <div class="card"><svg id="forest" role="img"></svg></div>
       <div class="legend" id="key"></div>
-      <p class="note">「差一截」是一個標準差。線是 95% 區間，碰到 0 就表示看不出方向。每一條都是其他五個條件相同時的差別。</p>
+      <p class="note">「差一截」是一個標準差；所得先取對數，所以比的是差幾倍，不是差幾元。線是 95% 區間，碰到 0 就表示看不出方向。每一條都是其他五個條件相同時的差別。</p>
       <h2 id="h"></h2>
       <div class="scroll" tabindex="0" role="region" aria-label="這個地方的拆解"><table id="one"></table></div>
     </div>
@@ -106,23 +106,24 @@ const STEP=()=>S.p===2?[-3,-1.5,-.5,.5,1.5,3]:[-15,-8,-3,3,8,15];
 const mean=()=>P().y.reduce((a,b)=>a+b,0)/368,val=i=>S.m==="u"?P().u[i]:P().y[i]-mean();
 const color=i=>PREF.div[STEP().filter(s=>val(i)>=s).length];
 const tell=i=>`${full(i)}：${S.m==="u"?`鄰近效應 ${sg(P().u[i])} 個百分點`:`${NAME[S.p]} ${f1(P().y[i])}%`}`;
-function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h);S.p=Math.max(0,["d","k","t"].indexOf(q.get("p")||"d"));S.m=q.get("m")==="y"?"y":"u";S.me=TI.get(q.get("t")||"")??null}
+function read(){const h=location.hash.slice(1);const q=new URLSearchParams(h);S.p=Math.max(0,["d","k","t"].indexOf(q.get("p")||"d"));S.m=q.get("m")==="y"?"y":"u";S.me=TI.get(q.get("t")||"")??null}
 function save(){const q=new URLSearchParams();if(S.p)q.set("p","dkt"[S.p]);if(S.m!=="u")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
 const NS="http://www.w3.org/2000/svg",svg=$("#svg"),PATHS=[];svg.setAttribute("viewBox",F.vb.join(" "));
 F.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.append(document.createElementNS(NS,"title"));p.setAttribute("role","button");PATHS.push(p);svg.append(p)});
 
 function draw(){const cs=[...new Set(F.towns.map((_,i)=>county(i)))],cur=S.me===null?"":county(S.me),r=P();$("#p").innerHTML=NAME.map((n,i)=>`<option value="${i}"${i===S.p?" selected":""}>${n}</option>`).join("");$("#m").value=S.m;
   $("#c").innerHTML=`<option value="">選一個縣市</option>`+cs.map(c=>`<option${c===cur?" selected":""}>${c}</option>`).join("");$("#u").hidden=!cur;$("#u").innerHTML=F.towns.map((t,i)=>county(i)===cur?`<option value="${i}"${i===S.me?" selected":""}>${t[1]}</option>`:"").join("");
-  PATHS.forEach((p,i)=>{const s=tell(i);p.setAttribute("fill",color(i));p.setAttribute("class",i===S.me?"me":"");p.setAttribute("aria-pressed",i===S.me);p.setAttribute("aria-label",s);p.firstChild.textContent=s;p.tabIndex=i===(S.me??0)?0:-1});
+  const now=PATHS.indexOf(document.activeElement),at=now>=0?now:S.me??0;   // 焦點在地圖上時，Tab 停的位置跟著焦點
+  PATHS.forEach((p,i)=>{const s=tell(i);p.setAttribute("fill",color(i));p.setAttribute("class",i===S.me?"me":"");p.setAttribute("aria-pressed",i===S.me);p.setAttribute("aria-label",s);p.firstChild.textContent=s;p.tabIndex=i===at?0:-1});
   const f=document.activeElement;if(S.me!==null){svg.append(PATHS[S.me]);if(PATHS.includes(f))f.focus()}
   const sure=r.bym6.map((b,k)=>[b,k]).filter(([b])=>b[1]*b[2]>0).sort((a,b)=>Math.abs(b[0][0])-Math.abs(a[0][0]));
   $("#ans").innerHTML=`算進鄰近效應後，跟${NAME[S.p]}得票率看得出關係的有 <b>${sure.length}</b> 個條件：${sure.map(([b,k])=>`${SHORT[k]}越高、得票越${b[0]>0?"高":"低"}`).join("；")}。`;
   $("#note").textContent=(S.m==="u"?"六個條件解釋完之後，鄰居之間還是一起偏高或偏低的部分（百分點）。":`跟 368 個鄉鎮的簡單平均 ${f1(mean())}% 比，差幾個百分點。`)+"點地圖換地方（鍵盤：Tab 移到地圖後用方向鍵移動，Enter 選取）。";
   const s=STEP();$("#legend").innerHTML=[`低 ${-s[0]} 以上`,`低 ${-s[1]}–${-s[0]}`,`低 ${-s[2]}–${-s[1]}`,`差不到 ${s[3]}`,`高 ${s[3]}–${s[4]}`,`高 ${s[4]}–${s[5]}`,`高 ${s[5]} 以上`].map((t,j)=>`<span><i style="background:${PREF.div[j]}"></i>${t}</span>`).join("");
   forest();one();tables();save()}
-function forest(){const r=P(),s=$("#forest"),W=Math.max(270,s.clientWidth),row=50,T=8,H=T+6*row+30,L=104,R=14,all=[...r.ols6,...r.bym6].flat(),a=Math.min(0,...all),b=Math.max(0,...all),pad=(b-a)*.05,X=v=>L+(v-a+pad)/(b-a+2*pad)*(W-L-R),st=b-a>14?5:b-a>6?2:1;let o="";
+function forest(){const r=P(),s=$("#forest"),W=Math.max(270,s.clientWidth),row=50,T=8,H=T+6*row+30,L=126,R=14,all=[...r.ols6,...r.bym6].flat(),a=Math.min(0,...all),b=Math.max(0,...all),pad=(b-a)*.05,X=v=>L+(v-a+pad)/(b-a+2*pad)*(W-L-R),st=b-a>14?5:b-a>6?2:1;let o="";
   for(let v=Math.ceil(a/st)*st;v<=b;v+=st)o+=`<line x1="${f1(X(v))}" x2="${f1(X(v))}" y1="${T}" y2="${H-26}" stroke="${v?"var(--line)":"var(--text)"}"/><text class="m" x="${f1(X(v))}" y="${H-8}" text-anchor="middle">${v<0?"−"+-v:v}</text>`;
-  SHORT.forEach((n,k)=>{const y=T+k*row+row/2;o+=`<text x="${L-10}" y="${y+4}" text-anchor="end">${n}</text>`;[[r.ols6[k],y-8,"var(--muted)","一般迴歸"],[r.bym6[k],y+8,"var(--accent)","加鄰近效應"]].forEach(([q,z,c,t],j)=>{o+=`<g><title>${n}，${t}：${sg(q[0])}（${sg(q[1])} 到 ${sg(q[2])}）</title><line x1="${f1(X(q[1]))}" x2="${f1(X(q[2]))}" y1="${z}" y2="${z}" stroke="${c}" stroke-width="2.5"/>${j?`<circle cx="${f1(X(q[0]))}" cy="${z}" r="5" fill="${c}"/>`:`<rect x="${f1(X(q[0])-4)}" y="${z-4}" width="8" height="8" fill="${c}"/>`}</g>`})});
+  F.vars.forEach((n,k)=>{const y=T+k*row+row/2;o+=`<text x="${L-10}" y="${y+4}" text-anchor="end">${n}</text>`;[[r.ols6[k],y-8,"var(--muted)","一般迴歸"],[r.bym6[k],y+8,"var(--accent)","加鄰近效應"]].forEach(([q,z,c,t],j)=>{o+=`<g><title>${n}，${t}：${sg(q[0])}（${sg(q[1])} 到 ${sg(q[2])}）</title><line x1="${f1(X(q[1]))}" x2="${f1(X(q[2]))}" y1="${z}" y2="${z}" stroke="${c}" stroke-width="2.5"/>${j?`<circle cx="${f1(X(q[0]))}" cy="${z}" r="5" fill="${c}"/>`:`<rect x="${f1(X(q[0])-4)}" y="${z-4}" width="8" height="8" fill="${c}"/>`}</g>`})});
   s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o;s.setAttribute("aria-label",`六個條件跟${NAME[S.p]}得票率的關係，數字見下面的係數表`);
   $("#key").innerHTML='<span><i style="background:var(--accent);border-radius:50%"></i>加鄰近效應</span><span><i style="background:var(--muted)"></i>一般迴歸</span>'}
 function one(){const i=S.me??TI.get("台北市/大安")??0,r=P(),x=F.x[i];$("#h").textContent=full(i)+(S.me===null?"（例子，點地圖換地方）":"");const fit=r.y[i]-r.u[i]-r.v[i];
@@ -131,7 +132,7 @@ function tables(){const r=P(),M=[["一般迴歸，三個條件","ols3"],["一般
   $("#cmp").innerHTML="<tr><th>算法</th><th>沒解釋到的像不像鄰居</th><th>猜錯幾點</th></tr>"+M.map(([n,k])=>`<tr><td>${n}</td><td>${Math.abs(mo(k)).toFixed(2)}</td><td>${f1(r.loo[k])}</td></tr>`).join("");
   $("#cmpsay").innerHTML=`一般迴歸沒解釋到的部分，鄰居之間非常像（${r.moran.ols6.toFixed(2)}），所以它的區間不可信。加進鄰近效應後降到接近 0，蓋住再猜的誤差也從 ${f1(r.loo.ols6)} 點降到 <b>${f1(r.loo.bym6)}</b> 點。但群聚不是被解釋掉，是被移到鄰近效應那一項：六個條件沒解釋到的差異裡，約 <b>${Math.round(r.phi6[0]*100)}%</b> 是鄰居一起偏的（區間 ${Math.round(r.phi6[1]*100)}–${Math.round(r.phi6[2]*100)}%）。`;
   const c=(q)=>q?`${sg(q[0])}<br><small>${sg(q[1])} ~ ${sg(q[2])}</small>`:"—";
-  $("#coef").innerHTML="<tr><th>條件</th><th>一般，三個</th><th>加權，三個</th><th>一般，六個</th><th>加權，六個</th><th>加鄰近，三個</th><th>加鄰近，六個</th></tr>"+SHORT.map((n,k)=>`<tr><td>${n}</td>${["ols3","wls3","ols6","wls6","bym3","bym6"].map(z=>`<td>${c(r[z][k])}</td>`).join("")}</tr>`).join("")}
+  $("#coef").innerHTML="<tr><th>條件</th><th>一般，三個</th><th>加權，三個</th><th>一般，六個</th><th>加權，六個</th><th>加鄰近，三個</th><th>加鄰近，六個</th></tr>"+F.vars.map((n,k)=>`<tr><td>${n}</td>${["ols3","wls3","ols6","wls6","bym3","bym6"].map(z=>`<td>${c(r[z][k])}</td>`).join("")}</tr>`).join("")}
 $("#vif").textContent=String(Math.max(...F.vif));
 $("#warn").innerHTML="<b>不能說「某種人投給某黨」。</b>這裡比的是鄉鎮跟鄉鎮。例如原住民占比高的鄉鎮某黨得票高，不等於那裡的原住民都投那個黨，也不代表是原住民身分造成的。";
 $("#testsay").textContent=`用知道答案的假資料試了 ${F.check.times} 次（鄰近效應的強度照真實資料）：加鄰近效應的 95% 區間，有 ${F.check.bym}% 蓋到正確答案；一般迴歸只有 ${F.check.ols}%，也就是區間太窄。`;
@@ -143,7 +144,7 @@ svg.onkeydown=e=>{const i=PATHS.indexOf(e.target);if(i<0||e.ctrlKey||e.metaKey||
   let best=-1,low=1e9;mids.forEach(([x,y],j)=>{const a=(x-mids[i][0])*d[0]+(y-mids[i][1])*d[1],b=Math.abs((x-mids[i][0])*d[1])+Math.abs((y-mids[i][1])*d[0]);if(j!==i&&a>0&&b<=a&&a+b*2<low){low=a+b*2;best=j}});
   if(best>=0){PATHS[i].tabIndex=-1;PATHS[best].tabIndex=0;svg.append(PATHS[best]);PATHS[best].focus()}};
 $("#p").onchange=e=>{S.p=+e.target.value;draw()};$("#m").onchange=e=>{S.m=e.target.value;draw()};$("#c").onchange=e=>{S.me=e.target.value?F.towns.findIndex((_,i)=>county(i)===e.target.value):null;draw()};$("#u").onchange=e=>{S.me=+e.target.value;draw()};
-function exportSpec(){const t=S.m==="u"?"鄰近效應":"實際得票率";return{file:`社經模型_${NAME[S.p]}_${t}`,title:`2024 總統　${NAME[S.p]}　${t}`,maps:[{title:t,svg}],lines:[$("#ans").textContent],note:S.m==="u"?"六個社經條件解釋完之後，鄰居之間還是一起偏高或偏低的部分（百分點）。這是鄉鎮的平均關係，不能推到個人，也不是因果。":"跟 368 個鄉鎮的簡單平均比。",
+function exportSpec(){const t=S.m==="u"?"鄰近效應":"實際得票率";return{file:`社經模型_${NAME[S.p]}_${t}`,title:`2024 總統　${NAME[S.p]}　${t}`,maps:[{title:t,svg}],lines:[$("#ans").textContent],note:S.m==="u"?"六個社經條件解釋完之後，鄰居之間還是一起偏高或偏低的部分（百分點）。這是鄉鎮的平均關係，不能推到個人，也不是因果。":`跟 368 個鄉鎮的簡單平均 ${f1(mean())}% 比，差幾個百分點。`,
   source:"中央選舉委員會；內政部戶政司；財政部；內政部鄉鎮市區界線(TWD97經緯度)。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
   table:{cols:[["縣市","縣市名稱"],["鄉鎮市區","鄉鎮市區名稱"],["得票率(%)",NAME[S.p]+"，2024 總統"],["鄰近效應(百分點)","後驗平均"],["自己的差異(百分點)","後驗平均"],...SHORT.map((n,k)=>[n+"("+UNIT[k].trim()+")","112 年"])],rows:F.towns.map((x,i)=>[county(i),x[1],P().y[i],P().u[i],P().v[i],...F.x[i]])}}}
 document.addEventListener("prefs",draw);let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(forest,120)});

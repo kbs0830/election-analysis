@@ -110,18 +110,19 @@ const STEP=[-5,-3,-1,1,3,5],LAB=["低了 5 點以上","低了 3–5 點","低了
 const KIND=t=>t?(t[4]>0?(t[3]?6:4):(t[3]?0:2)):3,TLAB={6:"往上，比較穩固",4:"往上，換起始年就不成立",3:"看不出明顯轉向",2:"往下，換起始年就不成立",0:"往下，比較穩固"};
 const color=i=>S.m==="t"?(F.turn[i]?PREF.div[KIND(F.turn[i])]:PREF.none):PREF.div[STEP.filter(s=>CH[i]>=s).length];
 const turnText=t=>`${YS[t[0]]} 年起跟全國比${t[4]>0?"變高":"變低"}`,tell=i=>`${full(i)}：${S.m==="t"?(F.turn[i]?turnText(F.turn[i])+(F.turn[i][3]?"（比較穩固）":""):"看不出明顯轉向"):`跟全國比，後三屆比前三屆${CH[i]>=0?"高":"低"} ${f1(Math.abs(CH[i]))} 個百分點`}`;
-function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h);S.m=q.get("m")==="t"?"t":"c";S.me=TI.get(q.get("t")||"")??null}
+function read(){const h=location.hash.slice(1);const q=new URLSearchParams(h);S.m=q.get("m")==="t"?"t":"c";S.me=TI.get(q.get("t")||"")??null}
 function save(){const q=new URLSearchParams();if(S.m!=="c")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
 const NS="http://www.w3.org/2000/svg",svg=$("#svg"),PATHS=[];svg.setAttribute("viewBox",F.vb.join(" "));
 F.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.append(document.createElementNS(NS,"title"));p.setAttribute("role","button");PATHS.push(p);svg.append(p)});
 const FIRST=TI.get("嘉義縣/布袋")??0;   // 還沒選地方時，折線圖拿來當例子
 function draw(){const cs=[...new Set(F.towns.map((_,i)=>county(i)))],cur=S.me===null?"":county(S.me);$("#m").value=S.m;
   $("#c").innerHTML=`<option value="">選一個縣市</option>`+cs.map(c=>`<option${c===cur?" selected":""}>${c}</option>`).join("");$("#u").hidden=!cur;$("#u").innerHTML=F.towns.map((t,i)=>county(i)===cur?`<option value="${i}"${i===S.me?" selected":""}>${t[1]}</option>`:"").join("");
-  PATHS.forEach((p,i)=>{const s=tell(i);p.setAttribute("fill",color(i));p.setAttribute("class",i===S.me?"me":"");p.setAttribute("aria-pressed",i===S.me);p.setAttribute("aria-label",s);p.firstChild.textContent=s;p.tabIndex=i===(S.me??0)?0:-1});
+  const now=PATHS.indexOf(document.activeElement),at=now>=0?now:S.me??0;   // 焦點在地圖上時，Tab 停的位置跟著焦點
+  PATHS.forEach((p,i)=>{const s=tell(i);p.setAttribute("fill",color(i));p.setAttribute("class",i===S.me?"me":"");p.setAttribute("aria-pressed",i===S.me);p.setAttribute("aria-label",s);p.firstChild.textContent=s;p.tabIndex=i===at?0:-1});
   const f=document.activeElement;if(S.me!==null){svg.append(PATHS[S.me]);if(PATHS.includes(f))f.focus()}
   const T=F.turn.filter(Boolean),ok=T.filter(t=>t[3]),n=YS.map((_,j)=>T.filter(t=>t[0]===j).length),top=n.indexOf(Math.max(...n)),up=CH.filter(x=>x>=1).length,dn=CH.filter(x=>x<=-1).length;
   $("#ans").innerHTML=S.m==="t"?`368 個鄉鎮市區裡，<b>${T.length}</b> 個有明顯轉向，其中 <b>${ok.length}</b> 個換了起始年仍然成立；最多的是 ${YS[top]} 年（${n[top]} 個）。`:`跟全國比，民進黨得票率後三屆（2016–2024）比前三屆（2000–2008）高 1 點以上的有 <b>${up}</b> 個地方，低 1 點以上的有 <b>${dn}</b> 個。`;
-  $("#note").textContent=(S.m==="t"?`機率 ${F.sure*100}% 以上才標出來。`:"先算每一屆民進黨得票率跟全國差幾個百分點，再拿後三屆平均減前三屆平均。")+"點地圖換地方（鍵盤：Tab 移到地圖後用方向鍵移動，Enter 選取）。";
+  $("#note").textContent=(S.m==="t"?`機率 ${F.sure*100}% 以上才標出來；變高、變低是跟轉向前那一段比，不是跟 1996 年比。`:"先算每一屆民進黨得票率跟全國差幾個百分點，再拿後三屆平均減前三屆平均。")+"點地圖換地方（鍵盤：Tab 移到地圖後用方向鍵移動，Enter 選取）。";
   $("#legend").innerHTML=(S.m==="t"?[6,4,3,2,0].map(k=>[k===3?PREF.none:PREF.div[k],TLAB[k]+` ${F.turn.filter(t=>KIND(t)===k).length} 個`]):LAB.map((t,j)=>[PREF.div[j],t])).map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join("");
   one();save()}
 function one(){const i=S.me??FIRST,t=F.turn[i],p=F.p[i].map(x=>x/1000),y=F.share[i].map(x=>x/100),s=$("#line"),W=Math.max(260,s.clientWidth),H=250,L=34,R=12,B=26,top=Math.min(100,Math.ceil((Math.max(...y,...F.nat)+3)/10)*10),X=j=>L+10+(+F.dates[j].slice(0,4)-1996)/28*(W-L-R-20),Y=v=>12+(top-v)/top*(H-12-B);let o="";
@@ -153,7 +154,7 @@ svg.onkeydown=e=>{const i=PATHS.indexOf(e.target);if(i<0||e.ctrlKey||e.metaKey||
   if(best>=0){PATHS[i].tabIndex=-1;PATHS[best].tabIndex=0;svg.append(PATHS[best]);PATHS[best].focus()}};
 for(const id of ["#solid","#weak"])$(id).onclick=e=>{const b=e.target.closest("button");if(b){S.me=+b.dataset.i;draw();$("#h").scrollIntoView({block:"center"})}};
 $("#m").onchange=e=>{S.m=e.target.value;draw()};$("#c").onchange=e=>{S.me=e.target.value?F.towns.findIndex((_,i)=>county(i)===e.target.value):null;draw()};$("#u").onchange=e=>{S.me=+e.target.value;draw()};
-function exportSpec(){const t=S.m==="t"?"在哪裡明顯轉向":"跟全國比，前後差多少";return{file:`三十年走勢_${t}`,title:`三十年走勢　${t}`,maps:[{title:"民進黨總統得票率，跟全國比",svg}],lines:[$("#ans").textContent],note:"前＝2000–2008 三屆平均，後＝2016–2024 三屆平均。轉向的名單對算法很敏感，只描述過去，不說明原因。",
+function exportSpec(){const t=S.m==="t"?"在哪裡明顯轉向":"跟全國比，前後差多少";return{file:`三十年走勢_${t}`,title:`三十年走勢　${t}`,maps:[{title:"民進黨總統得票率，跟全國比",svg}],lines:[$("#ans").textContent],note:(S.m==="t"?`機率 ${F.sure*100}% 以上才標出來；方向是跟轉向前那一段比。名單對算法很敏感。`:"每一屆民進黨得票率跟全國的差距，後三屆（2016–2024）平均減前三屆（2000–2008）平均。")+"只描述過去，不說明原因。",
   source:"中央選舉委員會選舉資料庫；內政部鄉鎮市區界線(TWD97經緯度)。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
   table:{cols:[["縣市","縣市名稱"],["鄉鎮市區","鄉鎮市區名稱"],...YS.map(y=>[`${y} 得票率(%)`,"民進黨總統得票率"]),["跟全國比的前後差(百分點)","後三屆平均減前三屆平均"],["轉向","哪一屆起，沒有就空白"],["方向","跟全國比變高或變低"],["轉向機率(%)","所有切法的機率合計"],["比較穩固","只看 2000 年起也成立"]],
     rows:F.towns.map((x,i)=>{const t=F.turn[i];return[county(i),x[1],...F.share[i].map(v=>v/100),Math.round(CH[i]*100)/100,t?+YS[t[0]]:null,t?(t[4]>0?"變高":"變低"):null,F.p[i][3]/10,t?(t[3]?"是":"否"):null]})}}}

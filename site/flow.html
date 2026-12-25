@@ -120,7 +120,7 @@ function compute(){const[y0,y1]=S.y.split("-"),sum=y=>F.towns.reduce((s,_,i)=>at
 const STEP=[-30,-15,-5,5,15,30],LAB=["少 30 以上","少 15–30","少 5–15","差不到 5","多 5–15","多 15–30","多 30 以上"];
 const big=r=>[0,1,2].reduce((m,j)=>Math.abs(r.v[j])>Math.abs(r.v[m])?j:m,0),MAIN=()=>[PREF.none,PREF.yes,PREF.no];
 const color=r=>S.m==="b"?MAIN()[big(r)]:!r.r?PREF.none:PREF.div[STEP.filter(s=>r.r[MET[S.m]]>=s).length];
-function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h),pick=(x,y)=>y.includes(x)?x:y[0];S.y=pick(q.get("y"),PAIRS);S.p=pick(q.get("p"),["d","k"]);S.m=pick(q.get("m"),["s","t","e","a","b"]);S.f=pick(q.get("f"),F.flows.map(f=>f.id));S.me=TI.get(q.get("t"))??null}
+function read(){const h=location.hash.slice(1);const q=new URLSearchParams(h),pick=(x,y)=>y.includes(x)?x:y[0];S.y=pick(q.get("y"),PAIRS);S.p=pick(q.get("p"),["d","k"]);S.m=pick(q.get("m"),["s","t","e","a","b"]);S.f=pick(q.get("f"),F.flows.map(f=>f.id));S.me=TI.get(q.get("t"))??null}
 function save(){const q=new URLSearchParams();if(S.y!==PAIRS[0])q.set("y",S.y);if(S.p!=="d")q.set("p",S.p);if(S.m!=="s")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);if(S.f!==F.flows[0].id)q.set("f",S.f);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
 const NS="http://www.w3.org/2000/svg",svg=$("#svg"),PATHS=[];svg.setAttribute("viewBox",F.vb.join(" "));
 F.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.append(document.createElementNS(NS,"title"));p.setAttribute("role","button");PATHS.push(p);svg.append(p)});
@@ -128,7 +128,8 @@ const tell=(r,i)=>`${full(i)}：${S.m==="b"?PART[big(r)]:!r.r?`前一屆不到 $
 function draw(){compute();const[y0,y1]=S.y.split("-"),cs=[...new Set(F.towns.map((_,i)=>county(i)))],cur=S.me===null?"":county(S.me);
   $("#y").innerHTML=PAIRS.map(y=>`<option value="${y}"${y===S.y?" selected":""}>${y.replace("-"," → ")}</option>`).join("");$("#p").value=S.p;$("#m").value=S.m;
   $("#c").innerHTML=`<option value="">全國</option>`+cs.map(c=>`<option${c===cur?" selected":""}>${c}</option>`).join("");$("#u").hidden=!cur;$("#u").innerHTML=F.towns.map((t,i)=>county(i)===cur?`<option value="${i}"${i===S.me?" selected":""}>${t[1]}</option>`:"").join("");
-  PATHS.forEach((p,i)=>{const s=tell(rows[i],i);p.setAttribute("fill",color(rows[i]));p.setAttribute("class",i===S.me?"me":"");p.setAttribute("aria-pressed",i===S.me);p.setAttribute("aria-label",s);p.firstChild.textContent=s;p.tabIndex=i===(S.me??0)?0:-1});
+  const now=PATHS.indexOf(document.activeElement),at=now>=0?now:S.me??0;   // 焦點在地圖上時，Tab 停的位置跟著焦點
+  PATHS.forEach((p,i)=>{const s=tell(rows[i],i);p.setAttribute("fill",color(rows[i]));p.setAttribute("class",i===S.me?"me":"");p.setAttribute("aria-pressed",i===S.me);p.setAttribute("aria-label",s);p.firstChild.textContent=s;p.tabIndex=i===at?0:-1});
   const f=document.activeElement;if(S.me!==null){svg.append(PATHS[S.me]);if(PATHS.includes(f))f.focus()}
   const n=nation,w=j=>`${PART[j]} <b>${sg(n.v[j],int)}</b>`;
   $("#ans").innerHTML=`${y0} 到 ${y1}，${NAME[S.p]}全國${n.d<0?"少":"多"}了 <b>${int(Math.abs(n.d))}</b> 票：${w(0)}、${w(1)}、${w(2)}。`;

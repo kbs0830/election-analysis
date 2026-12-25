@@ -96,7 +96,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 let STEPS;const steps=()=>STEPS=[3,6,10,15,1e9].map((v,i)=>[v,PREF.seq[4-i]]),color=d=>STEPS.find(s=>d<s[0])[1];
 const S={me:0,vs:null,kinds:"PLR",out:false,far:false,from:""};let dist=[],rank=[],order=[];
 const at=k=>T.towns.findIndex(t=>t[0]===k);
-function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h),i=at(q.get("t"));S.me=i<0?at("台北市/大安"):i;const k=[..."PLR"].filter(x=>(q.get("k")||"PLR").includes(x)).join("");S.kinds=k||"PLR";S.out=q.get("x")==="1";const v=at(q.get("v"));S.vs=v<0||v===S.me||(S.out&&county(v)===county(S.me))?null:v;S.far=q.get("o")==="1";S.from=q.get("f")==="2016"?"2016":""}
+function read(){const h=location.hash.slice(1);const q=new URLSearchParams(h),i=at(q.get("t"));S.me=i<0?at("台北市/大安"):i;const k=[..."PLR"].filter(x=>(q.get("k")||"PLR").includes(x)).join("");S.kinds=k||"PLR";S.out=q.get("x")==="1";const v=at(q.get("v"));S.vs=v<0||v===S.me||(S.out&&county(v)===county(S.me))?null:v;S.far=q.get("o")==="1";S.from=q.get("f")==="2016"?"2016":""}
 function save(){const q=new URLSearchParams({t:T.towns[S.me][0]});if(S.vs!==null&&S.vs!==order[0])q.set("v",T.towns[S.vs][0]);if(S.kinds!=="PLR")q.set("k",S.kinds);if(S.out)q.set("x","1");if(S.far)q.set("o","1");if(S.from)q.set("f",S.from);history.replaceState(null,"","#"+decodeURIComponent(String(q)))}
 function draw(){
   const races=T.races.filter(r=>r.d>=S.from);dist=T.towns.map((_,i)=>average(races,S.kinds,S.me,i));

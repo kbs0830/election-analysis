@@ -7,6 +7,7 @@ import pytest
 
 import admin_history as ah
 import trajectory as tr
+import update
 from paths import ROOT
 
 SITE = ROOT / "site"
@@ -60,6 +61,43 @@ def test_groups_are_seen_when_real():
     real = rng.normal(0, .1, (150, 7)) + np.repeat(np.eye(3, 7) * 2, 50, 0)
     none = rng.normal(0, 1, (150, 7))
     assert tr.silhouette(real, tr.kmeans(real, 3, rng)) > .8 and tr.silhouette(none, tr.kmeans(none, 3, rng)) < .2
+
+
+def test_direction_is_against_the_previous_segment():
+    """1996 後先升、2016 再降：2016 的方向是降，不能被 1996 的低點拉成升（#48）。"""
+    y = np.array([[-.6, .3, .35, .4, .4, .15, .15, .2]])
+    y = np.r_[y, -y, [[0, 0, 0, 0, 0, .5, .5, .5]]]
+    p = MODEL.post(y, SIZE, np.full(4, .25))[0]
+    s = MODEL.step(y, SIZE, p)
+    assert (np.sign(s[:, 5]) == [-1, 1, 1]).all() and s[2, 5] == pytest.approx(.5, abs=.06)
+
+
+def test_published_directions():
+    at = {t[0]: (d, s) for t, d, s in zip(H["towns"], H["turn"], H["share"])}
+    for k in ("雲林縣/東勢", "雲林縣/褒忠", "台南市/龍崎"):
+        assert at[k][0][0] == 5 and at[k][0][4] == -1, k
+    nat = np.array(H["nat"])
+    for k, (t, s) in at.items():
+        if t and t[3]:  # 比較穩固的：跟 2000–2012 那一段比，方向要一致
+            gap = np.array(s) / 100 - nat
+            assert np.sign(gap[t[0]:].mean() - gap[1:t[0]].mean()) == t[4], k
+
+
+@pytest.mark.parametrize("n", range(4, 10))
+def test_prior_adds_up(n):
+    m = tr.Model(YEARS[0] + 4 * np.arange(n))
+    w = np.array([.2, .3, .1, .4])
+    assert m.prior(w).sum() == pytest.approx(1)
+    m.simulate(np.log(np.r_[.5, .1, .05, .6, np.full(n, .06)]), w, 5, np.random.default_rng(0))
+
+
+def test_old_demographics_are_rebuilt(tmp_path):
+    f = tmp_path / "demographics.csv"
+    assert update.stale_demographics(f)
+    f.write_text("county,tkey,pop,age_median,age65,college,income_median\n", encoding="utf-8-sig")
+    assert update.stale_demographics(f)
+    f.write_text("county,tkey,pop,age_median,age65,college,income_median,young,indigenous,move\n", encoding="utf-8-sig")
+    assert not update.stale_demographics(f)
 
 
 def test_page_data():

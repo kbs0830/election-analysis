@@ -105,7 +105,7 @@ const rowsOf=k=>{if(cut(k).length<3)return townRows(B,TI.get(k));const v=V.get(k
 const kinds=()=>S.l==="v"?"P":S.k,sortBy=()=>S.o==="s"&&kinds()==="R"?"e":S.o;
 function ranking(){const ks=S.l==="v"?[...V].filter(([,v])=>v.length>2&&!v[11]).map(([k])=>k):B.towns.map(t=>t[0]),o=sortBy();
   list=ks.map(k=>({key:k,...stat(rowsOf(k),kinds())})).sort((a,b)=>a[o]-b[o]);where=new Map(list.map((r,i)=>[r.key,i]))}
-function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h),pick=(x,y,z)=>y.includes(x)?x:z;S.l=pick(q.get("l"),["t","v"],"t");S.k=pick(q.get("k"),Object.keys(KIND),"P");S.o=pick(q.get("o"),Object.keys(ORDER),"e");S.me=q.get("t")||FAMOUS[S.l];if(cut(S.me).length===3)S.l="v"}
+function read(){const h=location.hash.slice(1);const q=new URLSearchParams(h),pick=(x,y,z)=>y.includes(x)?x:z;S.l=pick(q.get("l"),["t","v"],"t");S.k=pick(q.get("k"),Object.keys(KIND),"P");S.o=pick(q.get("o"),Object.keys(ORDER),"e");S.me=q.get("t")||FAMOUS[S.l];if(cut(S.me).length===3)S.l="v"}
 function save(){const q=new URLSearchParams();if(S.l!=="t")q.set("l",S.l);if(S.k!=="P")q.set("k",S.k);if(S.o!=="e")q.set("o",S.o);if(S.me!==FAMOUS[S.l])q.set("t",S.me);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
 const HEAD=()=>`<tr><th>名次</th><th>${S.l==="v"?"村里":"鄉鎮市區"}</th><th>平均誤差</th><th>最大</th><th>第一名相同</th>${kinds()==="R"?"":"<th>同步</th>"}</tr>`;
 const line=(r,i,c="")=>`<tr class="${c}${r.key===S.me?" me":""}"><td>${i+1}</td><td><button data-t="${esc(r.key)}">${esc(label(r.key))}</button></td><td>${f2(r.e)}</td><td>${f1(r.x)}</td><td>${r.hit}/${r.n}</td>${kinds()==="R"?"":`<td>±${f1(r.s)}</td>`}</tr>`;
