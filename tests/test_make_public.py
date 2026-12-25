@@ -33,6 +33,26 @@ def test_public_page(public):
         assert re.search(rf'<script src="data/{n}\.js\?v=[^"]+" integrity="sha256-[^"]+"></script>', html)
 
 
+def test_search_and_share(public):
+    """每一頁都有自己的標題、說明、分享圖與結構化資料，而且都在 sitemap 裡。"""
+    locs = re.findall(r"<loc>(.*?)</loc>", (public / "sitemap.xml").read_text(encoding="utf-8"))
+    pages = {p.name: p.read_text(encoding="utf-8") for p in public.glob("*.html")}
+    assert set(pages) == set(make_public.PAGES)
+    canon = [re.findall(r'<link rel="canonical" href="(.*?)">', h) for h in pages.values()]
+    assert sorted(locs) == sorted(c[0] for c in canon) and all(len(c) == 1 for c in canon)
+    for html in pages.values():
+        for tag in ("og:title", "og:description", "og:image", "og:url", "twitter:card"):
+            assert html.count(f'"{tag}"') == 1
+        assert json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html)[1])["@context"] == "https://schema.org"
+        assert "<noscript>" in html and "noindex" not in html
+    kinds = [x["@type"] for x in json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', pages["index.html"])[1])["@graph"]]
+    assert kinds == ["WebApplication", "Dataset"]
+    assert f"Sitemap: {make_public.URL}sitemap.xml" in (public / "robots.txt").read_text(encoding="utf-8")
+    png = (public / "og.png").read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and (int.from_bytes(png[16:20]), int.from_bytes(png[20:24])) == (1200, 630) and len(png) < 600_000
+    assert "noindex" not in (ROOT / "deploy" / "_headers").read_text(encoding="utf-8").lower()
+
+
 def test_every_file_has_matching_hash(public):
     """頁面與 meta.json 裡的雜湊，跟實際的檔案一個不多一個不少。"""
     html = (public / "index.html").read_text(encoding="utf-8")

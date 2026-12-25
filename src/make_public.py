@@ -1,7 +1,7 @@
 """獨立版網頁 → deploy/public/（election.kbs0830.com 的部署內容）。只產生檔案，不部署。
 
 跟 site/ 的差別：
-  - 不放 template.html、多 _headers（安全標頭）、head 加 canonical 與 og、頁尾加製作者連結
+  - 不放 template.html、多 _headers（安全標頭）、head 加 canonical 與 og、頁尾加製作者連結；另外產生 robots.txt 與 sitemap.xml
   - 資料切小：data/<檔名>.js 只留縣市摘要，data/<檔名>/<縣市代碼>.js 是一個縣市的鄉鎮資料，data/<檔名>/all.js 是全部縣市（「全台鄉鎮」用）
     （site/ 維持整包，雙擊就能開；同一份網頁程式，有 window.CUT 才會去抓切片）
   - 每個資料檔的 SHA-256 寫進頁面，瀏覽器下載時會核對，不符就不用；data/meta.json 是同一份雜湊加上程式版本，給人核對線上檔案用
@@ -10,8 +10,11 @@
 import base64
 import copy
 import hashlib
+import html as htmllib
 import json
+import re
 import shutil
+import subprocess
 from urllib.parse import quote
 
 import slices
@@ -20,13 +23,12 @@ from paths import ROOT
 
 SITE, DEPLOY = ROOT / "site", ROOT / "deploy"
 URL = "https://election.kbs0830.com/"
-HEAD = f"""<link rel="canonical" href="{URL}">
-<link rel="icon" href="data:,">
-<meta property="og:title" content="台灣選舉地圖">
-<meta property="og:type" content="website">
-<meta property="og:url" content="{URL}">
-"""
-CREDIT = '<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com）</a>'
+NAME = "台灣選舉地圖"
+PAGES = {"index.html": "", "twins.html": "twins", "village.html": "village"}  # 檔名 → 網址路徑，也是 sitemap 的內容
+CREDIT = '<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com）</a> · <a href="https://kbs0830.com/tools">其他工具</a>'
+OGDL = "https://data.gov.tw/license"
+AUTHOR = {"@type": "Person", "name": "PINGWEI LI", "url": "https://kbs0830.com"}
+SOURCES = [("中央選舉委員會", "選舉資料庫(含選舉區資料)", 13119), ("內政部", "鄉鎮市區界線(TWD97經緯度)", 7441), ("內政部國土測繪中心", "村里界圖(TWD97經緯度)", 7438)]
 BASE = ("geo", "data")  # 頁面一開始就要的檔
 DATASET_JS = {"legislator": "l", "council": "c", "village": "v", "ref": "ref"}  # site/data 的檔名 → dist 的檔名
 
@@ -120,9 +122,50 @@ def sri(b: bytes) -> str:
     return base64.b64encode(hashlib.sha256(b).digest()).decode()
 
 
+def json_ld(name: str, title: str, desc: str) -> dict:
+    """首頁是網頁工具加資料集；其他頁是網站裡的一頁。"""
+    url = URL + PAGES[name]
+    base = {"name": title, "description": desc, "url": url, "inLanguage": "zh-Hant", "author": AUTHOR, "image": URL + "og.png"}
+    if name != "index.html":
+        return {"@context": "https://schema.org", "@type": "WebPage", **base, "isPartOf": {"@type": "WebApplication", "@id": URL + "#app", "name": NAME, "url": URL}}
+    return {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebApplication", "@id": URL + "#app", **base, "name": NAME, "applicationCategory": "EducationalApplication", "operatingSystem": "Any",
+         "browserRequirements": "需要 JavaScript", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": 0, "priceCurrency": "TWD"}},
+        {"@type": "Dataset", "@id": URL + "#data", "name": "台灣歷屆選舉與公投結果（縣市、鄉鎮市區、村里）", "description": desc + "個人整理，非官方公告，結果以中央選舉委員會公告為準。",
+         "url": url, "inLanguage": "zh-Hant", "creator": AUTHOR, "license": OGDL, "isAccessibleForFree": True, "temporalCoverage": "1995/2026",
+         "spatialCoverage": {"@type": "Place", "name": "台灣"}, "variableMeasured": ["得票率", "投票率", "領先差距", "公投同意率"],
+         "isBasedOn": [{"@type": "Dataset", "name": n, "description": f"{who}提供的政府開放資料「{n}」，依政府資料開放授權條款第 1 版釋出。", "url": f"https://data.gov.tw/dataset/{i}",
+                        "license": OGDL, "creator": {"@type": "GovernmentOrganization", "name": who}} for who, n, i in SOURCES]},
+    ]}
+
+
+def head(name: str, html: str) -> str:
+    """canonical、社群分享與結構化資料。標題與說明取自頁面自己的 <title> 與 description，不另外寫一份。"""
+    title, desc = (htmllib.unescape(re.search(p, html)[1]) for p in (r"<title>([^<$]+)</title>", r'<meta name="description" content="([^"]+)">'))
+    meta = [("property", "og:title", title), ("property", "og:description", desc), ("property", "og:type", "website"), ("property", "og:url", URL + PAGES[name]),
+            ("property", "og:site_name", NAME), ("property", "og:locale", "zh_TW"), ("property", "og:image", URL + "og.png"), ("property", "og:image:width", "1200"),
+            ("property", "og:image:height", "630"), ("property", "og:image:alt", "台灣各鄉鎮市區 2024 總統選舉投票率地圖"), ("name", "twitter:card", "summary_large_image")]
+    return "\n".join([f'<link rel="canonical" href="{URL}{PAGES[name]}">', '<link rel="icon" href="data:,">', *(f'<meta {k}="{n}" content="{htmllib.escape(v)}">' for k, n, v in meta),
+                      '<script type="application/ld+json">' + dump(json_ld(name, title, desc)).replace("<", "\\u003c") + "</script>", ""])
+
+
+def updated(*names: str) -> str:
+    """site/ 裡這些檔最後一次改動的日期（git 紀錄）；查不到就是空字串。"""
+    r = subprocess.run(["git", "log", "-1", "--format=%cs", "--", *(str(SITE / n) for n in names)], cwd=ROOT, capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def search_files() -> dict[str, bytes]:
+    src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "village.html": ("village.html", "village")}
+    urls = "".join(f"  <url><loc>{URL}{path}</loc>{f'<lastmod>{d}</lastmod>' if (d := updated(*src[n])) else ''}</url>\n" for n, path in PAGES.items())
+    return {"robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {URL}sitemap.xml\n".encode(),
+            "sitemap.xml": f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'.encode(),
+            "og.png": (SITE / "og.png").read_bytes()}
+
+
 def page(html: str, sums: dict[str, str]) -> str:
     cut = "<script>window.CUT=" + dump({"code": slices.COUNTY_CODE, "sha": sums}) + "</script>\n"
-    marks = [("<style>", HEAD + "<style>"), ("</footer>", CREDIT + "</footer>")]
+    marks = [("<style>", head("index.html", html) + "<style>"), ("</footer>", CREDIT + "</footer>")]
     for i, n in enumerate(BASE):
         tag = f'<script src="data/{n}.js"></script>'
         marks.append((tag, ("" if i else cut) + f'<script src="data/{n}.js?v={quote(sums[n][:8], safe="")}" integrity="sha256-{sums[n]}"></script>'))
@@ -138,9 +181,8 @@ def twins() -> dict[str, bytes]:
     data = (SITE / "twins-data.js").read_bytes()
     s = sri(data)
     html = (SITE / "twins.html").read_text(encoding="utf-8")
-    head = f'<link rel="canonical" href="{URL}twins">\n<link rel="icon" href="data:,">\n'
     tag = '<script src="twins-data.js"></script>'
-    for mark, new in (("<style>", head + "<style>"), ("</footer>", CREDIT + "</footer>"),
+    for mark, new in (("<style>", head("twins.html", html) + "<style>"), ("</footer>", CREDIT + "</footer>"),
                       (tag, f'<script src="twins-data.js?v={quote(s[:8], safe="")}" integrity="sha256-{s}"></script>')):
         if html.count(mark) != 1:
             raise SystemExit(f"twins.html 裡的 {mark} 應該剛好 1 個")
@@ -154,9 +196,8 @@ def village() -> dict[str, bytes]:
     if set(files) != {f"village/{c}{r}.js" for c in slices.COUNTY_CODE.values() for r in ("", "-r")}:
         raise SystemExit(f"村里資料應該是 {len(slices.COUNTY_CODE)} 個縣市各兩個檔，實際 {len(files)} 個，先跑 build_village_site.py")
     html = (SITE / "village.html").read_text(encoding="utf-8")
-    head = f'<link rel="canonical" href="{URL}village">\n<link rel="icon" href="data:,">\n'
     sha = "<script>window.SHA=" + dump({n[8:-3]: sri(b) for n, b in files.items()}) + "</script>\n"
-    for mark, new in (("<style>", head + "<style>"), ("</footer>", CREDIT + "</footer>"), ("<script>\nconst $=", sha + "<script>\nconst $=")):
+    for mark, new in (("<style>", head("village.html", html) + "<style>"), ("</footer>", CREDIT + "</footer>"), ("<script>\nconst $=", sha + "<script>\nconst $=")):
         if html.count(mark) != 1:
             raise SystemExit(f"village.html 裡的 {mark} 應該剛好 1 個")
         html = html.replace(mark, new)
@@ -185,11 +226,11 @@ def main() -> None:
     sums = {n: sri(b) for n, b in raw.items()}
     (public / "index.html").write_bytes(page((SITE / "index.html").read_text(encoding="utf-8"), sums).encode())
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
-    for n, b in {**twins(), **village()}.items():
+    for n, b in {**twins(), **village(), **search_files()}.items():
         (public / n).parent.mkdir(parents=True, exist_ok=True)
         (public / n).write_bytes(b)
     slices.dump(public / "data" / "meta.json", {**slices.source(), "sha256": {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in raw.items()}})
-    print(f"deploy/public：index.html、twins.html、village.html、_headers、{len(raw)} 個資料檔（{note}）")
+    print(f"deploy/public：index.html、twins.html、village.html、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
 
 
 if __name__ == "__main__":

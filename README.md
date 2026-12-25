@@ -80,6 +80,9 @@ python -m venv .venv
 # 4f. 立委（約 660 個檔案）
 .venv\Scripts\python src\fetch_legislator.py
 .venv\Scripts\python src\prepare_legislator.py
+# 4f. 社群分享圖 → site/og.png（圖有進 git，不用每次跑；要 node 與 Chrome）
+node src\og_image.mjs
+
 # 5. 產生互動網站 → site/index.html（預覽：cd site; python -m http.server 8765）
 .venv\Scripts\python src\build_site.py
 # 6. 地圖的進階功能（都要先有 build_site.py 的輸出；src\update.py 會自動依序跑）
