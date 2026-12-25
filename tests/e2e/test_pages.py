@@ -1,0 +1,266 @@
+"""三個頁面在真的瀏覽器裡跑：不能有程式錯誤、undefined、NaN、左右溢出，無障礙掃描（WCAG 2.2 AA）要過。"""
+import re
+import time
+from urllib.parse import quote
+
+import pytest
+
+axe = pytest.importorskip("axe_playwright_python.sync_playwright")
+TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
+JUNK = re.compile(r"undefined|NaN|\[object")
+
+
+def until(p, js, seconds=15):
+    """等到條件成立。Playwright 的 wait_for_function 會用 eval，被正式站的安全政策擋下，所以自己輪詢。"""
+    end = time.monotonic() + seconds
+    while not p.evaluate(js):
+        assert time.monotonic() < end, f"等不到 {js}（{p.url}）"
+        p.wait_for_timeout(20)
+
+
+def scan(p, where):
+    r = axe.Axe().run(p, options={"runOnly": {"type": "tag", "values": TAGS}})
+    assert not r.response["violations"], where + "\n" + "\n".join(f"{v['id']} ×{len(v['nodes'])}：{v['help']}\n    {v['nodes'][0]['html'][:200]}\n    {v['nodes'][0].get('failureSummary', '')[:300]}" for v in r.response["violations"])
+
+
+def clean(p, where):
+    text = p.evaluate("document.body.innerText")
+    assert not JUNK.search(text), f"{where}：{JUNK.search(text)}"
+
+
+def fits(p, where):
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{where} 左右溢出"
+
+
+def village(p, base, hash_=""):
+    p.goto(f"{base}village.html{hash_}")
+    ready(p)
+
+
+def ready(p):
+    until(p, "document.querySelector('#msg').hidden && cells.length && (S.c==='*'?Object.keys(CODE):[S.c]).every(c=>DATA[c]?.full)")
+
+
+# ---------- 首頁 ----------
+def idle(p):
+    until(p, "document.querySelector('#wait').hidden && document.querySelector('#err').hidden && document.querySelectorAll('#svg path').length>1")
+
+
+def test_index_every_view(tab, base):
+    """每個資料集 × 每個指標 × 全台、一個縣市 × 地理、六角格、人口圓。"""
+    p = tab()
+    p.goto(base + "index.html")
+    idle(p)
+    kinds = p.evaluate("Object.fromEntries(Object.entries(METRICS).map(([k,v])=>[k,v.map(m=>m[0])]))")
+    seen = 0
+    for ds, metrics in kinds.items():
+        for m in metrics:
+            for county in ("", "高雄市"):
+                p.evaluate("([ds,metric,county])=>go({ds,metric,county:county||null,sel:null,view:'geo'})", [ds, m, county])
+                idle(p)
+                for v in ("geo", "hex", "pop"):
+                    if p.locator(f'#viewSeg [data-v="{v}"]').is_enabled():
+                        p.click(f'#viewSeg [data-v="{v}"]')
+                        idle(p)
+                    clean(p, f"{ds} {m} {county} {v}")
+                    seen += 1
+    assert seen >= 100
+
+
+def test_index_search_pin_compare(tab, base):
+    p = tab()
+    p.goto(base + "index.html")
+    idle(p)
+    p.fill("#q", "臺北市大安")
+    p.press("#q", "Enter")
+    until(p, "S.county==='台北市' && S.sel==='大安'")
+    idle(p)
+    clean(p, "搜尋")
+    p.goto(base + "index.html#ds=P&y=2024&cmp=" + quote("P|2020|party"))
+    until(p, "!document.querySelector('#side2').hidden && document.querySelectorAll('#svg2 path').length>1")
+    clean(p, "雙圖")
+    p.goto("about:blank")
+    p.goto(base + "index.html#ds=P&y=2024&c=" + quote("高雄市") + "&u=" + quote("美濃"))
+    p.click("#pin")
+    until(p, "S.pin==='高雄市/美濃'")
+    p.evaluate("go({county:'台東縣',sel:'池上'})")
+    until(p, "document.querySelector('#panel').innerText.includes('並列比較')")
+    assert "美濃" in p.inner_text("#panel") and "池上" in p.inner_text("#panel")
+    clean(p, "釘選比較")
+
+
+BAD = ["#ds=toString", "#ds=__proto__&y=constructor", "#c=constructor", "#c=" + quote("台北市") + "&u=constructor", "#pin=__proto__", "#cmp=L|2004|pv", "#m=toString", "#%E0%A4%A"]
+
+
+@pytest.mark.parametrize("h", BAD)
+def test_index_bad_url(tab, base, h):
+    p = tab()
+    p.goto(base + "index.html" + h)
+    idle(p)
+    clean(p, h)
+
+
+# ---------- 村里地圖 ----------
+def test_village_every_county(tab, base):
+    p = tab()
+    village(p, base)
+    n = p.evaluate("""async()=>{let n=0;for(const c of Object.keys(CODE)){Object.assign(S,{c,t:"",v:""});await open();await rest(turn);
+      for(const [,m] of MODES)for(const y of ["2009/10","2014","2018","2022","2026"]){S.m=m;S.y=y;render(false);if(cells.some(c=>!/^#[0-9a-f]{6}$/.test(c.fill))||/undefined|NaN|載入中|讀不到/.test(document.body.innerText))throw new Error(c+m+y);n++}}return n}""")
+    assert n == 550
+    p.select_option("#c", "*")
+    ready(p)
+    assert p.evaluate("cells.length") == 7781
+
+
+def test_village_switch_on_slow_network(tab, base):
+    """新縣市還在下載時按模式、年份：不能出錯，載入後要停在最後按的那個。"""
+    p = tab()
+    village(p, base)
+    held, stop = [], [True]
+    p.route("**/village/64000*", lambda r: held.append(r) if stop else r.continue_())
+    p.select_option("#c", "高雄市")
+    for m in ("lead", "cands", "turn", "margin"):
+        p.click(f'[data-m="{m}"]')
+    p.click('[data-y="2018"]')
+    assert p.evaluate("!DATA['高雄市']"), "應該還在下載"
+    stop.clear()
+    for r in held:
+        r.continue_()
+    ready(p)
+    assert p.evaluate("[S.c,S.m,S.y,cells[0].x.n]") == ["高雄市", "margin", "2018", "高雄市"]
+
+
+@pytest.mark.parametrize("key", ["constructor", "toString", "__proto__"])
+def test_village_bad_town_after_loaded(tab, base, key):
+    """同一頁改網址，資料已經在快取裡。"""
+    p = tab()
+    village(p, base, "#c=" + quote("台北市"))
+    p.evaluate("k=>{location.hash='c=台北市&t='+k+'&v=x'}", key)
+    until(p, "!location.hash.includes('t=')")
+    assert p.evaluate("[S.t,S.v]") == ["", ""]
+    for h in (f"#c={key}", f"#c=*&t={key}"):
+        p.goto("about:blank")
+        village(p, base, h)
+
+
+def test_village_search(tab, base):
+    p = tab(390, 844)
+    village(p, base)
+    assert p.evaluate("names") is None  # 點進去才載入
+    p.fill("#q", "天玉里")
+    p.wait_for_selector("#qlist [aria-selected=true]")
+    p.press("#q", "Enter")
+    until(p, "S.v==='天玉里'")
+    assert p.evaluate("[S.c,S.t]") == ["台北市", "士林"] and "天玉里" in p.inner_text("#panel")
+    p.fill("#q", "臺東")
+    until(p, "found.length>1")
+    p.press("#q", "ArrowDown")
+    assert p.get_attribute("#q", "aria-activedescendant") == "q1"
+    p.press("#q", "Escape")
+    p.fill("#q", "鳳山")
+    p.locator("#qlist li", has_text="高雄市鳳山區").first.click()
+    until(p, "S.t==='鳳山'")
+    ready(p)
+    p.fill("#q", "zzz")
+    assert "沒有這個地方" in p.inner_text("#qlist")
+    assert p.evaluate("names.filter(x=>x.v).length") == 7781
+
+
+def test_village_islands_fill_the_map(tab, base):
+    """金門、連江一打開，村里要占到畫面寬或高的八成以上，烏坵、東引也看得到。"""
+    p = tab()
+    for county, far in (("金門縣", "烏坵"), ("連江縣", "東引")):
+        village(p, base, "#c=" + quote(county))
+        x = p.evaluate("""far=>{const a=Math.min(...cells.map(c=>c.m.a)),q=Math.max(...cells.map(c=>c.m.p)),b=Math.min(...cells.map(c=>c.m.b)),d=Math.max(...cells.map(c=>c.m.q));
+          return[Math.max((q-a)*V.s/W(),(d-b)*V.s/H()),cells.filter(c=>c.k===far).every(c=>Math.abs(c.at[0]-V.x)*V.s<W()/2&&Math.abs(c.at[1]-V.y)*V.s<H()/2)]}""", far)
+        assert x[0] > 0.8 and x[1], (county, x)
+        assert "示意" in p.inner_text("#note")
+
+
+def test_village_keyboard(tab, base):
+    p = tab()
+    village(p, base)
+    p.focus("#map canvas")
+    s, x = p.evaluate("[V.s,V.x]")
+    p.keyboard.press("+")
+    p.keyboard.press("ArrowRight")
+    assert p.evaluate("V.s") > s * 1.4 and p.evaluate("V.x") > x
+    p.keyboard.press("0")
+    assert p.evaluate("[V.s,V.x]") == [s, x]
+    p.evaluate("()=>{V.x=cells[0].at[0];V.y=cells[0].at[1]}")
+    p.keyboard.press("Enter")
+    assert p.evaluate("S.v")
+
+
+# ---------- 雙胞胎 ----------
+def test_twins_names_and_outline(tab, base):
+    p = tab()
+    p.goto(base + "twins.html#t=" + quote("嘉義市/東") + "&v=" + quote("台中市/東"))
+    until(p, "rank.length>300")
+    p.click("#races summary")
+    assert p.locator("#races table").first.locator("th").all_inner_texts()[1:] == ["嘉義市東區", "台中市東區"]
+    assert p.evaluate("[...svg.children].slice(-2).map(e=>e.getAttribute('class'))") == ["on", "me"]
+    same = p.evaluate("T.towns.map((_,i)=>{pick(i);return [...document.querySelectorAll('#races th:nth-child(n+2)')].slice(0,2).map(e=>e.textContent)}).filter(x=>x[0]===x[1]).length")
+    assert same == 0
+
+
+def test_twins_outside_only(tab, base):
+    p = tab()
+    p.goto(base + "twins.html#t=" + quote("台北市/大安") + "&v=" + quote("台北市/信義") + "&x=1")
+    until(p, "rank.length>300")
+    assert p.evaluate("county(S.vs)!==county(S.me)") and "–" not in p.locator("#top .row span:first-child").all_inner_texts()
+
+
+def test_twins_opposite_period_keyboard(tab, base):
+    p = tab()
+    p.goto(base + "twins.html#t=" + quote("台北市/大安"))
+    until(p, "rank.length>300")
+    p.select_option("#o", "1")
+    assert p.evaluate("dist[S.vs]===Math.max(...dist)") and "最不像" in p.inner_text("#ans")
+    n = p.locator("#races details").count()
+    p.select_option("#f", "2016")
+    assert 0 < p.locator("#races details").count() < n
+    h = p.evaluate("location.hash")
+    p.reload()
+    until(p, "rank.length>300")
+    assert p.evaluate("location.hash") == h and p.evaluate("[S.far,S.from]") == [True, "2016"]
+    clean(p, "最不像")
+    p.focus("#svg path.me")
+    p.keyboard.press("ArrowDown")
+    p.keyboard.press("Enter")
+    assert p.evaluate("T.towns[S.me][0]") != "台北市/大安" and p.evaluate("document.activeElement===PATHS[S.me]")
+
+
+@pytest.mark.parametrize("h", ["#t=constructor&v=__proto__", "#k=zzz&f=1&o=x", "#%E0%A4%A"])
+def test_twins_bad_url(tab, base, h):
+    p = tab()
+    p.goto(base + "twins.html" + h)
+    until(p, "rank.length>300")
+    clean(p, h)
+
+
+# ---------- 手機寬度與無障礙 ----------
+@pytest.mark.parametrize("width", [320, 375, 1280])
+def test_width_and_accessibility(tab, base, width):
+    p = tab(width, 800)
+    p.goto(base + "index.html")
+    idle(p)
+    fits(p, "首頁")
+    scan(p, "首頁")
+    p.goto(base + "index.html#ds=P&y=2024&c=" + quote("高雄市") + "&u=" + quote("美濃"))
+    p.wait_for_selector("#panel a.go")
+    p.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+    fits(p, "首頁縣市")
+    scan(p, "首頁縣市")
+    village(p, base, "#c=" + quote("高雄市") + "&t=" + quote("美濃"))
+    fits(p, "村里")
+    scan(p, "村里")
+    p.fill("#q", "天玉")
+    p.wait_for_selector("#qlist [aria-selected=true]")
+    fits(p, "村里搜尋")
+    scan(p, "村里搜尋")
+    p.goto(base + "twins.html")
+    until(p, "rank.length>300")
+    p.click("#races summary")
+    fits(p, "雙胞胎")
+    scan(p, "雙胞胎")

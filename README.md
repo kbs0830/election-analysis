@@ -143,6 +143,16 @@ node src\og_image.mjs
 金門縣則是換人：2022 陳福海（無黨籍）→ 2026 陳玉珍（國民黨），不屬於名義換黨。
 文章要另外標出「名義換黨」與「實質換邊」，不要直接寫成 10 個縣市翻盤。
 
+## 測試
+
+```powershell
+.venv\Scripts\pip install -r requirements-e2e.txt
+.venv\Scripts\python -m pytest --ignore=tests/e2e   # 資料與發布檔
+$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 三個頁面在瀏覽器裡跑，用本機的 Chrome（約 20 秒）
+```
+
+推上 GitHub 時 CI 會自動跑這兩組。瀏覽器測試包含每個資料集 × 指標 × 地圖形式、每個縣市的村里地圖、亂寫的網址、320／375px 寬度與 WCAG 2.2 AA 掃描（axe-core）。
+
 ## 待辦
 
 1. 寫第 1 篇文章（2022 版圖：怎麼抓資料、怎麼畫台灣地圖、離島小圖、顏色深淺代表領先幅度）

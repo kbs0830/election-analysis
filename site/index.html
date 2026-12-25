@@ -6,7 +6,7 @@
 <title>台灣選舉地圖 · 縣市長、總統、立委、議員、村里長、公投（細到鄉鎮）</title>
 <meta name="description" content="1995–2026 台灣縣市長、總統、立委、議員、村里長選舉與公投地圖，細到 368 個鄉鎮市區與村里：政黨版圖、投票率、得票消長、分裂投票、空間群聚、兩張地圖對照。資料：中央選舉委員會。">
 <style>
-:root{--bg:#fafaf8;--surface:#f0ede8;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9;--gold:#d4a017;--yes:#2f7d6d;--no:#b7733a}
+:root{--bg:#fafaf8;--surface:#f0ede8;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9;--gold:#d4a017;--gold-text:#7d5c00;--yes:#2f7d6d;--no:#b7733a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
@@ -47,7 +47,7 @@ button,select{font:inherit;color:inherit}
 .quick button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:#fff}
 .crumb button{border:0;background:none;color:var(--accent);padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:28px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
-@media (width < 820px){.grid{grid-template-columns:1fr;gap:0}}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr);gap:0}}
 .map{background:var(--surface);border-radius:10px;padding:8px;touch-action:manipulation;box-shadow:inset 0 0 0 1px rgba(0,0,0,.03)}
 svg{display:block;width:100%;height:auto;max-height:74svh}
 svg path{fill-rule:evenodd;stroke:#fff;stroke-width:1px;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .3s ease}
@@ -97,8 +97,8 @@ svg text.dark{fill:#000}
 .hrows td{padding:4px 3px;border-bottom:1px solid var(--line);vertical-align:top}
 .hrows td:last-child{text-align:right;color:var(--muted);white-space:nowrap}
 .chip{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
-.hrows tr.flipRow td:first-child::after{content:" ●";color:var(--gold);font-size:10px}
-.hrows tr.edge td{text-align:center;color:var(--gold);font-size:12px;border-bottom:2px solid var(--gold)}
+.hrows tr.flipRow td:first-child::after{content:" ●";color:var(--gold-text);font-size:10px}
+.hrows tr.edge td{text-align:center;color:var(--gold-text);font-size:12px;border-bottom:2px solid var(--gold)}
 .hrows tr.cur td{background:var(--surface)}
 .tblwrap{margin-top:36px;overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 table.list{width:100%;border-collapse:collapse;font-size:14px}
@@ -106,8 +106,8 @@ table.list caption{text-align:left;font:600 17px "Noto Serif JP","Noto Serif TC"
 table.list th,table.list td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 table.list th{font-weight:500;color:var(--muted);font-size:12px}
 table.list tr.row{cursor:pointer}table.list tr.row:hover,table.list tr.row.on{background:var(--surface)}
-.tag{font-size:12px;color:var(--gold);margin-left:6px}
-.maps{display:grid;gap:10px}.maps.two{grid-template-columns:1fr 1fr}
+.tag{font-size:12px;color:var(--gold-text);margin-left:6px}
+.maps{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.maps.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .maps h3{font-size:13px;font-weight:600;margin:0 0 4px}
 .find{position:relative}.find input{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 10px;min-height:34px;width:11em}
 .find ul{position:absolute;z-index:30;left:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);width:15em;max-height:260px;overflow-y:auto}
@@ -201,7 +201,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
     </div>
     <div class="ctl"><span class="lab">年份</span>
       <div class="chips" id="chips" role="group" aria-label="年份"></div>
-      <div class="play" id="play"><button data-p="-1" aria-label="上一屆">‹</button><button data-p="0" aria-label="自動播放歷屆">▶</button><button data-p="1" aria-label="下一屆">›</button><button data-p="s" aria-label="播放速度">1×</button></div>
+      <div class="play" id="play"><button data-p="-1" aria-label="上一屆">‹</button><button data-p="0" aria-label="自動播放歷屆">▶</button><button data-p="1" aria-label="下一屆">›</button><button data-p="s" aria-label="播放速度 1×">1×</button></div>
     </div>
     <div class="ctl" id="caseCtl" hidden><span class="lab">案件</span>
       <div class="chips" id="chips2" role="group" aria-label="公投案件"></div>
@@ -219,7 +219,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
 
   <div class="grid">
     <div>
-      <div class="quick" id="quick" aria-label="小區塊快速選擇"></div>
+      <div class="quick" id="quick" role="group" aria-label="小區塊快速選擇"></div>
       <div class="maps" id="maps"><div><h3 id="ttl1" hidden></h3><div class="map"><svg id="svg" role="group" aria-label="選舉地圖"></svg></div></div><div id="side2" hidden><h3 id="ttl2"></h3><div class="map"><svg id="svg2" role="group" aria-label="對照地圖"></svg></div></div></div>
       <div class="cmpBar" id="cmpBar" aria-live="polite" hidden></div>
       <div class="legend" id="legend"></div>
@@ -796,7 +796,7 @@ const playBtn=$('#play [data-p="0"]'), speedBtn=$('#play [data-p="s"]');
 function stopPlay(){clearInterval(timer);timer=null;playBtn.textContent="▶";playBtn.setAttribute("aria-label","自動播放歷屆")}
 const step=n=>{const a=avail(),i=a.indexOf(S.cyc)+n;if(i<0||i>=a.length)return false;go({cyc:a[i]});return true};
 function startPlay(){if(calm.matches)return;const a=avail();if(S.cyc===a[a.length-1])go({cyc:a[0]});clearInterval(timer);timer=setInterval(()=>{if(!step(1))stopPlay()},1600/speed);playBtn.textContent="⏸";playBtn.setAttribute("aria-label","暫停")}
-btn("#play",({p})=>{if(p==="0")timer?stopPlay():startPlay();else if(p==="s"){speed=speed===1?2:speed===2?.5:1;speedBtn.textContent=speed+"×";if(timer)startPlay()}else{stopPlay();step(+p)}});
+btn("#play",({p})=>{if(p==="0")timer?stopPlay():startPlay();else if(p==="s"){speed=speed===1?2:speed===2?.5:1;speedBtn.textContent=speed+"×";speedBtn.setAttribute("aria-label",`播放速度 ${speed}×`);if(timer)startPlay()}else{stopPlay();step(+p)}});
 const quiet=()=>{playBtn.hidden=speedBtn.hidden=calm.matches;if(calm.matches)stopPlay()};calm.addEventListener("change",quiet);quiet();
 addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input,select,textarea"))return;
