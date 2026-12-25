@@ -18,6 +18,13 @@ const KIND={"中國國民黨":"","民主進步黨":"","台灣民眾黨":"diag","
 const SETS={   // yes／no：公投同意／不同意；seq：弱到強；div：減少到增加；tie：同票；none：沒有資料
   light:{yes:"#2f7d6d",no:"#a5632b",seq:["#dde6ef","#aec5de","#6f96c0","#2d5a8e","#16365c"],div:["#a8560f","#cd8c50","#e8c7a5","#dcd9d2","#c9b8dd","#9673bd","#5f3596"],tie:"#e8d9b0",none:"#d8d5cf",nocmp:"#aaa69d",wait:"#e4e0d8",flat:"#f3f1ed"},
   dark:{yes:"#57b5a1",no:"#dc9a5e",seq:["#2b3747","#3f5a7d","#5681b4","#88b0e0","#d3e5fa"],div:["#f0a35c","#b97636","#6f4c2a","#3f3b36","#544570","#8468b5","#b79bee"],tie:"#6b5a2c","none":"#35322d",nocmp:"#807a70",wait:"#2a2724",flat:"#4a463f"}};
+/* 導覽列帶著選好的地方走。here＝"縣市" 或 "縣市/鄉鎮鍵"，只放在網址裡，不存在瀏覽器。
+   頁面一打開自己挑的預設地方（例如雙胞胎的大安區）不算選過，不帶走。 */
+const from=(()=>{try{return decodeURIComponent(location.search+location.hash)}catch{return""}})();
+let here=from.match(/[#&]at=([^&]+)/)?.[1]??"",preset;
+const TO={index:(c,t)=>`c=${c}`+(t?`&u=${t}`:""),village:(c,t)=>`c=${c}`+(t?`&t=${t}`:""),redraw:(c,t)=>`c=${c}`+(t?`&at=${c}/${t}`:""),seats:()=>"at="+here,catalog:()=>"at="+here};
+const carry=()=>document.querySelectorAll(".nav a").forEach(a=>{const f=a.getAttribute("href").split("#")[0],[c,t]=here.split("/");
+  a.href=f+(here?"#"+(TO[f.replace(".html","")]??(()=>(t?"t=":"at=")+here))(c,t):"")});
 /** @type {any} */
 const P=window.PREF={dark:false,cvd:false,contrast,mix,
   party:(name,c)=>{const h=P.cvd&&SAFE[name]||c;return P.dark?lift(h):h},
@@ -25,8 +32,10 @@ const P=window.PREF={dark:false,cvd:false,contrast,mix,
   /* 三色混合（OKLab）：w＝三個權重、加起來是 1；三個一樣多時是中間的灰 */
   blend:w=>{const c=P.trio.map(lab),g=lab(P.div[3]),t=Math.min(1,Math.hypot(...w.map(v=>v-1/3))*2.4);return unlab(g.map((v,i)=>v+(c.reduce((s,x,j)=>s+x[i]*w[j],0)-v)*t))},
   kind:name=>!P.cvd||name==null?"":KIND[name]??"grid",
+  /* 各頁換地方時呼叫；loose＝這一頁只分到縣市，原本帶著的鄉鎮還在同一個縣市就留著 */
+  at(k,loose){if(preset===undefined&&!(k&&from.includes(k.split("/")[0])))preset=k;else if(k!==preset){preset=null;if(!loose||here.split("/")[0]!==k)here=k}carry()},
   /* 「看完整檔案」的連結：k＝縣市/鍵，沒有選鄉鎮就藏起來 */
-  file(k,name){const a=/** @type {any} */(document.querySelector("#file"));a.hidden=!k;a.href="profile.html#t="+k;a.textContent=`看${name}的完整檔案 →`},
+  file(k,name){P.at(k);const a=/** @type {any} */(document.querySelector("#file"));a.hidden=!k;a.href="profile.html#t="+k;a.textContent=`看${name}的完整檔案 →`},
   ink:c=>lum(c)>.18?"#000000":"#ffffff",
   /* 色塊的 style：顏色加網紋 */
   swatch(name,c){const k=P.kind(name),i=k&&P.ink(c)+"99",l=(a,w)=>`repeating-linear-gradient(${a}deg,#0000 0 ${w}px,${i} ${w}px ${w+1.3}px)`;
@@ -49,9 +58,17 @@ function apply(){const t=get("theme");P.dark=t==="dark"||t!=="light"&&sys.matche
   buttons()}
 const buttons=()=>document.querySelectorAll("[data-pref]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pref==="cvd"?P.cvd:P.dark));
 const change=()=>{apply();document.dispatchEvent(new Event("prefs"))};
-apply();document.addEventListener("DOMContentLoaded",buttons);sys.addEventListener("change",change);
+apply();document.addEventListener("DOMContentLoaded",()=>{buttons();carry()});sys.addEventListener("change",change);
 addEventListener("storage",e=>{if(e.key==="theme"||e.key==="cvd"||e.key===null)change()});   // 別的分頁改了
 document.addEventListener("click",e=>{const k=e.target.closest?.("[data-pref]")?.dataset.pref;if(!k)return;if(k==="cvd")put(k,P.cvd?"0":"1");else put(k,P.dark?"light":"dark");change()});
+})();
+/* 導覽列：桌機四個下拉，窄螢幕一個「選單」。按外面、Esc 或換頁就收起來 */
+(()=>{
+const open=()=>document.querySelectorAll(".nav [aria-expanded=true]"),close=()=>open().forEach(b=>b.setAttribute("aria-expanded","false"));
+document.addEventListener("click",e=>{const b=e.target.closest?.(".nav button"),on=b?.getAttribute("aria-expanded")==="true";if(!b&&e.target.closest?.("#nav-all")&&!e.target.closest("a"))return;close();if(b&&!on){b.setAttribute("aria-expanded","true");b.closest(".nav").style.setProperty("--top",b.getBoundingClientRect().bottom+8+"px")}});
+document.addEventListener("keydown",e=>{const b=open()[0];if(e.key==="Escape"&&b){close();b.focus()}});
+document.addEventListener("focusin",e=>{if(open().length&&!e.target.closest?.(".nav"))close()});
+addEventListener("pageshow",close);
 })();
 /* 「重新整理」按鈕：線上版的安全規則不准把程式寫在 onclick="…" 裡 */
 addEventListener("click",e=>{if(e.target.closest?.("[data-reload]"))location.reload()});

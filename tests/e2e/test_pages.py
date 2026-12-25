@@ -1041,3 +1041,78 @@ def test_redraw_share_is_one_outcome(tab, base):
     until(p, "S.r===-13&&S.c==='高雄市'")
     want = p.evaluate("pc(ALLR[S.c].main.seats['-13'][ALLR[S.c].now.seats['-13']])")
     assert f"有 {want} 結果一樣" in p.inner_text("#rans")
+
+
+PLAIN = {u.split("#")[0]: js for u, js in PAGES.items()}
+CARRY = {"index.html": "c=高雄市&u=左營", "village.html": "c=高雄市&t=左營", "redraw.html": "c=高雄市&at=高雄市/左營", "seats.html": "at=高雄市/左營", "catalog.html": "at=高雄市/左營"}
+
+
+def nav_hashes(p) -> dict[str, str]:
+    return p.evaluate("Object.fromEntries([...document.querySelectorAll('.nav a')].map(a=>[a.getAttribute('href').split('#')[0],decodeURIComponent(a.getAttribute('href').split('#')[1]||'')]))")
+
+
+@pytest.mark.parametrize("url", list(PLAIN))
+def test_nav_carries_the_town(tab, base, url):
+    """在哪一頁都一樣：帶著左營來，導覽列每個連結都帶著左營走。"""
+    p = tab()
+    p.goto(base + url + "#" + quote(CARRY.get(url, "t=高雄市/左營"), safe="=&/"))
+    until(p, PLAIN[url])
+    want = {u: CARRY.get(u, "t=高雄市/左營") for u in PLAIN}
+    p.wait_for_function("w=>[...document.querySelectorAll('.nav a')].every(a=>decodeURIComponent(a.getAttribute('href').split('#')[1]||'')===w[a.getAttribute('href').split('#')[0]])", arg=want, timeout=5000)
+    assert nav_hashes(p) == want
+
+
+@pytest.mark.parametrize("url", list(PLAIN))
+def test_nav_does_not_carry_a_default(tab, base, url):
+    """沒選過地方時，頁面自己挑的例子（大安區、天玉里…）不能當成使用者選的。"""
+    p = tab()
+    p.goto(base + url)
+    until(p, PLAIN[url])
+    p.wait_for_timeout(300)
+    assert set(nav_hashes(p).values()) == {""}
+
+
+def test_nav_walks_through_pages(tab, base):
+    """在走勢頁換地方，一路點過去；中間經過沒有鄉鎮的席次頁也不會掉。"""
+    p = tab()
+    p.goto(base + "history.html")
+    until(p, PAGES["history.html"])
+    p.evaluate("location.hash='t=高雄市/左營'")
+    for group, url in (("選制", "seats.html"), ("地方", "twins.html"), ("選制", "redraw.html"), ("地圖", "village.html"), ("地圖", "index.html"), ("地方", "profile.html")):
+        p.wait_for_function("u=>document.querySelector(`.nav a[href^='${u}']`).getAttribute('href').includes('左營')", arg=url, timeout=5000)
+        p.click(f".nav button:text-is('{group}')")
+        p.click(f".nav a[href^='{url}']")
+        p.wait_for_url(re.compile(url.replace(".html", "")))
+        until(p, PLAIN[url])
+    assert "高雄市左營區" in p.inner_text("#name")
+
+
+@pytest.mark.parametrize("width", [320, 768, 1080])
+def test_nav_opens_and_closes(tab, base, width):
+    p = tab(width)
+    p.goto(base + "history.html")
+    until(p, PAGES["history.html"])
+    b = p.locator(".nav button:visible").first
+    link = p.locator(".nav a[href='village.html']")
+    assert not link.is_visible()
+    b.focus()
+    p.keyboard.press("Enter")
+    assert link.is_visible() and b.get_attribute("aria-expanded") == "true"
+    scan(p, f"導覽列打開 {width}px")
+    p.keyboard.press("Escape")
+    assert not link.is_visible() and b.evaluate("e=>e===document.activeElement")
+    b.click()
+    p.mouse.click(3, 500)
+    assert not link.is_visible()
+
+
+@pytest.mark.parametrize("url", list(PLAIN))
+def test_nav_fits_the_first_row(tab, base, url):
+    """導覽列跟右上角兩個鈕同一列，不把內容往下推；最窄的手機也不溢出。"""
+    p = tab(320)
+    p.goto(base + url)
+    until(p, PLAIN[url])
+    p.click(".nav button:visible")
+    assert p.evaluate("(q=>[document.documentElement.scrollWidth-innerWidth,q('.nav').top-q('.prefs').top])(s=>document.querySelector(s).getBoundingClientRect())") == [0, 0]
+    box = p.evaluate("(({left,right,bottom})=>[left>=0,right<=innerWidth,bottom<=innerHeight])(document.querySelector('#nav-all').getBoundingClientRect())")
+    assert box == [True, True, True]
