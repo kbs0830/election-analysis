@@ -806,7 +806,7 @@ function fields(){
   if(S.ds==="V")out.push(["村里數","有當選人的村里數",at(r=>r[5][0])],["候選人數","里長候選人數",at(r=>r[5][1])],["女性當選人數","女性里長數",at(r=>r[5][2])],["無競爭村里數","只有一人參選",at(r=>r[5][3])]);
   else out.push(["領先票數","第一名減第二名的票數",at(r=>pv?r[7]?.[2]??null:r[3])],["有效票","有效票數",at(r=>pv?r[7]?.[3]??null:r[4])]);
   if(PD()&&!pv)out.push([`無黨籍${rate}(%)`,"無黨籍合計，不參與排名",at(r=>r2(r[6]))]);
-  out.push(["投票率(%)","投票數÷選舉人數",at(r=>r2(r[2]))]);
+  if(!(isBi()&&S.sub==="t"))out.push(["投票率(%)","投票數÷選舉人數",at(r=>r2(r[2]))]);   // 兩個指標選投票率時，前面已經有這一欄
   return out}
 function peaks(){   // 圖卡上的摘要：最高與最低的三個地方
   const top=isX()?S.metric==="lisa"||isBi()?null:isTri()?["民眾黨比例最高","最低",k=>xval(k)?.[2],pc1]:[S.metric.startsWith("swing")?S.sub==="v"?"波動最大":"增減最高":"最高",S.metric.startsWith("swing")&&S.sub==="v"?"最小":"最低",xval,xText]:isR()?[METRICS.R.find(m=>m[0]===S.metric)[1]+"最高","最低",metricVal,pc1]:
