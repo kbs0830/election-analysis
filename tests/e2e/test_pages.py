@@ -356,7 +356,7 @@ def test_width_and_accessibility(tab, base, width):
 
 
 # ---------- 深色、色盲友善 ----------
-PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100",
+PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
          "village.html#c=" + quote("新竹市"): "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full"}
 
 
@@ -398,7 +398,7 @@ def test_theme_buttons(tab, base, url):
     until(p, PAGES[url])
     assert p.evaluate("first") == dark
     p.click("[data-pref=theme]")
-    if "twins" not in url:  # 雙胞胎只有一種色系，沒有政黨色
+    if "twins" not in url and "bellwether" not in url:  # 雙胞胎、章魚哥只有一種色系，沒有政黨色
         p.click("[data-pref=cvd]")
         assert p.evaluate(legend) != before
         p.click("[data-pref=cvd]")
@@ -579,3 +579,66 @@ def test_two_measures_levels(tab, base):
     assert p.evaluate("Object.fromEntries(units().map(k=>[k,xval(k).cell]))") == whole
     p.click("#crumb [data-l=c]")
     until(p, "S.county===null&&S.sub==='t'&&S.metric==='bi'")
+
+
+# ---------- 章魚哥 ----------
+def test_bellwether_towns(tab, base, tmp_path):
+    """前 20 名加對照的士林區；換選票、排法會重排；點一列看那個地方，網址還原得回來；CSV 是全部 368 個。"""
+    p = tab()
+    p.goto(base + "bellwether.html")
+    until(p, "document.querySelectorAll('#top tr').length===22")
+    assert "士林區" in p.inner_text("#top tr.gap") and not p.evaluate("!!window.BELL_V")
+    first = p.inner_text("#top tr:nth-child(2)")
+    p.select_option("#o", "s")
+    until(p, "location.hash.includes('o=s')")
+    assert p.evaluate("list.every((r,i)=>!i||list[i-1].s<=r.s)") and p.inner_text("#top tr:nth-child(2)") != first
+    p.select_option("#k", "R")
+    until(p, "S.k==='R'")
+    assert p.input_value("#o") == "e" and p.evaluate("$('#o').options[2].disabled") and "公投沒有兩黨差距" in p.inner_html("#gap")
+    p.click("#top tr:nth-child(4) button")
+    name = p.inner_text("#me")
+    assert name in p.inner_text("#top tr.me") and p.evaluate("document.activeElement.textContent") == name
+    rows = rows_of(save(p, "csv", tmp_path))
+    assert len(rows) == 369 and name == rows[3][1] + rows[3][2]
+    p.reload()
+    until(p, "document.querySelectorAll('#top tr').length>20")
+    assert p.inner_text("#me") == name
+
+
+def test_bellwether_villages(tab, base):
+    """搜尋才載入村里；臺／台都找得到；沒列入排行的說明原因；手機不會左右捲。"""
+    p = tab(320, 700)
+    p.goto(base + "bellwether.html")
+    until(p, "document.querySelectorAll('#top tr').length>20")
+    p.fill("#q", "臺北市 天玉")
+    until(p, "document.querySelectorAll('#found button').length===1")
+    p.press("#q", "Enter")
+    until(p, "S.l==='v'&&document.querySelector('#me').textContent==='台北市士林區天玉里'")
+    assert p.evaluate("list.length===BELL.split.v.n&&document.activeElement.id==='me'") and "天玉里" in p.inner_text("#top tr.me")
+    assert p.evaluate("document.querySelectorAll('#each tr').length") == 6
+    fits(p, "章魚哥村里")
+    scan(p, "章魚哥村里")
+    p.evaluate("pick([...V].find(([,v])=>v.length===2)[0])")
+    until(p, "document.querySelector('#mine').textContent.includes('沒有列入')")
+    p.evaluate("pick([...V].find(([,v])=>v[11])[0])")
+    until(p, "document.querySelector('#mine').textContent.includes('不排名')")
+    scan(p, "章魚哥不排名")
+
+
+@pytest.mark.parametrize("h", ["#t=不存在", "#t=台北市/士林/沒有這個里", "#%", "#l=x&k=x&o=x", "#t=<img src=x>"])
+def test_bellwether_bad_url(tab, base, h):
+    p = tab()
+    p.goto(base + "bellwether.html" + h)
+    until(p, "document.querySelectorAll('#top tr').length>20")
+    assert "士林區" in p.inner_text("#me")
+
+
+def test_bellwether_load_failure(tab, base):
+    p = tab()
+    p.allow = "ERR_FAILED"
+    p.route("**/bellwether-village.js*", lambda r: r.abort())
+    p.goto(base + "bellwether.html#l=v")
+    until(p, "!!document.querySelector('#again')")
+    p.unroute("**/bellwether-village.js*")
+    p.click("#again")
+    until(p, "document.querySelectorAll('#top tr').length>20")

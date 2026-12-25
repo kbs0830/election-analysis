@@ -14,7 +14,7 @@ import pandas as pd
 import slices
 from build_site import ref_passed
 from datasets import DATASETS, DIST, problems
-from paths import PROCESSED
+from paths import PROCESSED, ROOT
 
 NO_POLYGON: set[tuple[str, str]] = set()  # 資料有、地圖上沒有多邊形的 (縣市, 鄉鎮)；2026-12-23 換成內政部界線後沒有例外
 MERGED = {"台中市", "台南市", "高雄市"}  # 2010 縣市合併；縣市長、議員在那之前是不同的選舉，不收
@@ -186,6 +186,37 @@ def summary(name: str, label: str, d: dict) -> str:
     return f"{label}：{len(d['cycles'])} 屆，最新 {last}（{d['dates'][last]}），{len(nat)} 縣市，有效票合計 {tot:,}"
 
 
+def check_bellwether() -> None:
+    """章魚哥的鄉鎮誤差：從得票檔用另一種寫法重算（Σ 比全國多出來的部分），跟網頁資料逐格比。"""
+    text = (ROOT / "site" / "bellwether-data.js").read_text(encoding="utf-8")
+    bell = json.loads(text.split("=", 1)[1].rstrip(";\n"))
+    pos = {k: i for i, (k, _) in enumerate(bell["towns"])}
+    tv, pv, ref = (pd.read_csv(PROCESSED / f"{n}.csv") for n in ("town_votes", "leg_pv", "ref_town"))
+    votes: dict[tuple, dict] = {}
+    for r in tv[tv.dataset == "P"].itertuples():
+        votes.setdefault(("P", r.date, ""), {}).setdefault(f"{r.county}/{r.tkey}", {})[r.cand] = r.votes
+    for r in pv.itertuples():
+        votes.setdefault(("L", r.date, ""), {}).setdefault(f"{r.county}/{r.tkey}", {})[r.party] = r.votes
+    for r in ref.itertuples():
+        votes.setdefault(("R", r.date, str(r.case)), {})[f"{r.county}/{r.tkey}"] = {"同意": r.agree, "不同意": r.disagree}
+    mine = {}
+    for (kind, date, _), places in votes.items():
+        total: dict = {}
+        for own in places.values():
+            for o, n in own.items():
+                total[o] = total.get(o, 0) + n
+        every, line = sum(total.values()), [None] * len(pos)
+        for k, own in places.items():
+            here = sum(own.values())
+            line[pos[k]] = sum(max(0, own.get(o, 0) / here - n / every) for o, n in total.items()) * 10000
+        mine.setdefault((kind, date), []).append(line)
+    for r in bell["races"]:
+        if not any(None not in x and max(abs(a - b) for a, b in zip(x, r["e"])) < 0.51 for x in mine.get((r["k"], r["d"]), [])):
+            errors.append(f"章魚哥 {r['t'][:20]}: 誤差跟得票檔重算的不同（先跑 build_bellwether.py）")
+    if len(bell["races"]) != sum(map(len, mine.values())):
+        errors.append("章魚哥：選票張數不符")
+
+
 def main() -> int:
     counties = set(load("geo-county.json")["county"])
     towns = load("geo-town.json")["town"]
@@ -208,6 +239,7 @@ def main() -> int:
     check_nominal(nominal, load("m.json"), counties)
     check_processed()
     check_extra(counties, towns)
+    check_bellwether()
     errors.extend(slices.problems(DIST) if (DIST / "SHA256SUMS").exists() else ["沒有 SHA256SUMS（先跑 export_json.py）"])
 
     print("── 各資料集最新一屆（對一下新聞上的數字）──")

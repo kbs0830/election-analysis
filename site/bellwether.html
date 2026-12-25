@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>選舉章魚哥 · 哪個鄉鎮、村里的投票結果最像全國</title>
+<meta name="description" content="把 368 個鄉鎮市區與七千多個村里的歷屆得票率跟全國結果比：誰最準、天玉里排第幾，準是實力還是運氣。資料：中央選舉委員會。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:0 0 6px}
+h3{font-size:14.5px;font-weight:600;margin:14px 0 2px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.bar select,.bar input{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;max-width:100%}
+.bar input{flex:1 1 220px;min-width:0}
+.found{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.found button,.again{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+.ans{font-size:17px}b{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border-radius:10px;padding:10px}
+svg{display:block;width:100%}svg text{font:12.5px "Noto Sans TC","Microsoft JhengHei",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#luck{margin-bottom:8px}main>h2{margin-top:32px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid}
+.scroll{overflow-x:auto;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:4px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;white-space:nowrap}th{color:var(--muted);font-size:13px}td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal}
+td button{min-height:40px;border:0;background:none;padding:0;text-align:left;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+tr.me td{background:var(--surface);font-weight:600}tr.gap td{border-top:3px double var(--edge)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>選舉章魚哥</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">哪個地方的投票結果最像全國？誤差＝每 100 張有效票，至少要有幾張改投，當地的比例才會跟全國一樣。</p>
+  <div class="bar">
+    <select id="l" aria-label="比鄉鎮或村里"><option value="t">鄉鎮市區</option><option value="v">村里</option></select>
+    <select id="k" aria-label="哪些選票"><option value="P">歷屆總統</option><option value="L">立委政黨票</option><option value="R">公投</option><option value="PLR">三類綜合</option></select>
+    <select id="o" aria-label="排法"><option value="e">平均誤差小</option><option value="x">最大誤差小</option><option value="s">跟全國最同步</option></select>
+    <input id="q" type="search" placeholder="找鄉鎮或村里，例：天玉里" aria-label="找鄉鎮或村里" autocomplete="off">
+    <div class="found" id="found" role="group" aria-label="找到的地方" hidden></div>
+  </div>
+  <p class="ans" id="ans" aria-live="polite">載入中…</p>
+  <div class="grid">
+    <div>
+      <h2 id="h"></h2><p class="note" id="say"></p>
+      <div class="scroll" tabindex="0" role="region" aria-label="排行表"><table id="top"></table></div>
+      <div class="save" data-save="csv json" role="group" aria-label="下載目前的排行"></div>
+    </div>
+    <div>
+      <h2 id="me"></h2><p id="mine"></p>
+      <h3>每次差多少（越低越準）</h3>
+      <div class="card"><svg id="err" role="img"></svg></div>
+      <h3>民進黨減國民黨的差距，比全國多幾點（0＝跟全國一樣，越平越同步）</h3>
+      <div class="card"><svg id="gap" role="img"></svg></div>
+      <div class="legend" id="legend"></div>
+      <div class="scroll" tabindex="0" role="region" aria-label="逐張數字"><table id="each"></table></div>
+    </div>
+  </div>
+  <h2>是真的準，還是運氣？</h2>
+  <p>地方一多，總會有幾個剛好很準。所以把總統選舉切成前後兩段：用前段挑出最準的 10 個，再看它們後段排第幾。</p>
+  <div class="grid" id="luck"></div>
+  <footer>鄉鎮市區：總統 1996–2024 年 8 次、立委政黨票 2008–2024 年 5 次、公投與修憲複決 23 案；「三類綜合」先各自平均再合起來平均。村里：只有 2012–2024 年 4 次總統的得票，<span id="nv"></span>。1996、2000 年有得票很高的其他候選人，誤差把所有候選人都算進去，「民進黨減國民黨」只比兩黨。村里的 2024 政黨票把三黨以外合併成一項，只列在逐張數字裡，不進排行。<br>
+  「第一名相同」是當地得票最多的選項跟全國一樣。「同步」是兩黨差距跟全國的落差，歷屆上下多少點（標準差）：一直偏同一邊、但每次都偏一樣多，就是不準但很同步。<br>
+  這裡比的是過去的整體結果，不說明原因，不代表個別選民，也不是預測。<br>
+  資料：中央選舉委員會選舉資料庫。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，非官方公告。</footer>
+</main>
+<script src="bellwether-data.js"></script>
+<script>
+// 一個地方的統計。e＝各張選票的誤差×100，m＝兩黨差距減全國×100，h＝第一名跟全國一樣嗎。綜合＝各類先平均再平均
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+function stat(rows,kinds){const own=rows.filter(r=>kinds.includes(r.k)),m=own.filter(r=>r.m!==undefined).map(r=>r.m/100),b=m.length?mean(m):null;
+  return{e:mean([...kinds].map(k=>mean(own.filter(r=>r.k===k).map(r=>r.e/100)))),x:Math.max(...own.map(r=>r.e))/100,s:m.length?Math.sqrt(mean(m.map(v=>(v-b)**2))):null,b,hit:own.filter(r=>r.h).length,n:own.length}}
+const townRows=(B,i)=>B.races.map(r=>({k:r.k,d:r.d,t:r.t,e:r.e[i],m:r.m?.[i],h:r.h[i]==="1"}));
+const VY=["2012-01-14","2016-01-16","2020-01-11","2024-01-13"];
+const villageRows=v=>[...VY.map((d,j)=>({k:"P",d,t:d.slice(0,4)+" 總統",e:v[1+j],m:v[6+j],h:v[10][j]==="1"})),{k:"L",d:VY[3],t:"2024 立委政黨票",e:v[5]}];
+</script>
+<script>
+const $=s=>document.querySelector(s),B=window.BELL;
+if(!B){$("#ans").innerHTML='資料載入失敗。<button class="again" onclick="location.reload()">重新整理</button>';throw new Error("bellwether-data.js")}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),f1=x=>x.toFixed(1),f2=x=>x.toFixed(2),pp=x=>(x>0?"+":x<0?"−":"")+f1(Math.abs(x));
+const TI=new Map(B.towns.map((t,i)=>[t[0],i])),town=k=>k.split("/")[0]+B.towns[TI.get(k)][1],KIND={P:"歷屆總統",L:"立委政黨票",R:"公投",PLR:"三類綜合"},ORDER={e:"平均誤差",x:"最大誤差",s:"同步"};
+const FAMOUS={t:"台北市/士林",v:"台北市/士林/天玉里"};
+const cut=k=>k.split("/"),label=k=>{const p=cut(k);return town(p.slice(0,2).join("/"))+(p[2]||"")};
+const S={l:"t",k:"P",o:"e",me:FAMOUS.t};let V=null,wait=null,list=[],where=new Map();
+const loadV=()=>wait??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="bellwether-village.js";s.onload=ok;s.onerror=()=>{s.remove();wait=null;no(new Error("bellwether-village.js"))};document.head.append(s)}).then(()=>{V=new Map();for(const[k,x]of Object.entries(window.BELL_V))for(const v of x)V.set(k+"/"+v[0],v)});
+const rowsOf=k=>{if(cut(k).length<3)return townRows(B,TI.get(k));const v=V.get(k);return v.length>2?villageRows(v):null};
+const kinds=()=>S.l==="v"?"P":S.k,sortBy=()=>S.o==="s"&&kinds()==="R"?"e":S.o;
+function ranking(){const ks=S.l==="v"?[...V].filter(([,v])=>v.length>2&&!v[11]).map(([k])=>k):B.towns.map(t=>t[0]),o=sortBy();
+  list=ks.map(k=>({key:k,...stat(rowsOf(k),kinds())})).sort((a,b)=>a[o]-b[o]);where=new Map(list.map((r,i)=>[r.key,i]))}
+function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h),pick=(x,y,z)=>y.includes(x)?x:z;S.l=pick(q.get("l"),["t","v"],"t");S.k=pick(q.get("k"),Object.keys(KIND),"P");S.o=pick(q.get("o"),Object.keys(ORDER),"e");S.me=q.get("t")||FAMOUS[S.l];if(cut(S.me).length===3)S.l="v"}
+function save(){const q=new URLSearchParams();if(S.l!=="t")q.set("l",S.l);if(S.k!=="P")q.set("k",S.k);if(S.o!=="e")q.set("o",S.o);if(S.me!==FAMOUS[S.l])q.set("t",S.me);const h=decodeURIComponent(q);history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+const HEAD=()=>`<tr><th>名次</th><th>${S.l==="v"?"村里":"鄉鎮市區"}</th><th>平均誤差</th><th>最大</th><th>第一名相同</th>${kinds()==="R"?"":"<th>同步</th>"}</tr>`;
+const line=(r,i,c="")=>`<tr class="${c}${r.key===S.me?" me":""}"><td>${i+1}</td><td><button data-t="${esc(r.key)}">${esc(label(r.key))}</button></td><td>${f2(r.e)}</td><td>${f1(r.x)}</td><td>${r.hit}/${r.n}</td>${kinds()==="R"?"":`<td>±${f1(r.s)}</td>`}</tr>`;
+function chart(svg,series,signed,name){const W=Math.max(260,svg.clientWidth),H=190,L=30,R=12,all=series.flatMap(s=>s.p);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.style.height=H+"px";
+  if(!all.length){svg.innerHTML=`<text class="m" x="${W/2}" y="${H/2}" text-anchor="middle">公投沒有兩黨差距</text>`;svg.setAttribute("aria-label","沒有資料");return}
+  const t=d=>+new Date(d),x0=Math.min(...all.map(p=>t(p.d))),x1=Math.max(...all.map(p=>t(p.d))),step=Math.max(...all.map(p=>Math.abs(p.v)))>20?10:Math.max(...all.map(p=>Math.abs(p.v)))>6?5:2,hi=Math.max(step,Math.ceil(Math.max(0,...all.map(p=>p.v))/step)*step),lo=signed?Math.min(-step,Math.floor(Math.min(0,...all.map(p=>p.v))/step)*step):0;
+  const x=d=>x1===x0?(L+W-R)/2:L+8+(t(d)-x0)/(x1-x0)*(W-L-R-16),y=v=>12+(hi-v)/(hi-lo)*(H-40);let o="";
+  for(let v=lo;v<=hi;v+=step*Math.ceil((hi-lo)/step/6))o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text class="m" x="${L-5}" y="${y(v)+4}" text-anchor="end">${v<0?"−"+-v:v}</text>`;
+  if(signed)o+=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--text)"/>`;
+  let last=-99;for(const yr of[...new Set(all.map(p=>p.d.slice(0,4)))].sort()){const px=x(all.find(p=>p.d.startsWith(yr)).d);if(px-last>34){o+=`<text class="m" x="${px}" y="${H-8}" text-anchor="middle">${yr}</text>`;last=px}}
+  for(const s of series){if(s.k!=="R"&&s.p.length>1)o+=`<path d="M${s.p.map(p=>f1(x(p.d))+","+f1(y(p.v))).join("L")}" fill="none" stroke="${s.c}" stroke-width="2"${s.k==="L"?' stroke-dasharray="5 4"':""}/>`;
+    o+=s.p.map(p=>`<circle cx="${f1(x(p.d))}" cy="${f1(y(p.v))}" r="4" fill="${s.k==="P"?s.c:"var(--card)"}" stroke="${s.c}" stroke-width="2"><title>${esc(p.t)}　${signed?pp(p.v):f1(p.v)}</title></circle>`).join("")}
+  svg.innerHTML=o;svg.setAttribute("aria-label",name+"："+all.map(p=>p.t.split("｜")[0]+" "+(signed?pp(p.v):f1(p.v))).join("、"))}
+const INK=()=>({P:PREF.seq[4],L:"var(--text)",R:"var(--muted)"});
+function mine(){const r=rowsOf(S.me),name=label(S.me);$("#me").textContent=name;
+  if(!r){$("#mine").textContent=`${name}沒有列入：${V.get(S.me)[1]}。`;for(const i of["#err","#gap","#each","#legend"])$(i).innerHTML="";return}
+  const ks=S.l==="v"?"P":S.k,s=stat(r,ks),i=where.get(S.me),shown=S.l==="v"?r:r.filter(x=>ks.includes(x.k));
+  const lean=s.b===null?"":`兩黨差距平均比全國${Math.abs(s.b)<.05?"差不到 0.1 點":`偏${s.b>0?"民進黨":"國民黨"} <b>${f1(Math.abs(s.b))}</b> 點`}，歷屆上下 <b>${f1(s.s)}</b> 點。`;
+  const beats=key=>Math.floor(list.filter(q=>q[key]>s[key]).length/(list.length-1)*100),all=i===undefined?"":`跟全部${S.l==="v"?"村里":"鄉鎮市區"}比，準確度贏過 <b>${beats("e")}%</b>${s.b===null?"":`、同步程度贏過 <b>${beats("s")}%</b>`}。`;
+  $("#mine").innerHTML=`${KIND[ks]} ${s.n} ${ks==="P"||ks==="L"?"次":"張選票"}：平均誤差 <b>${f2(s.e)}</b>，最大 <b>${f1(s.x)}</b>，第一名有 <b>${s.hit}</b> 次跟全國一樣。${lean}${all}${i===undefined?"這個村里的界線可能調整過，前後不是同一塊地方，所以不排名。":""}`;
+  const c=INK(),ser=key=>[..."RLP"].map(k=>({k,c:c[k],p:shown.filter(x=>x.k===k&&x[key]!==undefined).map(x=>({d:x.d,t:x.t,v:x[key]/100}))})).filter(q=>q.p.length);
+  chart($("#err"),ser("e"),false,name+"每次的誤差");chart($("#gap"),ser("m"),true,name+"兩黨差距比全國多幾點");
+  $("#legend").innerHTML=ser("e").reverse().map(q=>`<span><i style="border-color:${q.c};background:${q.k==="P"?q.c:"transparent"}"></i>${{P:"總統",L:"立委政黨票",R:"公投"}[q.k]}</span>`).join("");
+  $("#each").innerHTML="<tr><th>日期</th><th>選票</th><th>誤差</th><th>兩黨差距</th><th>第一名</th></tr>"+[...shown].reverse().map(x=>`<tr><td>${x.d.slice(0,7)}</td><td><span class="two" title="${esc(x.t)}">${esc(x.t.replace(/^\d{4} /,""))}</span></td><td>${f1(x.e/100)}</td><td>${x.m===undefined?"—":pp(x.m/100)}</td><td>${x.h===undefined?"—":x.h?"相同":"不同"}</td></tr>`).join("")}
+async function draw(){const lv=S.l;$("#l").value=S.l;$("#k").value=S.l==="v"?"P":S.k;$("#k").disabled=S.l==="v";
+  if(S.l==="v"&&!V){$("#ans").textContent="載入村里資料…";try{await loadV()}catch{$("#ans").innerHTML='村里資料載入失敗。<button class="again" id="again">再試一次</button>';$("#again").onclick=draw;return}if(S.l!==lv)return}
+  if(S.l==="v"?!V.has(S.me):!TI.has(S.me))S.me=FAMOUS[S.l];
+  ranking();const o=sortBy(),star=FAMOUS[S.l],n=list.length;$("#o").value=o;$("#o").options[2].disabled=kinds()==="R";
+  const a=list[0],z=list[where.get(star)];
+  $("#ans").innerHTML=`${KIND[kinds()]}${ORDER[o]==="同步"?"跟全國最同步":ORDER[o]+"最小"}的${S.l==="v"?"村里":"鄉鎮市區"}是 <b>${esc(label(a.key))}</b>（${o==="s"?"±":""}${f2(a[o])}）。${a.key===star?"":`${esc(label(star))}排第 <b>${(where.get(star)+1).toLocaleString()}</b>（${o==="s"?"±":""}${f2(z[o])}），共 ${n.toLocaleString()} 個。`}`;
+  $("#h").textContent=`${KIND[kinds()]}前 20 名`;$("#say").textContent=`依${ORDER[o]}排。中間那個地方的平均誤差是 ${f1([...list].sort((p,q)=>p.e-q.e)[n>>1].e)}。雙線下面是對照的地方。`;
+  const more=[...new Set([star,S.me])].filter(k=>where.get(k)>=20);
+  $("#top").innerHTML=HEAD()+list.slice(0,20).map((r,i)=>line(r,i)).join("")+more.map((k,j)=>line(list[where.get(k)],where.get(k),j?"":"gap")).join("");
+  mine();save()}
+function pick(k){S.me=k;S.l=cut(k).length===3?"v":"t";return draw()}
+function luck(){const D={t:["鄉鎮市區","1996–2012 年 5 次","2016–2024 年 3 次",i=>town(B.towns[i][0])],v:["村里","2012、2016 年","2020、2024 年",label]};
+  $("#luck").innerHTML=["t","v"].map(l=>{const s=B.split[l],[n,a,b,nm]=D[l],h=s.hit,r=s.top.map(x=>x[3]).sort((p,q)=>p-q),top=r.filter(x=>x<=10).length;
+    return`<div><h3>${n}（${s.n.toLocaleString()} 個）</h3><p>${a}最準的 10 個，${b}只有 <b>${top}</b> 個還在前 10 名，名次落在第 ${r[0].toLocaleString()} 到 ${r[9].toLocaleString()} 名；後段平均誤差 ${f1(mean(s.top.map(x=>x[2]))/100)}，全體中間值 ${f1(s.mid/100)}。前後兩段名次的相關係數 ${f2(s.rho)}（1＝名次完全不變）。</p><div class="scroll" tabindex="0" role="region" aria-label="${n}前段最準的 10 個"><table><tr><th>前段</th><th>地方</th><th>前段誤差</th><th>後段誤差</th><th>後段名次</th></tr>${s.top.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(nm(x[0]))}</td><td>${f2(x[1]/100)}</td><td>${f2(x[2]/100)}</td><td>${x[3].toLocaleString()}</td></tr>`).join("")}</table></div><p class="note">只看第一名有沒有押對更容易誤會：前段全中的 ${h[0].toLocaleString()} 個，後段也全中的占 ${Math.round(h[1]/h[0]*100)}%；前段沒有全中的 ${h[2].toLocaleString()} 個，後段全中的占 ${Math.round(h[3]/h[2]*100)}%。</p></div>`}).join("");
+  $("#nv").textContent=`合併計票、資料不齊或界線可能調整過的不排名，可排名的有 ${B.split.v.n.toLocaleString()} 個`}
+const plain=s=>s.normalize("NFKC").replace(/臺/g,"台").replace(/\//g,"").trim();let turn=0;
+$("#q").oninput=async e=>{const q=plain(e.target.value),me=++turn,box=$("#found");if(!q){box.hidden=true;return}
+  const words=q.split(/\s+/),hit=ks=>ks.filter(k=>{const n=plain(label(k));return words.every(w=>n.includes(w))}),show=(ks,tail)=>{const top=ks.sort((a,b)=>plain(label(a)).endsWith(q)<plain(label(b)).endsWith(q)?1:plain(label(a)).endsWith(q)>plain(label(b)).endsWith(q)?-1:cut(a).length-cut(b).length).slice(0,8);box.hidden=false;box.innerHTML=top.map(k=>`<button data-t="${esc(k)}">${esc(label(k))}</button>`).join("")+`<span class="note" role="status">${tail||(ks.length>8?`共 ${ks.length.toLocaleString()} 個，多打幾個字會更準`:ks.length?"":"找不到")}</span>`};
+  const t=hit([...TI.keys()]);if(!V){show(t,"找村里中…");try{await loadV()}catch{if(me===turn)show(t,"村里資料載入失敗");return}if(me!==turn)return}show([...t,...hit([...V.keys()])])};
+$("#q").onkeydown=e=>{if(e.key==="Enter"){const b=$("#found button");if(b&&!$("#found").hidden){e.preventDefault();b.click()}}};
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-t]");if(!b)return;const inTop=!!b.closest("#top"),k=b.dataset.t;turn++;$("#found").hidden=true;$("#q").value="";await pick(k);if(inTop)[...document.querySelectorAll("#top button")].find(x=>x.dataset.t===k)?.focus();else{$("#me").tabIndex=-1;$("#me").focus()}});
+$("#l").onchange=e=>{S.l=e.target.value;S.me=FAMOUS[S.l];draw()};$("#k").onchange=e=>{S.k=e.target.value;draw()};$("#o").onchange=e=>{S.o=e.target.value;draw()};
+function exportSpec(){if(!list.length||S.l==="v"&&!V)return null;const v=S.l==="v",sync=kinds()!=="R";
+  return{file:`選舉章魚哥_${v?"村里":"鄉鎮市區"}_${KIND[kinds()]}`,title:`選舉章魚哥 ${KIND[kinds()]}`,note:"誤差＝每 100 張有效票，至少要有幾張改投，當地的比例才會跟全國一樣。",source:"中央選舉委員會選舉資料庫。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+    table:{cols:[["名次",`依${ORDER[sortBy()]}由小到大`],["縣市","縣市名稱"],["鄉鎮市區","鄉鎮市區名稱"],...(v?[["村里","村里名稱"]]:[]),["平均誤差","0–100，越小越像全國"],["最大誤差","差最多的那一次"],["第一名相同次數","當地第一名跟全國一樣的次數"],["選票張數","總共比幾張"],...(sync?[["兩黨差距平均偏離","民進黨減國民黨的得票率差距，減全國的差距，正＝偏民進黨"],["兩黨差距偏離的標準差","越小越同步"]]:[])],
+      rows:list.map((r,i)=>{const p=cut(r.key);return[i+1,p[0],B.towns[TI.get(p[0]+"/"+p[1])][1],...(v?[p[2]]:[]),+f2(r.e),+f2(r.x),r.hit,r.n,...(sync?[+f2(r.b),+f2(r.s)]:[])]})}}}
+document.addEventListener("prefs",()=>{if(list.length)mine()});let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>list.length&&mine(),120)});
+addEventListener("hashchange",()=>{read();draw()});read();luck();draw();
+</script>
+</body>
+</html>
