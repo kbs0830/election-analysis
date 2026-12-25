@@ -94,7 +94,7 @@ def test_every_file_has_matching_hash(public):
     assert slices.read(public / "data" / "meta.json")["sha256"] == {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in real.items()}
 
 
-@pytest.mark.parametrize("name", ["twins", "seats", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power"])
+@pytest.mark.parametrize("name", ["twins", "seats", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations"])
 def test_single_pages(public, name):
     html = (public / f"{name}.html").read_text(encoding="utf-8")
     data = (public / f"{name}-data.js").read_bytes()
@@ -138,3 +138,9 @@ def test_theme_comes_first(public):
         html = (public / name).read_text(encoding="utf-8")
         assert html.count('<script id="theme-script" src="js/theme-') == html.count('<style id="theme-style">') == 1, name
         assert html.index("theme-script") < html.index("<style>") < html.index("<body>") and 'src="theme.js"' not in html and 'href="theme.css"' not in html
+
+
+def test_station_files(public):
+    """投開票所：每個縣市一個檔，雜湊寫在頁面的程式裡。"""
+    sha = json.loads(re.search(r"window\.SHA=(\{.*?\})", code(public, "stations.html"))[1])
+    assert sha == {f.stem: make_public.sri(f.read_bytes()) for f in (public / "station").glob("*.js")} and len(sha) == 22

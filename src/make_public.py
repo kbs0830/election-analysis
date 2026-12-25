@@ -24,7 +24,7 @@ from paths import ROOT
 SITE, DEPLOY = ROOT / "site", ROOT / "deploy"
 URL = "https://election.kbs0830.com/"
 NAME = "台灣選舉地圖"
-PAGES = {"index.html": "", "twins.html": "twins", "seats.html": "seats", "village.html": "village", "bellwether.html": "bellwether", "flow.html": "flow", "history.html": "history", "model.html": "model", "redraw.html": "redraw", "referendum.html": "referendum", "profile.html": "profile", "catalog.html": "catalog", "local-power.html": "local-power"}  # 檔名 → 網址路徑，也是 sitemap 的內容
+PAGES = {"index.html": "", "twins.html": "twins", "seats.html": "seats", "village.html": "village", "bellwether.html": "bellwether", "flow.html": "flow", "history.html": "history", "model.html": "model", "redraw.html": "redraw", "referendum.html": "referendum", "profile.html": "profile", "catalog.html": "catalog", "local-power.html": "local-power", "stations.html": "stations"}  # 檔名 → 網址路徑，也是 sitemap 的內容
 CREDIT = ('<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com）</a> · <a href="https://kbs0830.com/tools">其他工具</a> · <a href="https://kbs0830.com/privacy">隱私權</a>'
           # 下面這兩句要跟程式一致，tests/e2e 的 test_privacy_note_is_true 會實際檢查
           '<br>隱私：按過「深色模式」或「色盲友善」後，這兩個設定會記在你自己的瀏覽器裡，不會傳出去；除此之外不存東西，也不用 cookie。'
@@ -192,7 +192,7 @@ def updated(*names: str) -> str:
 
 
 def search_files() -> dict[str, bytes]:
-    src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "seats.html": ("seats.html", "seats-data.js"), "village.html": ("village.html", "village"), "bellwether.html": ("bellwether.html", "bellwether-data.js", "bellwether-village.js"), "flow.html": ("flow.html", "flow-data.js"), "history.html": ("history.html", "history-data.js", "history"), "model.html": ("model.html", "model-data.js"), "redraw.html": ("redraw.html", "redraw-data.js"), "referendum.html": ("referendum.html", "referendum-data.js"), "profile.html": ("profile.html", "profile-data.js"), "catalog.html": ("catalog.html", "catalog-data.js"), "local-power.html": ("local-power.html", "local-power-data.js")}
+    src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "seats.html": ("seats.html", "seats-data.js"), "village.html": ("village.html", "village"), "bellwether.html": ("bellwether.html", "bellwether-data.js", "bellwether-village.js"), "flow.html": ("flow.html", "flow-data.js"), "history.html": ("history.html", "history-data.js", "history"), "model.html": ("model.html", "model-data.js"), "redraw.html": ("redraw.html", "redraw-data.js"), "referendum.html": ("referendum.html", "referendum-data.js"), "profile.html": ("profile.html", "profile-data.js"), "catalog.html": ("catalog.html", "catalog-data.js"), "local-power.html": ("local-power.html", "local-power-data.js"), "stations.html": ("stations.html", "stations-data.js", "station")}
     urls = "".join(f"  <url><loc>{URL}{path}</loc>{f'<lastmod>{d}</lastmod>' if (d := updated(*src[n])) else ''}</url>\n" for n, path in PAGES.items())
     return {"robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {URL}sitemap.xml\n".encode(),
             "sitemap.xml": f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'.encode(),
@@ -257,6 +257,18 @@ def village() -> dict[str, bytes]:
     return {"village.html": inline(html).encode(), **files}
 
 
+def stations() -> dict[str, bytes]:
+    """投開票所：統計跟頁面一起載入，每個縣市的明細選了才載入，雜湊寫進頁面。"""
+    out, files = single("stations"), {f"station/{f.name}": f.read_bytes() for f in sorted((SITE / "station").glob("*.js"))}
+    if set(files) != {f"station/{c}.js" for c in slices.COUNTY_CODE.values()}:
+        raise SystemExit(f"投開票所資料應該是 {len(slices.COUNTY_CODE)} 個縣市各一個檔，實際 {len(files)} 個，先跑 build_station.py")
+    html, mark = out["stations.html"].decode(), "<script>\nconst $="
+    if html.count(mark) != 1:
+        raise SystemExit("stations.html 裡找不到放雜湊的位置")
+    sha = "<script>window.SHA=" + dump({n[8:-3]: sri(b) for n, b in files.items()}) + "</script>\n"
+    return {**out, "stations.html": html.replace(mark, sha + mark).encode(), **files}
+
+
 def main() -> None:
     texts = {f.stem: f.read_text(encoding="utf-8") for f in sorted((SITE / "data").glob("*.js"))}
     var = {n: read_js(t)[0] for n, t in texts.items()}
@@ -278,14 +290,14 @@ def main() -> None:
         (public / "data" / f"{n}.js").write_bytes(b)
     sums = {n: sri(b) for n, b in raw.items()}
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
-    files = {"index.html": inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode(), **single("twins"), **single("seats", "redraw"), **bellwether(), **single("flow"), **single("history"), **single("model"), **single("redraw"), **single("referendum"), **single("profile"), **single("local-power"), **catalog(), **{f"history/{f.name}": f.read_bytes() for f in sorted((SITE / "history").glob("*.csv"))}, **village(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}
+    files = {"index.html": inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode(), **single("twins"), **single("seats", "redraw"), **bellwether(), **single("flow"), **single("history"), **single("model"), **single("redraw"), **single("referendum"), **single("profile"), **single("local-power"), **catalog(), **{f"history/{f.name}": f.read_bytes() for f in sorted((SITE / "history").glob("*.csv"))}, **village(), **stations(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}
     for n in [n for n in files if n.endswith(".html")]:
         files |= outside(n, files[n].decode())
     for n, b in files.items():
         (public / n).parent.mkdir(parents=True, exist_ok=True)
         (public / n).write_bytes(b)
     slices.dump(public / "data" / "meta.json", {**slices.source(), "sha256": {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in raw.items()}})
-    print(f"deploy/public：index.html、twins.html、seats.html、bellwether.html、flow.html、history.html、model.html、redraw.html、referendum.html、profile.html、catalog.html、local-power.html、village.html、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
+    print(f"deploy/public：index.html、twins.html、seats.html、bellwether.html、flow.html、history.html、model.html、redraw.html、referendum.html、profile.html、catalog.html、local-power.html、stations.html、village.html、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
 
 
 if __name__ == "__main__":

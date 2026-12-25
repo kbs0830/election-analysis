@@ -46,14 +46,14 @@ def codes_of(folder: str) -> list[str]:
     return got
 
 
-def fetch_race(out, path: str, theme: str, codes: list[str], kinds=("tickets", "profiles")) -> None:
+def fetch_race(out, path: str, theme: str, codes: list[str], kinds=("tickets", "profiles"), level: str = "L") -> None:
     out.mkdir(parents=True, exist_ok=True)
     for kind in kinds:
         for code in codes:
             dest = out / f"{kind}_{code}.json"
             if dest.exists():
                 continue
-            r = http_client.get(f"{DB}/data/{kind}/ELC/{path}/{theme}/L/{code}_00_000_0000.json", timeout=120)
+            r = http_client.get(f"{DB}/data/{kind}/ELC/{path}/{theme}/{level}/{code}_00_000_0000.json", timeout=120)
             r.raise_for_status()
             if not r.json() or len(r.content) != int(r.headers.get("Content-Length", len(r.content))) and "Content-Encoding" not in r.headers:
                 raise SystemExit(f"{dest.name} 不完整，沒有存檔")

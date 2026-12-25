@@ -16,7 +16,7 @@
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外十二頁：地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外十三頁：投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -88,6 +88,8 @@ python -m venv .venv
 .venv\Scripts\python src\build_village_lisa.py        # 村里群聚檢定（10 萬次置換＋多重比較校正，單核心約 7 分鐘）
 .venv\Scripts\python src\build_village_site.py        # 村里地圖頁的資料 → site/village/*.js（要在 cartogram.py 之後）
 .venv\Scripts\python src\build_local.py             # 地方政治頁的資料 → site/local-power-data.js（要先跑過 fetch_council.py、prepare_village_detail.py、cartogram.py；約 10 秒）
+.venv\Scripts\python src\fetch_station.py           # 2024 每個投開票所的總統票與政黨票（88 個檔、約 194 MB，已有就跳過）
+.venv\Scripts\python src\build_station.py           # 投開票所頁的資料 → site/stations-data.js、site/station/*.js（約 15 秒）
 .venv\Scripts\python src\build_redistrict.py          # 六都選區抽樣 → site/redraw-data.js（席次頁用；單核心約 1 小時，資料固定是 2024，不用每次跑；中斷了再跑會接著做）
 # 4f. 立委（約 660 個檔案）
 .venv\Scripts\python src\fetch_legislator.py
@@ -189,6 +191,14 @@ node src\og_image.mjs
 - 分不出典型類型：除了 31 個以山地、離島為主的鄉鎮，其餘分成 2–6 群的輪廓係數只有 0.20–0.25，沒有分群的假資料是 0.17–0.26。
 - 限制：每地只有 8 個點；頭尾兩屆的變化不算；鄰近鄉鎮不獨立；不說明原因，也不代表以後不會再變。
 
+`src/build_station.py` → `site/stations.html`，2024 年 17,795 個投開票所（總統與不分區政黨票）：
+
+- 核對：得票、有效、無效、投票數、選舉人數加總回 7,738 個計票村里全部 0 票差，得票加總回 368 個鄉鎮也是 0 票差；不符就停止產生。
+- 得票率的加權變異拆成四層（縣市、鄉鎮、村里、同里的投開票所），最後一層占 9–17%；其中 2–5 個百分點是偶然就會有的。
+- 里內差異用「每 100 票要換幾票」，只比有效票 300 以上的所，卡方檢定加 BH 校正。
+- 無效票用 beta-binomial，預期值來自同鄉鎮其他所（不含自己）。政黨票 17,795 個所校正後剩 16 個，只用一般二項分布會標出 2,216 個。
+- 資料沒有投票所地點與鄰的對應，看得到差異，看不到原因。
+
 `src/build_local.py` → `site/local-power.html`，縣市議員 1998–2026 與村里長 2010–2026：
 
 - 婦女保障名額：得票排在應選名額之外、靠女性名額當選的人，八屆 123 位（1998 30、2002 33、2005/06 26、2009/10 16、2014 9、2018 4、2022 4、2026 1）。2009 年起推算結果必須跟中選會的 `!` 註記逐人相同，不同就停止產生；1998–2006 沒標，用選區概況的當選人數與女性當選人數推回去。只比「票數低於最高票落選男性」會多算（花蓮縣 2009 年第 1 選區）。
@@ -245,7 +255,7 @@ node src\og_image.mjs
 ```powershell
 .venv\Scripts\pip install -r requirements-e2e.txt
 .venv\Scripts\python -m pytest --ignore=tests/e2e   # 資料與發布檔
-$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 十三個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
+$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 十四個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
 ```
 
 推上 GitHub 時 CI 會自動跑這兩組。瀏覽器測試包含每個資料集 × 指標 × 地圖形式、每個縣市的村里地圖、亂寫的網址、320／375px 寬度與 WCAG 2.2 AA 掃描（axe-core）。
