@@ -69,6 +69,12 @@ def test_fits_and_accessible(tab, base, page, h):
         p.wait_for_timeout(400)
         fits(p, f"{page} {w}px")
         scan(p, f"{page} {w}px")
+    p = tab(320, 800)  # 別的系統字比較寬（CI 的 Linux 是 DejaVu Sans），也不能溢出
+    p.goto(base + "en/" + page + h)
+    until(p, PAGES[page])
+    p.wait_for_timeout(400)
+    p.evaluate("()=>{for(const e of document.querySelectorAll('body,body *'))e.style.fontFamily='Verdana,DejaVu Sans'}")
+    fits(p, f"{page} 寬字型")
 
 
 @pytest.mark.parametrize("page,h", VIEWS)

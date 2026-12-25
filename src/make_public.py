@@ -218,7 +218,7 @@ def english(pages: dict[str, bytes]) -> dict[str, bytes]:
         # 拉丁字母用西文字型（中文字型的引號是全形寬）；英文標題比較長，不跟導覽列擠同一行
         html = html.replace('"Noto Sans TC","Microsoft JhengHei"', '"Segoe UI",system-ui,"Helvetica Neue",Arial,"Noto Sans TC","Microsoft JhengHei"')
         html = html.replace('"Noto Serif JP","Noto Serif TC"', '"Noto Serif TC"').replace('"Noto Serif TC"', 'Georgia,"Noto Serif TC"').replace('<span class="en"> · Election Map</span>', "")
-        html = html.replace("</head>", "<style>h1{clear:right}.ctl .lab{width:4.4em;letter-spacing:0}.hrows td:last-child{white-space:normal}</style>\n</head>")
+        html = html.replace("</head>", "<style>h1{clear:right}.ctl .lab{width:4.4em;letter-spacing:0}.hrows td:last-child,.panel td{white-space:normal}</style>\n</head>")
         out |= {f"en/{k}" if k.endswith(".html") else k: v for k, v in outside(name, html, "../").items()}
     return out
 
