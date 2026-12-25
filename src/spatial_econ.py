@@ -1,7 +1,8 @@
 """空間分析（368 個鄉鎮市區）→ dist/election/spatial.json
 
   moran  歷屆總統選舉得票率的 Global Moran's I 與 999 次置換檢定的雙尾 p 值
-  lisa   Local Moran 群聚類型：HH／LL／HL／LH；沒列出來的是不明顯（NS）。條件式置換 999 次、單尾 p ≤ 0.025，沒有做多重比較校正
+  lisa   Local Moran 群聚類型：HH／LL／HL／LH；沒列出來的是不明顯（NS）。條件式置換 99,999 次、雙尾 p ≤ 0.05；
+         後面有 * 的，用 Benjamini–Hochberg 校正（每張圖 368 個鄉鎮一起，q ≤ 0.05）後仍然顯著
   model  2024 得票率對年齡中位數、大專以上占比、所得中位數（取對數）的迴歸；自變數都標準化，係數＝多 1 個標準差時差幾個百分點
          ols／wls（用有效票數加權）× 有沒有縣市固定效果；標準誤用 HC1
   resid  實際得票率 − 模型預測（百分點），wls＋縣市固定效果
@@ -22,7 +23,8 @@ from publish import publish
 
 PARTIES = ["民主進步黨", "中國國民黨"]
 PERMS = 999
-ALPHA = 0.025
+LISA_PERMS = 99_999
+ALPHA = 0.05
 COVARIATES = {"age_median": "年齡中位數", "college": "大專以上占比", "income_median": "所得中位數（對數）"}
 DEMO_DATE = "2024-01-13"
 TRIO = [*PARTIES, "台灣民眾黨"]  # 順序：民進黨、國民黨、民眾黨
@@ -61,22 +63,38 @@ def moran(x: np.ndarray, w: np.ndarray, rng: np.random.Generator, perms: int = P
     return i, min(1.0, 2 * (1 + tail) / (perms + 1))  # 雙尾：群聚（正）與相間（負）都算得出顯著
 
 
-def draws(near: list[np.ndarray], rng: np.random.Generator, perms: int = PERMS) -> list[np.ndarray]:
-    """條件式置換：每個單位抽 perms 組「不含自己」的假鄰居；所有年份與政黨共用，不必重抽。"""
-    n, out = len(near), []
-    for i, nb in enumerate(near):
-        pick = np.argpartition(rng.random((perms, n - 1), dtype=np.float32), len(nb) - 1, axis=1)[:, :len(nb)]
-        out.append(pick + (pick >= i))
-    return out
+def neighbours(n: int, i: int, k: int, rng: np.random.Generator, perms: int) -> np.ndarray:
+    """perms 組「不含自己、不重複」的 k 個假鄰居。鄰居少時直接抽、有重複的整組重抽，比重排全部快很多。"""
+    if k * k > n:
+        pick = np.argpartition(rng.random((perms, n - 1)), k - 1, axis=1)[:, :k]
+    else:
+        pick = np.empty((0, k), int)
+        while len(pick) < perms:
+            new = rng.integers(0, n - 1, (int((perms - len(pick)) * 1.4) + 10, k))
+            s = np.sort(new, axis=1)
+            pick = np.concatenate([pick, new[(s[:, 1:] != s[:, :-1]).all(axis=1)]])[:perms]
+    return pick + (pick >= i)
 
 
-def lisa(x: np.ndarray, near: list[np.ndarray], drawn: list[np.ndarray]) -> list[str]:
-    z, out = (x - x.mean()) / x.std(), []
+def lisa(X: np.ndarray, near: list[np.ndarray], rng: np.random.Generator, perms: int = LISA_PERMS) -> tuple[np.ndarray, np.ndarray]:
+    """X＝張數 × 單位。條件式置換，所有張數共用假鄰居。→ (類型 HH／LL／HL／LH, 雙尾 p 值)，形狀跟 X 一樣。"""
+    Z = (X - X.mean(1, keepdims=True)) / X.std(1, keepdims=True)
+    lag, p = np.empty_like(Z), np.empty_like(Z)
     for i, nb in enumerate(near):
-        lag, sim = z[nb].mean(), z[drawn[i]].mean(axis=1)
-        p = (1 + min((sim >= lag).sum(), (sim <= lag).sum())) / (len(sim) + 1)
-        out.append("NS" if p > ALPHA else ("H" if z[i] > 0 else "L") + ("H" if lag > 0 else "L"))
-    return out
+        lag[:, i] = Z[:, nb].mean(1)
+        up = down = 0
+        for part in np.array_split(neighbours(len(near), i, len(nb), rng, perms), max(1, perms // 20_000)):
+            sim = Z[:, part].mean(2)
+            up, down = up + (sim >= lag[:, [i]] - 1e-12).sum(1), down + (sim <= lag[:, [i]] + 1e-12).sum(1)
+        p[:, i] = np.minimum(1, 2 * (1 + np.minimum(up, down)) / (perms + 1))
+    return np.char.add(np.where(Z > 0, "H", "L"), np.where(lag > 0, "H", "L")), p
+
+
+def fdr(p: np.ndarray, q: float = ALPHA) -> np.ndarray:
+    """Benjamini–Hochberg：→ 校正後仍然顯著的（True）。"""
+    s = np.sort(p)
+    ok = np.flatnonzero(s <= q * np.arange(1, p.size + 1) / p.size)
+    return p <= s[ok[-1]] if ok.size else np.zeros(p.size, bool)
 
 
 def regress(y: np.ndarray, x: np.ndarray, w: np.ndarray, groups: np.ndarray | None) -> dict:
@@ -134,15 +152,14 @@ def main() -> None:
     near = weights([raw[k] for k in keys], centers)
     w = matrix(near)
     rng = np.random.default_rng(20240113)
-    drawn = draws(near, rng)
     v = pd.read_csv(PROCESSED / "town_votes.csv")
     v = v[v.dataset == "P"]
     total = v.groupby(["date", "county", "tkey"]).votes.sum()
     party = v.groupby(["date", "party", "county", "tkey"]).votes.sum()
     out: dict = {"parties": PARTIES, "moran": [], "lisa": {}, "covariates": list(COVARIATES.values()), "model": [], "resid": {}, "demoDate": DEMO_DATE}
-    share = {}
+    share, missing = {}, []
     for date in sorted(v.date.unique()):
-        row, clusters = [date[:4]], []
+        row = [date[:4]]
         for p in PARTIES:
             s = (party[date, p] / total[date] * 100).reindex(pd.MultiIndex.from_tuples(keys))
             miss = int(s.isna().sum())
@@ -150,9 +167,14 @@ def main() -> None:
             share[date, p] = x
             i, pv = moran(x, w, rng)
             row += [round(i, 3), round(pv, 3), miss]
-            clusters.append({n: c for n, c, ok in zip(names, lisa(x, near, drawn), s.notna()) if ok and c != "NS"})
+            missing.append(s.isna().to_numpy())
         out["moran"].append(row)
-        out["lisa"][date[:4]] = clusters
+    kinds, ps = lisa(np.array(list(share.values())), near, np.random.default_rng(39))
+    for (date, _), kind, p, no in zip(share, kinds, ps, missing):
+        own, star = np.flatnonzero(~no), np.zeros(len(names), bool)
+        star[own] = fdr(p[own])
+        out["lisa"].setdefault(date[:4], []).append({names[i]: kind[i] + "*" * int(star[i]) for i in own if p[i] <= ALPHA})
+    out["perms"] = LISA_PERMS
     demo = pd.read_csv(PROCESSED / "demographics.csv").set_index(["county", "tkey"]).loc[keys]
     x = demo[list(COVARIATES)].assign(income_median=np.log(demo.income_median)).to_numpy()
     x = (x - x.mean(0)) / x.std(0)
@@ -173,6 +195,8 @@ def main() -> None:
     publish("spatial", "SPATIAL", out)
     for r in out["moran"]:
         print(r)
+    for y, both in out["lisa"].items():
+        print(y, "群聚：校正前 → 校正後", *(f"{PARTIES[i]} {len(c)} → {sum(k.endswith('*') for k in c.values())}" for i, c in enumerate(both)))
     print("VIF", out["vif"])
     for m in out["model"]:
         print(m)

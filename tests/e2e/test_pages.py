@@ -694,3 +694,28 @@ def test_flow_bad_url(tab, base, h):
     p.goto(base + "flow.html" + h)
     until(p, "document.querySelectorAll('#cells tr').length===5")
     assert p.evaluate("[S.y,S.p,S.m,S.me,S.f]") == ["2020-2024", "d", "s", None, "p2024"]
+
+
+# ---------- 群聚的多重比較校正 ----------
+def test_lisa_correction(tab, base):
+    """預設是校正後；換成校正前，標色的鄉鎮只會變多；換選舉再回來也正常；說明的數字跟圖一致。"""
+    p = tab()
+    p.goto(base + "index.html#ds=P&m=lisa&c=*")
+    until(p, "document.querySelectorAll('#svg path').length===368&&S.sub==='0'")
+    marked = "units().filter(k=>xval(k)!=='NS')"
+    after = p.evaluate(marked)
+    note = p.inner_text("#note")
+    assert f"校正後剩 {len(after)} 個" in note and "這張圖是校正後" in note
+    p.click("#subSeg [data-s='0r']")
+    until(p, "S.sub==='0r'")
+    before = p.evaluate(marked)
+    assert set(after) < set(before) and f"有 {len(before)} 個" in p.inner_text("#note")
+    p.goto("about:blank")
+    p.goto(base + "index.html#ds=P&m=lisa&c=*&s=0r&y=2020")
+    until(p, "document.querySelectorAll('#svg path').length===368&&S.sub==='0r'&&S.cyc==='2020'")
+    p.click("#subSeg [data-s='1r']")
+    until(p, "location.hash.includes('1r')")
+    p.reload()
+    until(p, "document.querySelectorAll('#svg path').length===368&&S.sub==='1r'")
+    p.evaluate("go({metric:'resid'})")
+    until(p, "S.metric==='resid'&&S.sub==='0'")

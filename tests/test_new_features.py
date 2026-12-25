@@ -83,6 +83,38 @@ def test_moran_sign():
     assert sp.moran(rng.normal(size=n), w, rng, 199)[1] > 0.05
 
 
+def test_fake_neighbours():
+    """不含自己、不重複，每個人被抽到的機會一樣；兩種抽法都一樣。"""
+    for n, k in ((60, 4), (12, 6)):
+        pick = sp.neighbours(n, 5, k, np.random.default_rng(1), 20_000)
+        assert pick.shape == (20_000, k) and pick.min() == 0 and pick.max() == n - 1 and not (pick == 5).any()
+        assert all(len(set(r)) == k for r in pick[:500].tolist())
+        times = np.delete(np.bincount(pick.ravel(), minlength=n), 5)
+        assert times == pytest.approx(np.full(n - 1, 20_000 * k / (n - 1)), rel=0.12)
+
+
+def test_lisa_p_matches_every_possible_draw():
+    """鄰居只有兩個時，可以把所有組合列出來算真正的 p 值來比。"""
+    import itertools
+    x = np.random.default_rng(4).normal(size=12)
+    near = [np.array([(i + 1) % 12, (i + 5) % 12]) for i in range(12)]
+    kind, p = sp.lisa(x[None], near, np.random.default_rng(5), 40_000)
+    for i, nb in enumerate(near):
+        lag, sims = x[nb].mean(), np.array([np.mean(c) for c in itertools.combinations(np.delete(x, i), 2)])
+        want = min(1, 2 * min((sims >= lag - 1e-12).mean(), (sims <= lag + 1e-12).mean()))
+        assert p[0, i] == pytest.approx(want, abs=0.02)
+        assert kind[0, i] == ("H" if x[i] > x.mean() else "L") + ("H" if lag > x.mean() else "L")
+
+
+def test_fdr():
+    """Benjamini–Hochberg 1995 論文裡 15 個 p 值的例子：校正後剩 4 個。"""
+    p = np.array([0.0001, 0.0004, 0.0019, 0.0095, 0.0201, 0.0278, 0.0298, 0.0344, 0.0459, 0.3240, 0.4262, 0.5719, 0.6528, 0.7590, 1.0])
+    assert sp.fdr(p).tolist() == [True] * 4 + [False] * 11 and sp.fdr(p[::-1]).sum() == 4
+    assert not sp.fdr(np.array([0.2, 0.5, 0.06])).any()
+    noise = np.random.default_rng(6).random((400, 368))  # 全是雜訊時，校正前平均 18 個，校正後 95% 的圖一個都沒有
+    assert (noise <= 0.05).sum(1).mean() > 15 and np.mean([sp.fdr(r).any() for r in noise]) < 0.08
+
+
 def test_weighted_regression_matches_repeated_rows():
     rng = np.random.default_rng(2)
     x, w = rng.normal(size=(30, 2)), rng.integers(1, 5, 30)
@@ -103,6 +135,8 @@ def test_spatial_covers_every_town(towns):
     assert set(d["demo"]) == towns and all(set(r) == towns for r in d["resid"].values())
     assert all(set(c) <= towns for year in d["lisa"].values() for c in year)
     assert len(d["model"]) == 8 and len(d["moran"]) == len(d["lisa"])
+    marks = [k for year in d["lisa"].values() for c in year for k in c.values()]
+    assert d["perms"] == 99_999 and {k.rstrip("*") for k in marks} <= {"HH", "LL", "HL", "LH"} and 0 < sum(k.endswith("*") for k in marks) < len(marks)
 
 
 def test_pages_are_the_same():

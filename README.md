@@ -96,7 +96,7 @@ node src\og_image.mjs
 .venv\Scripts\python src\prepare_demographics.py
 .venv\Scripts\python src\swing.py                  # 得票消長、波動指數、同日分裂投票
 .venv\Scripts\python src\cartogram.py              # 六角格、人口圓、全台鄉鎮底圖
-.venv\Scripts\python src\spatial_econ.py           # Moran's I、LISA、加權迴歸與殘差
+.venv\Scripts\python src\spatial_econ.py           # Moran's I、LISA（10 萬次置換＋多重比較校正，約 40 秒）、加權迴歸與殘差
 .venv\Scripts\python src\build_twins.py            # 投票雙胞胎（site/twins.html 的資料）
 ```
 
