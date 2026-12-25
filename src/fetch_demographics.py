@@ -1,6 +1,7 @@
 """下載鄉鎮層級的社會經濟資料（data.gov.tw，授權都是 OGDL v1）。檔案已存在就跳過。
 
-  綜合所得（財政部，資料集 103066）、教育程度（內政部，8409）、單一年齡人口（內政部，77132）
+  綜合所得（財政部，資料集 103066）、教育程度（內政部，8409）、單一年齡人口（內政部，77132）、
+  原住民身分（內政部，77145）、遷入遷出（內政部，77144，一個月一個檔，112 年全年 12 個）
 年度取最接近 2024-01-13 總統選舉的：112 年所得、112 年底教育程度、112 年 12 月人口。都是村里層級，prepare_demographics.py 加總到鄉鎮市區。
 
 用法：python src/fetch_demographics.py
@@ -10,7 +11,8 @@ from paths import RAW
 
 OUT = RAW / "demographics"
 API = "https://data.gov.tw/api/v2/rest/dataset"
-FILES = {"income_112.csv": (103066, "112年度"), "education_112.csv": (8409, "112"), "age_11212.csv": (77132, "11212")}
+FILES = {"income_112.csv": (103066, "112年度"), "education_112.csv": (8409, "112"), "age_11212.csv": (77132, "11212"), "indigenous_11212.csv": (77145, "11212"),
+         **{f"move_112{m:02}.csv": (77144, f"112{m:02}") for m in range(1, 13)}}
 MAX_BYTES = 60 * 1024 * 1024
 
 

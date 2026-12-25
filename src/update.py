@@ -134,6 +134,8 @@ def main() -> int:
         run("build_flow")
         run("admin_history")
         run("trajectory")
+    if (PROCESSED.parent / "raw" / "demographics" / "indigenous_11212.csv").exists():
+        run("bym2")
     run("export_json")
     if not a.no_validate:
         run("validate")

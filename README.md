@@ -16,7 +16,7 @@
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外六頁：村里地圖、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外八頁：村里地圖、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -99,6 +99,7 @@ node src\og_image.mjs
 # 6. 地圖的進階功能（都要先有 build_site.py 的輸出；src\update.py 會自動依序跑）
 .venv\Scripts\python src\fetch_demographics.py     # 所得、教育、年齡（約 6.5 MB，已有就跳過）
 .venv\Scripts\python src\prepare_demographics.py
+.venv\Scripts\python src\bym2.py                   # 社經條件加鄰近效應的模型 → site/model-data.js（約 20 秒；要先有 cartogram.py 的輸出）
 .venv\Scripts\python src\swing.py                  # 得票消長、波動指數、同日分裂投票
 .venv\Scripts\python src\cartogram.py              # 六角格、人口圓、全台鄉鎮底圖
 .venv\Scripts\python src\spatial_econ.py           # Moran's I、LISA（10 萬次置換＋多重比較校正，約 40 秒）、加權迴歸與殘差
@@ -191,6 +192,17 @@ node src\og_image.mjs
 - 村里比對 2010（只有五都）、2012、2016、2020、2024、2026 的名冊，2014、2018、2022 用來看改變最早出現在哪一次。只有總統選舉有各里選舉人數，所以只有 2012–2024 能推定改名、併入、拆出（人數差 5% 以內、而且只有一種解釋）；一個鄉鎮動到超過 4 個里就不推，標「不可直接比」。
 - 名稱沒變、只調整界線的看不出來；沒有面積加權，因為沒有歷年的村里界圖。村里地圖另外用選舉人數突增突減標「界線可能調整過」。
 
+## 社經模型（BYM2）
+
+`src/bym2.py` → `site/model.html`：2024 總統得票率對六個條件（年齡中位數、大專以上、所得、原住民占比、20–39 歲占比、淨遷入率），加上鄰近效應，跟一般迴歸並列。
+
+- 得票率是連續數字，係數與空間效應能直接積分，只剩兩個參數，用格子算後驗再獨立抽樣。不用 MCMC、不用顯示卡，也沒有 R-hat／ESS。
+- 民進黨：殘差 Moran's I 0.70 → 0.00，蓋住一個鄉鎮再猜的誤差 8.6 → 4.1 點。群聚是移到鄰近效應那一項，不是被六個條件解釋掉（φ 約 0.96）。
+- 假資料 100 次：95% 區間蓋到答案的，BYM2 95.7%、一般迴歸 59.7%。
+- 鄉鎮的平均關係，不能推到個人，也不是因果。
+
+`site/redraw.html` 是六都 48 席的選區專題頁，跟席次頁共用 `redraw-data.js`，沒有另外計算。
+
 ## 存圖與下載資料
 
 首頁、村里、雙胞胎的地圖下面可以存圖卡（2160px 寬的 PNG、SVG；村里地圖是畫布，只有 PNG）與下載目前畫面的表格（CSV、JSON）。程式在 `site/export.js`，按了才載入；內容由各頁的 `exportSpec()` 給。CSV 是 UTF-8 BOM、RFC 4180，文字開頭是 `=`、`+`、`-`、`@` 會加 `'`，避免試算表當成公式；欄位說明在 JSON 的 `fields`。
@@ -200,7 +212,7 @@ node src\og_image.mjs
 ```powershell
 .venv\Scripts\pip install -r requirements-e2e.txt
 .venv\Scripts\python -m pytest --ignore=tests/e2e   # 資料與發布檔
-$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 七個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
+$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 九個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
 ```
 
 推上 GitHub 時 CI 會自動跑這兩組。瀏覽器測試包含每個資料集 × 指標 × 地圖形式、每個縣市的村里地圖、亂寫的網址、320／375px 寬度與 WCAG 2.2 AA 掃描（axe-core）。

@@ -15,7 +15,7 @@ from paths import ROOT
 
 SITE = ROOT / "site"
 TSC = "typescript@5.9.3"
-PAGES = ["template", "twins", "seats", "village", "bellwether", "flow", "history"]  # index.html 跟 template.html 相同
+PAGES = ["template", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw"]  # index.html 跟 template.html 相同
 OPTIONS = ["--noEmit", "--allowJs", "--checkJs", "--skipLibCheck", "--strict", "false", "--noFallthroughCasesInSwitch", "--target", "es2023", "--lib", "es2023,dom,dom.iterable"]
 
 

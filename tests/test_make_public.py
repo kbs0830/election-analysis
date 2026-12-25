@@ -94,7 +94,7 @@ def test_every_file_has_matching_hash(public):
     assert slices.read(public / "data" / "meta.json")["sha256"] == {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in real.items()}
 
 
-@pytest.mark.parametrize("name", ["twins", "seats", "bellwether", "flow", "history"])
+@pytest.mark.parametrize("name", ["twins", "seats", "bellwether", "flow", "history", "model", "redraw"])
 def test_single_pages(public, name):
     html = (public / f"{name}.html").read_text(encoding="utf-8")
     data = (public / f"{name}-data.js").read_bytes()
