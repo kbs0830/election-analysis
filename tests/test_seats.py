@@ -56,6 +56,16 @@ def test_every_setting_adds_up():
     assert bad == [5 * 3 * 3 * 2 * 11 * 9, []]
 
 
+def test_levelling_matches_adding_one_seat_at_a_time():
+    """平衡席次的快速算法，要跟「每加一席就整個重算」逐黨相同。"""
+    bad = run("""(()=>{const bad=[];let n=0;for(const [y,Y] of Object.entries(D.years))for(const method of ["hare","dhondt","sainte"])for(const pct of [0,1,3,5])for(let swing=-10;swing<=10;swing+=5){
+      const r=simulate(Y,{sys:"mmp",pct,method,swing,level:true}),d=r.direct,ok=Object.fromEntries(Object.entries(r.votes).filter(x=>x[1]/sum(r.votes)*100>=pct&&x[1]>0));
+      let k=113-Object.keys(d).filter(p=>!(p in ok)).reduce((a,p)=>a+d[p],0),want=share(ok,k,method);while(Object.keys(ok).some(p=>want[p]<(d[p]||0))&&k<900)want=share(ok,++k,method);
+      n++;for(const p in ok)if((r.total[p]||0)!==Math.max(want[p],d[p]||0))bad.push([y,method,pct,swing,p].join())}
+      return[n,bad.slice(0,5)]})()""")
+    assert bad == [5 * 3 * 4 * 5, []]
+
+
 def test_distortion_index():
     assert run("gallagher({a:50,b:50},{a:50,b:50})") == 0
     assert run("gallagher({a:60,b:40},{a:100})") == pytest.approx(40)

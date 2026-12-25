@@ -445,6 +445,7 @@ SAVES = [("index.html#ds=P&y=2024", 22, 22, ["2024 總統", "民進黨 14", "國
          ("index.html#ds=P&m=lisa&c=*", 368, 368, ["高得票區"]),
          ("index.html#ds=L&m=pv", 22, 22, ["政黨票"]),
          ("index.html#ds=P&m=tri&c=*", 368, 368, ["民眾黨比全國高", "民眾黨比例最高", "國民黨"]),
+         ("index.html#ds=P&m=bi", 22, 22, ["投票率"]),
          ("index.html#ds=P&m=bi&s=i&c=*&b=21", 368, 368, ["所得中位數", "只看：民進黨多 10 點以上", "民國 112 年", "財政部"]),
          ("index.html#ds=V&m=female", 22, 22, ["女性里長占比最高"]),
          ("twins.html", 368, 367, ["大安區", "3 以下"]),
@@ -459,7 +460,7 @@ def test_save_card_and_table(tab, base, tmp_path, url, shapes, rows, words):
     until(p, f"document.querySelectorAll('.map svg path[style*=fill],.map svg path[fill],.map svg path.nodata').length>={shapes}")
     assert p.evaluate("!window.EXPORT"), "存圖的程式應該按了才載入"
     table = rows_of(save(p, "csv", tmp_path))
-    assert len(table) == rows + 1
+    assert len(table) == rows + 1 and len(set(table[0])) == len(table[0])
     svg = save(p, "svg", tmp_path).read_text(encoding="utf-8")
     root = ElementTree.fromstring(svg)
     ns = "{http://www.w3.org/2000/svg}"
@@ -825,3 +826,65 @@ def test_redraw(tab, base, width):
     until(p, "S.r===-12&&S.c==='台中市'")
     p.evaluate("location.hash='c=__proto__'")
     until(p, "S.c==='新北市'")
+
+
+@pytest.mark.parametrize("width", (1280, 390))
+def test_home_links_to_other_pages(tab, base, width):
+    """首頁頁尾要看得到其他五頁的連結（曾經跟手機的「更多」按鈕撞名，桌機整排消失）。"""
+    p = tab(width)
+    p.goto(base + "index.html")
+    until(p, PAGES["index.html"])
+    links = p.locator("footer nav a")
+    assert links.count() == 5 and all(links.nth(i).is_visible() for i in range(5))
+    assert p.evaluate("getComputedStyle(document.querySelector('footer nav')).borderRadius") == "0px"
+
+
+@pytest.mark.parametrize("m", ("lisa", "lead", "swing", "split"))
+def test_village_tables_with_missing_rows(tab, base, tmp_path, m):
+    """有些村里沒有 2024 的票（後來改制），表格每一列的欄數仍要一樣。"""
+    p = tab()
+    village(p, base, f"#c=高雄市&m={m}")
+    until(p, f"S.m==='{m}'&&!!exportSpec()")
+    assert p.evaluate("mine().some(c=>!votes(c,'2024'))")
+    rows = rows_of(save(p, "csv", tmp_path))
+    data = json.loads(save(p, "json", tmp_path).read_text(encoding="utf-8"))
+    assert len({len(r) for r in rows}) == 1 and len(set(rows[0])) == len(rows[0])
+    assert len(data["rows"]) == len(rows) - 1 and all(len(r) == len(data["fields"]) for r in data["rows"])
+
+
+def test_saved_map_keeps_the_picked_town(tab, base, tmp_path):
+    """票去哪了：選到的鄉鎮存圖時要留著資料的顏色；雙胞胎頁自己那一格本來就是底色。"""
+    p = tab()
+    for url, plain in (("flow.html#t=台南市/七股", False), ("twins.html#t=台南市/七股", True)):
+        p.goto(base + url)
+        until(p, "!!document.querySelector('.map path.me')")
+        d, fill, card = p.evaluate("""(()=>{const e=document.querySelector('.map path.me'),x=document.createElement('i');x.style.color=getComputedStyle(document.documentElement).getPropertyValue('--card');document.body.append(x);
+          return[e.getAttribute('d'),getComputedStyle(e).fill,getComputedStyle(x).color]})()""")
+        svg = save(p, "svg", tmp_path).read_text(encoding="utf-8")
+        got = svg.split(f'<path d="{d}" fill="')[1].split('"')[0]
+        assert got == fill and (fill == card) == plain, url
+
+
+def test_year_button_keeps_focus(tab, base):
+    p = tab()
+    village(p, base, "#c=台北市&m=lead")
+    until(p, "!!document.querySelector('#y [data-y=\"2020\"]')")
+    p.click("#y [data-y='2020']")
+    assert p.evaluate("document.activeElement.dataset.y") == "2020"
+
+
+def test_seats_curve_is_not_recomputed_while_dragging(tab, base):
+    p = tab()
+    p.goto(base + "seats.html#y=2008&s=mmp&t=0&m=dhondt&l=1")
+    until(p, "S.y==='2008'&&memo.rs.length===41")
+    assert p.evaluate("(()=>{const a=memo.rs;$('#w').value='3';$('#w').oninput({target:$('#w')});return a===memo.rs&&S.w===3})()")
+    assert p.evaluate("(()=>{const a=memo.rs;$('#t').value='5';$('#t').oninput({target:$('#t')});return a!==memo.rs})()")
+
+
+def test_redraw_share_is_one_outcome(tab, base):
+    """「跟現在一樣」是現在那個席次的比例，不能把不同席次的加起來。"""
+    p = tab()
+    p.goto(base + "seats.html#r=-13&c=高雄市")
+    until(p, "S.r===-13&&S.c==='高雄市'")
+    want = p.evaluate("pc(ALLR[S.c].main.seats['-13'][ALLR[S.c].now.seats['-13']])")
+    assert f"有 {want} 結果一樣" in p.inner_text("#rans")

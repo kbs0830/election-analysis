@@ -288,7 +288,7 @@ function exportSpec(){const list=mine();if(!cells.length||cv.hidden||late||list.
     cols=[...names.map(k=>[`${k[0]}（${k[2]}）得票`,"票數"]),["有效票","有效票數"],["投票數","投票人數"],["選舉人數","選舉人數"],["投票率(%)","投票數÷選舉人數"],["合併計票","跟哪些村里合併計票，數字是合併後的"]];
     const blank=cols.map(()=>null);row=c=>{const r=votes(c,at);return r?[r[0],r[1],r[2],r[3],r[4],r[5],p2(r[4]/r[5]*100),r[6]||null]:blank};
     if(S.m==="lisa"){const base=row;cols=[["群聚類型","跟相鄰的村里比；空白＝沒有自己的數字"],...cols];row=c=>{const k=group(c);return[k==="-"?null:k==="."?"不明顯":NEAR[k][1],...base(c)]}}
-    if(cmp()){const base=row,n=cols.length;cols=[[`${who}${S.m==="swing"?"得票率增減":"政黨票減總統票"}(百分點)`,"空白＝沒得比，或界線可能調整過"],["備註","沒有數字的原因"],...cols];row=c=>{const d=diff(c);return[p2(d),d==="cut"?"界線可能調整過":d===null?"沒得比":null,...base(c).slice(0,n)]}}}
+    if(cmp()){const base=row;cols=[[`${who}${S.m==="swing"?"得票率增減":"政黨票減總統票"}(百分點)`,"空白＝沒得比，或界線可能調整過"],["備註","沒有數字的原因"],...cols];row=c=>{const d=diff(c);return[p2(d),d==="cut"?"界線可能調整過":d===null?"沒得比":null,...base(c)]}}}
   else{cols=[["當選人政黨","登記政黨"],["當選人得票率(%)","空白＝官方檔沒有"],["候選人數","里長候選人數"],["差幾票","第一名減第二名；一人參選時空白"],["備註",""]];row=c=>{const r=rec(c);return!r?[null,null,null,null,"沒有資料"]:r===1?[null,null,null,0,"同票，官方檔沒有註記誰當選"]:[c.x.party[r[0]][0],p2(r[1]),r[2],r[4],r[2]===1?"一人參選":null]}}
   /** @type {any[]} */
   const val=S.m==="turn"?["投票率最高","最低",c=>{const r=rec(c);return r?r[4]/r[5]*100:null},v=>v.toFixed(1)+"%"]:cmp()?["最高","最低",c=>{const d=diff(c);return typeof d==="number"?d:null},v=>signed(v)+" 點"]:S.m==="lead"?["領先最多","差距最小",c=>{const r=rec(c);if(!r)return null;const [a,b]=order(r);return(r[a]-r[b])/r[3]*100},v=>v.toFixed(1)+" 點"]:null,lines=[];
