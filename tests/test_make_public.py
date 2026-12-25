@@ -91,3 +91,11 @@ def test_first_load_is_small(public):
     size = {n: (public / "data" / f"{n}.js").stat().st_size for n in ("geo", "data", "legislator", "council", "village", "ref")}
     assert size["geo"] + size["data"] < 150_000 and max(size.values()) < 100_000
     assert max(p.stat().st_size for p in (public / "data").glob("*/[0-9]*.js")) < 100_000
+
+
+def test_theme_is_inlined(public):
+    """深淺色的程式寫在每一頁的樣式之前，不另外下載。"""
+    for name in make_public.PAGES:
+        html = (public / name).read_text(encoding="utf-8")
+        assert html.count('<script id="theme-script">') == html.count('<style id="theme-style">') == 1, name
+        assert html.index("theme-script") < html.index("<style>") < html.index("<body>") and 'src="theme.js"' not in html and 'href="theme.css"' not in html

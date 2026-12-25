@@ -145,12 +145,17 @@ node src\og_image.mjs
 金門縣則是換人：2022 陳福海（無黨籍）→ 2026 陳玉珍（國民黨），不屬於名義換黨。
 文章要另外標出「名義換黨」與「實質換邊」，不要直接寫成 10 個縣市翻盤。
 
+## 深淺色與色盲友善
+
+四頁共用 `site/theme.js`、`site/theme.css`，`make_public.py` 發布時直接寫進頁面。預設跟系統，右上角可以切換並記住。頁面裡不要寫死顏色：樣式用 CSS 變數，政黨色過 `PREF.party()`、色塊用 `PREF.swatch()`、色階用 `PREF.seq`／`PREF.div`，改變時會送出 `prefs` 事件。
+色盲模式換成藍、橘等色盲模擬下分得開的顏色，國民黨、民進黨以外的黨另外加網紋（民眾黨斜線、無黨籍圓點）。對比與色盲距離由 `tests/test_theme.py` 檢查。
+
 ## 測試
 
 ```powershell
 .venv\Scripts\pip install -r requirements-e2e.txt
 .venv\Scripts\python -m pytest --ignore=tests/e2e   # 資料與發布檔
-$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 三個頁面在瀏覽器裡跑，用本機的 Chrome（約 20 秒）
+$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 四個頁面在瀏覽器裡跑，用本機的 Chrome（約 2 分鐘）
 ```
 
 推上 GitHub 時 CI 會自動跑這兩組。瀏覽器測試包含每個資料集 × 指標 × 地圖形式、每個縣市的村里地圖、亂寫的網址、320／375px 寬度與 WCAG 2.2 AA 掃描（axe-core）。

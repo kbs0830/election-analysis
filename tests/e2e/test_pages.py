@@ -348,3 +348,68 @@ def test_width_and_accessibility(tab, base, width):
     p.goto(base + "seats.html#y=2016&s=mmp&w=3&l=1")
     fits(p, "席次模擬")
     scan(p, "席次模擬")
+
+
+# ---------- 深色、色盲友善 ----------
+PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100",
+         "village.html#c=" + quote("新竹市"): "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full"}
+
+
+def prefer(p, theme, cvd):
+    p.add_init_script(f"localStorage.setItem('theme','{theme}');localStorage.setItem('cvd','{cvd}')")
+
+
+@pytest.mark.parametrize("theme,cvd", [("dark", 0), ("dark", 1), ("light", 1)])
+@pytest.mark.parametrize("url", PAGES)
+def test_theme_is_accessible(tab, base, url, theme, cvd):
+    for width in (320, 1280):
+        p = tab(width, 800)
+        prefer(p, theme, cvd)
+        p.goto(base + url)
+        until(p, PAGES[url])
+        assert p.evaluate("[document.documentElement.dataset.theme,PREF.cvd]") == [theme, bool(cvd)]
+        clean(p, url)
+        fits(p, url)
+        scan(p, f"{url} {theme} {cvd}")
+
+
+@pytest.mark.parametrize("url", PAGES)
+def test_theme_buttons(tab, base, url):
+    """預設跟系統；按了馬上變、記得住；切回來畫面跟原本相同；畫面出來前就決定好顏色。"""
+    p = tab()
+    p.emulate_media(color_scheme="dark")
+    p.add_init_script("addEventListener('DOMContentLoaded',()=>window.first=getComputedStyle(document.body).backgroundColor)")
+    p.goto(base + url)
+    until(p, PAGES[url])
+    dark = "rgb(21, 20, 18)"
+    assert p.evaluate("first") == dark and p.get_attribute("[data-pref=theme]", "aria-pressed") == "true"
+    p.emulate_media(color_scheme="light")
+    until(p, "document.documentElement.dataset.theme==='light'")
+    legend = "(document.querySelector('#legend')||document.querySelector('#arc')).innerHTML"
+    before = p.evaluate(legend)
+    p.click("[data-pref=theme]")
+    assert p.evaluate("getComputedStyle(document.body).backgroundColor") == dark and p.evaluate(legend) != before
+    p.reload()
+    until(p, PAGES[url])
+    assert p.evaluate("first") == dark
+    p.click("[data-pref=theme]")
+    if "twins" not in url:  # 雙胞胎只有一種色系，沒有政黨色
+        p.click("[data-pref=cvd]")
+        assert p.evaluate(legend) != before
+        p.click("[data-pref=cvd]")
+    assert p.evaluate(legend) == before
+
+
+def test_patterns_are_drawn(tab, base):
+    """色盲模式：首頁 SVG 與村里畫布上真的有網紋。"""
+    p = tab()
+    prefer(p, "light", 1)
+    p.goto(base + "index.html#ds=P&y=2024&c=*")
+    until(p, "document.querySelectorAll('#svg path').length>300")
+    assert p.evaluate("[...document.querySelectorAll('#svg path')].filter(x=>/url/.test(x.style.fill)).length") == p.evaluate("[...document.querySelectorAll('#svg path')].filter(x=>/柯文哲/.test(x.getAttribute('aria-label'))).length") > 0
+    village(p, base, "#c=" + quote("新竹縣"))
+    shades = """()=>{const c=cells.find(c=>c.pt==='dots'),s=D.s*(cv.width/D.w),x=(c.at[0]-D.x)*s+cv.width/2,y=(c.at[1]-D.y)*s+cv.height/2,d=g.getImageData(x-15,y+14,30,30).data,o=new Set();for(let i=0;i<d.length;i+=4)o.add(d[i]);return o.size}"""
+    p.evaluate("()=>{const c=cells.find(c=>c.pt==='dots');V.x=c.at[0];V.y=c.at[1];zoom(12);paint()}")
+    assert p.evaluate(shades) > 3
+    p.click("[data-pref=cvd]")
+    assert p.evaluate("cells.every(c=>!c.pt)")

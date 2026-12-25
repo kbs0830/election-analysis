@@ -139,6 +139,16 @@ def json_ld(name: str, title: str, desc: str) -> dict:
     ]}
 
 
+def inline(html: str) -> str:
+    """四頁共用的 theme.js、theme.css 直接寫進頁面：不用多下載，深色模式也不會先閃一下白。"""
+    for mark, tag, f in (('<script src="theme.js"></script>', "script", "theme.js"), ('<link rel="stylesheet" href="theme.css">', "style", "theme.css")):
+        body = (SITE / f).read_text(encoding="utf-8")
+        if html.count(mark) != 1 or f"</{tag}" in body:
+            raise SystemExit(f"{f}：頁面裡的 {mark} 應該剛好 1 個，檔案裡不能有 </{tag}")
+        html = html.replace(mark, f'<{tag} id="theme-{tag}">\n{body}</{tag}>')
+    return html
+
+
 def head(name: str, html: str) -> str:
     """canonical、社群分享與結構化資料。標題與說明取自頁面自己的 <title> 與 description，不另外寫一份。"""
     title, desc = (htmllib.unescape(re.search(p, html)[1]) for p in (r"<title>([^<$]+)</title>", r'<meta name="description" content="([^"]+)">'))
@@ -187,7 +197,7 @@ def single(name: str) -> dict[str, bytes]:
         if html.count(mark) != 1:
             raise SystemExit(f"{name}.html 裡的 {mark} 應該剛好 1 個")
         html = html.replace(mark, new)
-    return {f"{name}.html": html.encode(), f"{name}-data.js": data}
+    return {f"{name}.html": inline(html).encode(), f"{name}-data.js": data}
 
 
 def village() -> dict[str, bytes]:
@@ -201,7 +211,7 @@ def village() -> dict[str, bytes]:
         if html.count(mark) != 1:
             raise SystemExit(f"village.html 裡的 {mark} 應該剛好 1 個")
         html = html.replace(mark, new)
-    return {"village.html": html.encode(), **files}
+    return {"village.html": inline(html).encode(), **files}
 
 
 def main() -> None:
@@ -224,7 +234,7 @@ def main() -> None:
         (public / "data" / n).parent.mkdir(parents=True, exist_ok=True)
         (public / "data" / f"{n}.js").write_bytes(b)
     sums = {n: sri(b) for n, b in raw.items()}
-    (public / "index.html").write_bytes(page((SITE / "index.html").read_text(encoding="utf-8"), sums).encode())
+    (public / "index.html").write_bytes(inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode())
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
     for n, b in {**single("twins"), **single("seats"), **village(), **search_files()}.items():
         (public / n).parent.mkdir(parents=True, exist_ok=True)

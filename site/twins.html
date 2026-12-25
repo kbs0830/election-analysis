@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>投票雙胞胎 · 跟你家投票最像的鄉鎮在哪裡</title>
 <meta name="description" content="選一個鄉鎮市區，看全台哪些地方在總統、立委政黨票與公投上的投票結果跟它最像。資料：中央選舉委員會。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
 <style>
 :root{--bg:#fafaf8;--surface:#f0ede8;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9;--gold:#d4a017}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -16,17 +18,17 @@ h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:0 0 6px}
 p{margin:0 0 12px}a{color:var(--accent)}
 .sub,.note{color:var(--muted);font-size:13.5px}
 button,select,input{font:inherit;color:inherit}
-.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
-.bar select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:4px 8px;font-size:16px;max-width:44vw}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.bar select{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;max-width:44vw}
 .bar label{display:inline-flex;gap:6px;align-items:center;min-height:44px;font-size:14.5px}
 .bar input{width:18px;height:18px;accent-color:var(--accent)}
-.ans{font-size:17px}.ans button{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:#fff;color:var(--accent);padding:0 14px;margin-left:8px}
+.ans{font-size:17px}.ans button{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;margin-left:8px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
 @media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
 .map{background:var(--surface);border-radius:10px;padding:8px}
 svg{display:block;width:100%;height:auto;max-height:72svh}
-svg path{stroke:#fff;stroke-width:.5px;vector-effect:non-scaling-stroke;cursor:pointer;fill-rule:evenodd}
-svg path.me{stroke:var(--gold);stroke-width:3px;fill:#fff!important}
+svg path{stroke:var(--card);stroke-width:.5px;vector-effect:non-scaling-stroke;cursor:pointer;fill-rule:evenodd}
+svg path.me{stroke:var(--gold);stroke-width:3px;fill:var(--card)!important}
 svg path.on{stroke:var(--text);stroke-width:2.4px}
 svg path:focus-visible{outline:none;stroke:var(--accent);stroke-width:4px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:10px 0}
@@ -47,9 +49,11 @@ table{width:100%;border-collapse:collapse;font-size:13.5px;margin:0 0 12px}td,th
 :focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
   <p class="sub"><a href="index.html">← 選舉地圖</a></p>
   <h1>投票雙胞胎</h1>
   <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
@@ -88,7 +92,7 @@ function average(races,kinds,a,b){let t=0,n=0;for(const k of kinds){const own=ra
 if(!window.TWINS){document.getElementById("ans").innerHTML='資料載入失敗。<button onclick="location.reload()">重新整理</button>';throw new Error("twins-data.js")}
 const $=s=>document.querySelector(s),T=window.TWINS,N=T.towns.length,county=i=>T.towns[i][0].split("/")[0],full=i=>county(i)+T.towns[i][1];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const STEPS=[[3,"#16365c"],[6,"#2d5a8e"],[10,"#6f96c0"],[15,"#aec5de"],[1e9,"#dde6ef"]],color=d=>STEPS.find(s=>d<s[0])[1];
+let STEPS;const steps=()=>STEPS=[3,6,10,15,1e9].map((v,i)=>[v,PREF.seq[4-i]]),color=d=>STEPS.find(s=>d<s[0])[1];
 const S={me:0,vs:null,kinds:"PLR",out:false,far:false,from:""};let dist=[],rank=[],order=[];
 const at=k=>T.towns.findIndex(t=>t[0]===k);
 function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h),i=at(q.get("t"));S.me=i<0?at("台北市/大安"):i;const k=[..."PLR"].filter(x=>(q.get("k")||"PLR").includes(x)).join("");S.kinds=k||"PLR";S.out=q.get("x")==="1";const v=at(q.get("v"));S.vs=v<0||v===S.me||(S.out&&county(v)===county(S.me))?null:v;S.far=q.get("o")==="1";S.from=q.get("f")==="2016"?"2016":""}
@@ -125,8 +129,9 @@ $("#x").onchange=e=>{S.out=e.target.checked;S.vs=null;draw()};
 document.querySelectorAll("[data-k]").forEach(el=>el.onchange=()=>{S.kinds=[..."PLR"].filter(k=>$(`[data-k=${k}]`).checked).join("")||S.kinds;S.vs=null;draw()});
 $("#top").onclick=e=>{const b=e.target.closest("button");if(b){const i=+b.dataset.i;S.vs=i;draw();$(`#top [data-i="${i}"]`)?.focus()}};
 document.querySelectorAll("[data-n]").forEach(e=>e.textContent=T.races.filter(r=>r.k===e.dataset.n).length);
-$("#legend").innerHTML="<span>差距</span>"+STEPS.map(([v,c],i)=>`<span><i style="background:${c}"></i>${i===0?"3 以下":i===STEPS.length-1?"15 以上":STEPS[i-1][0]+"–"+v}</span>`).join("");
-addEventListener("hashchange",()=>{read();draw()});read();draw();
+const legend=()=>$("#legend").innerHTML="<span>差距</span>"+STEPS.map(([v,c],i)=>`<span><i style="background:${c}"></i>${i===0?"3 以下":i===STEPS.length-1?"15 以上":STEPS[i-1][0]+"–"+v}</span>`).join("");
+document.addEventListener("prefs",()=>{steps();legend();draw()});
+addEventListener("hashchange",()=>{read();draw()});steps();legend();read();draw();
 </script>
 </body>
 </html>

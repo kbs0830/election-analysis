@@ -1,0 +1,45 @@
+/* 深淺色與色盲友善，四頁共用。放在 <head> 最前面，畫面出來前就決定顏色，不會閃一下白。make_public.py 會把這個檔和 theme.css 直接寫進頁面。
+   預設跟著系統；按過按鈕就記住（localStorage）。改變時送出 prefs 事件，各頁重畫。色盲模式：換一組色盲模擬下分得開的顏色，另外加網紋。數值檢查在 tests/test_theme.py */
+(()=>{
+const root=document.documentElement,sys=matchMedia("(prefers-color-scheme: dark)"),mem={};
+const get=k=>{if(k in mem)return mem[k];try{return localStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{mem[k]=v}};
+const nums=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hex=a=>"#"+a.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+const lum=h=>{const [r,g,b]=nums(h).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+const contrast=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const mix=(a,b,t)=>{const x=nums(a),y=nums(b);return hex(x.map((v,i)=>v+(y[i]-v)*t))};
+const DARK="#201e1b";   // 深色模式的地圖底色，跟 theme.css 的 --surface 相同
+const lift=h=>{let c=h;for(let t=.05;contrast(c,DARK)<4&&t<1;t+=.05)c=mix(h,"#ffffff",t);return c};   // 深色底上看不清楚的顏色調亮
+const SAFE={"中國國民黨":"#1f4fa8","民主進步黨":"#d98200","台灣民眾黨":"#38b6c9","無黨籍及未經政黨推薦":"#6b6b6b","親民黨":"#c2448e","新黨":"#efcf3b"};
+const KIND={"中國國民黨":"","民主進步黨":"","台灣民眾黨":"diag","無黨籍及未經政黨推薦":"dots","親民黨":"back","新黨":"line"};
+const SETS={   // yes／no：公投同意／不同意；seq：弱到強；div：減少到增加；tie：同票；none：沒有資料
+  light:{yes:"#2f7d6d",no:"#a5632b",seq:["#dde6ef","#aec5de","#6f96c0","#2d5a8e","#16365c"],div:["#a8560f","#cd8c50","#e8c7a5","#dcd9d2","#c9b8dd","#9673bd","#5f3596"],tie:"#e8d9b0",none:"#d8d5cf",nocmp:"#aaa69d",wait:"#e4e0d8",flat:"#f3f1ed"},
+  dark:{yes:"#57b5a1",no:"#dc9a5e",seq:["#2b3747","#3f5a7d","#5681b4","#88b0e0","#d3e5fa"],div:["#f0a35c","#b97636","#6f4c2a","#3f3b36","#544570","#8468b5","#b79bee"],tie:"#6b5a2c","none":"#35322d",nocmp:"#807a70",wait:"#2a2724",flat:"#4a463f"}};
+const P=window.PREF={dark:false,cvd:false,contrast,mix,
+  party:(name,c)=>{const h=P.cvd&&SAFE[name]||c;return P.dark?lift(h):h},
+  tint:(h,s)=>mix(P.dark?DARK:"#ffffff",h,s),   // s 越小越接近底色
+  kind:name=>!P.cvd||name==null?"":KIND[name]??"grid",
+  ink:c=>lum(c)>.18?"#000000":"#ffffff",
+  /* 色塊的 style：顏色加網紋 */
+  swatch(name,c){const k=P.kind(name),i=k&&P.ink(c)+"99",l=(a,w)=>`repeating-linear-gradient(${a}deg,#0000 0 ${w}px,${i} ${w}px ${w+1.3}px)`;
+    return`background:${{"":"",diag:l(135,2.7),back:l(45,2.7),line:l(0,2.7),grid:l(0,2.7)+","+l(90,2.7),dots:`radial-gradient(${i} 1.1px,#0000 1.4px) 0 0/4px 4px`}[k]}${k?",":""}linear-gradient(${c},${c})`.replace(/^background:linear-gradient\((#\w+),\1\)$/,"background:$1")},
+  /* SVG 填色：每種「網紋＋顏色」一個 pattern；u＝畫面上 1px 等於幾個 viewBox 單位 */
+  patterns(id,u=1){const all=new Map(),T=7*u,w=1.4*u;return{
+    fill(name,c){const k=P.kind(name);if(!k)return c;const key=k+c;if(!all.has(key))all.set(key,[id+all.size,k,c]);return`url(#${all.get(key)[0]})`},
+    defs:()=>all.size?"<defs>"+[...all.values()].map(([n,k,c])=>{const i=P.ink(c),L=(a,b,x,y)=>`<line x1="${a*T}" y1="${b*T}" x2="${x*T}" y2="${y*T}" stroke="${i}" stroke-opacity=".6" stroke-width="${w}"/>`;
+      return`<pattern id="${n}" width="${T}" height="${T}" patternUnits="userSpaceOnUse"><rect width="${T}" height="${T}" fill="${c}"/>${{diag:L(-.5,.5,.5,-.5)+L(0,1,1,0)+L(.5,1.5,1.5,.5),back:L(-.5,.5,.5,1.5)+L(0,0,1,1)+L(.5,-.5,1.5,.5),line:L(0,.5,1,.5),grid:L(0,.5,1,.5)+L(.5,0,.5,1),dots:`<circle cx="${T/2}" cy="${T/2}" r="${1.5*u}" fill="${i}" fill-opacity=".6"/>`}[k]}</pattern>`}).join("")+"</defs>":""}},
+  /* 畫布用的網紋（透明底），dpr＝畫布像素比 */
+  canvas(g,k,ink,dpr){const T=Math.round(7*dpr),c=document.createElement("canvas");c.width=c.height=T;const x=c.getContext("2d");x.strokeStyle=x.fillStyle=ink;x.globalAlpha=.6;x.lineWidth=1.3*dpr;x.beginPath();
+    const L=(a,b,p,q)=>{x.moveTo(a*T,b*T);x.lineTo(p*T,q*T)};
+    if(k==="diag"){L(-.5,.5,.5,-.5);L(0,1,1,0);L(.5,1.5,1.5,.5)}else if(k==="back"){L(-.5,.5,.5,1.5);L(0,0,1,1);L(.5,-.5,1.5,.5)}else if(k==="dots")x.arc(T/2,T/2,1.4*dpr,0,7);else{L(0,.5,1,.5);if(k==="grid")L(.5,0,.5,1)}
+    k==="dots"?x.fill():x.stroke();return g.createPattern(c,"repeat")}};
+function apply(){const t=get("theme");P.dark=t==="dark"||t!=="light"&&sys.matches;P.cvd=get("cvd")==="1";
+  Object.assign(P,SETS[P.dark?"dark":"light"]);if(P.cvd){P.yes=P.div[6];P.no=P.div[0]}
+  root.dataset.theme=P.dark?"dark":"light";root.style.colorScheme=root.dataset.theme;
+  for(const [k,v] of [["--yes",P.yes],["--no",P.no],["--s0",P.seq[0]],["--s1",P.seq[3]]])root.style.setProperty(k,v);
+  buttons()}
+const buttons=()=>document.querySelectorAll("[data-pref]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pref==="cvd"?P.cvd:P.dark));
+const change=()=>{apply();document.dispatchEvent(new Event("prefs"))};
+apply();document.addEventListener("DOMContentLoaded",buttons);sys.addEventListener("change",change);
+addEventListener("storage",e=>{if(e.key==="theme"||e.key==="cvd"||e.key===null)change()});   // 別的分頁改了
+document.addEventListener("click",e=>{const k=e.target.closest?.("[data-pref]")?.dataset.pref;if(!k)return;if(k==="cvd")put(k,P.cvd?"0":"1");else put(k,P.dark?"light":"dark");change()});
+})();

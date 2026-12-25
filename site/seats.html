@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>國會席次模擬 · 換一種選舉制度，立法院會變幾席</title>
 <meta name="description" content="用 2008 到 2024 年立委選舉的真實得票，看現行並立制、聯立制、純比例代表制與不同門檻下，各黨在立法院會有幾席，以及得票與席次的落差。資料：中央選舉委員會。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
 <style>
 :root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -19,12 +21,12 @@ p{margin:0 0 12px}a{color:var(--accent)}
 button,select,input{font:inherit;color:inherit}
 .bar{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-.row button{min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:0 14px;font-size:14.5px;cursor:pointer}
-.row button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--card)}
+.row button{min-height:44px;border:1px solid var(--edge);border-radius:999px;background:var(--card);padding:0 14px;font-size:14.5px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
 .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px 24px}
 .sets label{display:grid;gap:2px;font-size:14px}.sets b{font-variant-numeric:tabular-nums}
 .sets input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--accent)}
-.sets select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;width:100%}
+.sets select{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;width:100%}
 .sets .check{display:flex;gap:8px;align-items:center;min-height:44px}.check input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
 .ends{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px}
 .ans{font-size:17px;min-height:3.4em}
@@ -39,9 +41,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 5px;t
 :focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
   <p class="sub"><a href="index.html">← 選舉地圖</a></p>
   <h1>國會席次模擬</h1>
   <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
@@ -104,7 +108,7 @@ function parties(o){const a=sum(o);return 1/Object.values(o).reduce((t,x)=>t+(x/
 <script>
 if(!window.SEATS){document.getElementById("ans").innerHTML='資料載入失敗。<button class="reset" onclick="location.reload()">重新整理</button>';throw new Error("seats-data.js")}
 const $=s=>document.querySelector(s),D=window.SEATS,YS=Object.keys(D.years),SYS=[["now","現行並立制"],["mmp","聯立制"],["pr","純比例"]],METHODS=["hare","dhondt","sainte"];
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),name=p=>esc(D.party[p][1]),dot=p=>`<span class="dot" style="background:${D.party[p][2]}"></span>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),name=p=>esc(D.party[p][1]),col=p=>PREF.party(D.party[p][0],D.party[p][2]),dot=p=>`<span class="dot" style="${PREF.swatch(D.party[p][0],col(p))}"></span>`;
 const BASE={y:YS.at(-1),s:"now",t:5,w:0,m:"hare",l:false},S={...BASE};
 const cfg=(x={})=>({sys:S.s,pct:S.t,method:S.m,swing:S.w,level:S.l,...x});
 const near=(v,lo,hi,d)=>{const n=v===null||v===""?NaN:Number(v);return n>=lo&&n<=hi?Math.round(n*2)/2:d};
@@ -115,12 +119,12 @@ const side=w=>w?`往${w>0?"民進黨":"國民黨"} ${Math.abs(w)} 個百分點`:
 function arc(order,r){   // 半圓席次圖：每排人數照半徑分，再依角度由左到右給各黨
   const n=r.house,rows=Math.max(4,Math.round(Math.sqrt(n/3.2))),R=Array.from({length:rows},(_,i)=>70+i*(110/(rows-1))),all=R.reduce((a,b)=>a+b,0),seats=[];let left=n;
   R.forEach((x,i)=>{const k=i===rows-1?left:Math.round(n*x/all);left-=k;for(let j=0;j<k;j++){const a=Math.PI*(1-(k===1?.5:j/(k-1)));seats.push([a,200+x*Math.cos(a),195-x*Math.sin(a)])}});
-  seats.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);let i=0,h="";const size=Math.min(8.2,110/(rows-1)*.42,Math.PI*70/Math.max(1,Math.round(n*70/all))*.46);
-  for(const p of order){h+=`<g fill="${D.party[p][2]}"><title>${name(p)} ${r.total[p]} 席</title>`;for(let k=0;k<r.total[p];k++,i++)h+=`<circle cx="${seats[i][1].toFixed(1)}" cy="${seats[i][2].toFixed(1)}" r="${size.toFixed(1)}"/>`;h+="</g>"}
+  seats.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);const pats=PREF.patterns("arc-p",.7),ink=p=>pats.fill(D.party[p][0],col(p));let i=0,h="";const size=Math.min(8.2,110/(rows-1)*.42,Math.PI*70/Math.max(1,Math.round(n*70/all))*.46);
+  for(const p of order){h+=`<g fill="${ink(p)}"><title>${name(p)} ${r.total[p]} 席</title>`;for(let k=0;k<r.total[p];k++,i++)h+=`<circle cx="${seats[i][1].toFixed(1)}" cy="${seats[i][2].toFixed(1)}" r="${size.toFixed(1)}"/>`;h+="</g>"}
   const need=Math.floor(n/2)+1;$("#arc").setAttribute("viewBox","0 0 400 "+(222+Math.ceil(order.length/3)*22));
   h+=`<text x="200" y="176" text-anchor="middle" style="font-size:26px;font-weight:600">${n}</text><text x="200" y="196" text-anchor="middle" class="m">席，過半要 ${need} 席</text>`;
-  order.forEach((p,j)=>{const x=16+j%3*130,y=232+Math.floor(j/3)*22;h+=`<circle cx="${x}" cy="${y-4}" r="5.5" fill="${D.party[p][2]}"/><text x="${x+10}" y="${y}">${name(p).slice(0,6)} ${r.total[p]}</text>`});
-  $("#arc").innerHTML=h;$("#arc").setAttribute("aria-label",`席次圖，共 ${n} 席：`+order.map(p=>`${D.party[p][1]} ${r.total[p]} 席`).join("、"))}
+  order.forEach((p,j)=>{const x=16+j%3*130,y=232+Math.floor(j/3)*22;h+=`<circle cx="${x}" cy="${y-4}" r="5.5" fill="${ink(p)}"/><text x="${x+10}" y="${y}">${name(p).slice(0,6)} ${r.total[p]}</text>`});
+  $("#arc").innerHTML=pats.defs()+h;$("#arc").setAttribute("aria-label",`席次圖，共 ${n} 席：`+order.map(p=>`${D.party[p][1]} ${r.total[p]} 席`).join("、"))}
 function curve(){const xs=Array.from({length:41},(_,i)=>i/2-10),rs=xs.map(w=>simulate(D.years[S.y],cfg({swing:w}))),wide=innerWidth>=600,W=wide?760:360,H=250,L=34,Rr=wide?84:66,top=Math.ceil(Math.max(...rs.map(r=>Math.max(r.total[0]||0,r.total[1]||0,r.house/2)))/20)*20;
   const X=w=>L+(w+10)/20*(W-L-Rr),Y=v=>H-28-v/top*(H-44);let h="";
   for(let v=0;v<=top;v+=20)h+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" class="m">${v}</text>`;
@@ -128,7 +132,7 @@ function curve(){const xs=Array.from({length:41},(_,i)=>i/2-10),rs=xs.map(w=>sim
   h+=`<polyline fill="none" stroke="var(--muted)" stroke-dasharray="4 4" points="${xs.map((w,i)=>X(w)+","+Y(Math.floor(rs[i].house/2)+1)).join(" ")}"/>`;
   h+=`<line x1="${X(S.w)}" x2="${X(S.w)}" y1="14" y2="${H-28}" stroke="var(--text)"/>`;
   const ends=[[0,rs[40].total[0]||0],[1,rs[40].total[1]||0],[-1,Math.floor(rs[40].house/2)+1]].sort((a,b)=>b[1]-a[1]).map(([p,v])=>[p,v,Y(v)+4]);for(let i=1;i<3;i++)ends[i][2]=Math.max(ends[i][2],ends[i-1][2]+17);
-  for(const p of [0,1]){h+=`<polyline fill="none" stroke="${D.party[p][2]}" stroke-width="2" points="${xs.map((w,i)=>X(w)+","+Y(rs[i].total[p]||0)).join(" ")}"/>`;const v=rs[xs.indexOf(S.w)].total[p]||0;h+=`<circle cx="${X(S.w)}" cy="${Y(v)}" r="5" fill="${D.party[p][2]}" stroke="var(--surface)" stroke-width="2"/>`}
+  for(const p of [0,1]){h+=`<polyline fill="none" stroke="${col(p)}" stroke-width="2" points="${xs.map((w,i)=>X(w)+","+Y(rs[i].total[p]||0)).join(" ")}"/>`;const v=rs[xs.indexOf(S.w)].total[p]||0;h+=`<circle cx="${X(S.w)}" cy="${Y(v)}" r="5" fill="${col(p)}" stroke="var(--surface)" stroke-width="2"/>`}
   for(const [p,v,y] of ends)h+=`<text x="${W-Rr+8}" y="${y}"${p<0?' class="m"':""}>${p<0?"過半":name(p)} ${v}</text>`;
   xs.forEach((w,i)=>h+=`<rect x="${X(w)-(W-L-Rr)/80}" y="10" width="${(W-L-Rr)/40}" height="${H-38}" fill="transparent" data-w="${w}"><title>${side(w)}：國民黨 ${rs[i].total[0]||0} 席、民進黨 ${rs[i].total[1]||0} 席，過半 ${Math.floor(rs[i].house/2)+1} 席</title></rect>`);
   const c=$("#curve");c.setAttribute("viewBox",`0 0 ${W} ${H}`);c.innerHTML=h;c.setAttribute("aria-label",`席次隨票數換邊的變化。往國民黨 10 個百分點：國民黨 ${rs[0].total[0]||0} 席、民進黨 ${rs[0].total[1]||0} 席；不換邊：${rs[20].total[0]||0} 席、${rs[20].total[1]||0} 席；往民進黨 10 個百分點：${rs[40].total[0]||0} 席、${rs[40].total[1]||0} 席`)}
@@ -150,6 +154,7 @@ $("#t").oninput=e=>{S.t=+e.target.value;draw()};$("#w").oninput=e=>{S.w=+e.targe
 $("#curve").onclick=e=>{const w=e.target.dataset?.w;if(w!==undefined){S.w=+w;draw()}};
 $("#reset").onclick=()=>{Object.assign(S,BASE,{y:S.y});draw();$("#s button").focus()};
 let wide=innerWidth>=600;addEventListener("resize",()=>{if(wide!==(innerWidth>=600)){wide=!wide;curve()}});
+document.addEventListener("prefs",draw);
 addEventListener("hashchange",()=>{read();draw()});read();draw();
 </script>
 </body>
