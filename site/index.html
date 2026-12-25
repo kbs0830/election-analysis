@@ -229,6 +229,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
       <div class="cmpBar" id="cmpBar" aria-live="polite" hidden></div>
       <div class="legend" id="legend"></div>
       <p class="note" id="note"></p>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
       <div class="extra" id="extra"></div>
     </div>
     <aside class="panel" id="panel" aria-live="polite"></aside>
@@ -748,6 +749,39 @@ async function openUrl(){
   await go(o);
 }
 addEventListener("hashchange",()=>{if(location.hash.slice(1)!==saved)openUrl()});
+
+/* ---- 下載目前畫面（site/export.js） ---- */
+const r2=v=>v==null?null:Math.round(v*100)/100;
+function fields(){   // 目前指標的欄位：[[欄名, 說明, k=>值]]
+  if(isR())return[["同意票","同意票數",r=>r.a],["不同意票","不同意票數",r=>r.d],["選舉人數","選舉人數",r=>r.e],["投票數","投票人數",r=>r.b],["同意率(%)","同意票÷（同意＋不同意）",r=>r2(r.ag)],["投票率(%)","投票數÷選舉人數",r=>r2(r.to)],["同意票占選舉人(%)","同意票÷選舉人數",r=>r2(r.th)]].map(([a,b,f])=>[a,b,k=>{const r=rr(k);return r&&f(r)}]);
+  const at=f=>k=>{const r=rec(S.ds,S.cyc,k);return r?f(r):null},pv=isPV(),out=[];
+  if(isX())out.push([`${METRICS[S.ds].find(m=>m[0]===S.metric)[1]}・${subName()}${S.metric==="lisa"?"":S.sub==="v"&&S.metric.startsWith("swing")?"":"(百分點)"}`,$("#note").textContent,k=>{const v=xval(k);return S.metric==="lisa"?LISA[v][1]:r2(v)}]);
+  const list=r=>(pv?r[7]?.[0]:r[0])?.filter(c=>!PD()||PL()[c[1]]!=="無黨籍及未經政黨推薦")||[],rate=S.ds==="V"?"當選里長占比":"得票率";
+  for(let i=0;i<3;i++){if(!PD())out.push([`第${i+1}名`,"候選人",at(r=>list(r)[i]?.[0]??null)]);out.push([`第${i+1}名政黨`,"登記政黨全名",at(r=>{const c=list(r)[i];return c?PL()[c[1]]:null})],[`第${i+1}名${rate}(%)`,rate,at(r=>r2(list(r)[i]?.[2]))])}
+  out.push(["領先百分點","第一名減第二名",at(r=>r2(pv?r[7]?.[1]:r[1]))]);
+  if(S.ds==="V")out.push(["村里數","有當選人的村里數",at(r=>r[5][0])],["候選人數","里長候選人數",at(r=>r[5][1])],["女性當選人數","女性里長數",at(r=>r[5][2])],["無競爭村里數","只有一人參選",at(r=>r[5][3])]);
+  else out.push(["領先票數","第一名減第二名的票數",at(r=>pv?r[7]?.[2]??null:r[3])],["有效票","有效票數",at(r=>pv?r[7]?.[3]??null:r[4])]);
+  if(PD()&&!pv)out.push([`無黨籍${rate}(%)`,"無黨籍合計，不參與排名",at(r=>r2(r[6]))]);
+  out.push(["投票率(%)","投票數÷選舉人數",at(r=>r2(r[2]))]);
+  return out}
+function peaks(){   // 圖卡上的摘要：最高與最低的三個地方
+  const top=isX()?S.metric==="lisa"?null:[S.metric.startsWith("swing")?S.sub==="v"?"波動最大":"增減最高":"最高",S.metric.startsWith("swing")&&S.sub==="v"?"最小":"最低",xval,xText]:isR()?[METRICS.R.find(m=>m[0]===S.metric)[1]+"最高","最低",metricVal,pc1]:
+    S.metric==="turnout"?["投票率最高","最低",k=>rec(S.ds,S.cyc,k)?.[2],pc1]:S.metric==="indep"?["無黨籍占比最高","最低",k=>rec(S.ds,S.cyc,k)?.[6],pc1]:VLAB[S.metric]?[VLAB[S.metric]+"最高","最低",k=>{const r=rec(S.ds,S.cyc,k);return r&&vVal(r)},pc1]:
+    ["領先最多","差距最小",k=>{const r=rec(S.ds,S.cyc,k);return S.metric==="pv"?r?.[7]?.[1]:r?.[1]},v=>v.toFixed(1)+" 點",true];
+  if(!top)return[];const [hi,lo,f,say,who]=top,all=units().map(k=>[k,f(k)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);if(all.length<4)return[];
+  const line=(t,l)=>`${t}：`+l.map(([k,v])=>{const w=who&&topOf(rec(S.ds,S.cyc,k));return unitName(k)+(w?`（${pname(w[1])}）`:"")+" "+say(v)}).join("、");
+  return[line(hi,all.slice(0,3)),line(lo,all.slice(-3).reverse())]}
+function exportSpec(){
+  if(!$("#err").hidden||!$("#wait").hidden)return null;
+  const ks=units().sort((a,b)=>cmp(unitName(a),unitName(b))),where=S.county==="*"?"全台鄉鎮市區":S.county||"全台縣市",head=()=>headOf()+(subName()?"・"+subName():"")+(isR()?"・"+METRICS.R.find(m=>m[0]===S.metric)[1]:""),part=()=>{const h=head(),f=fields();return{h,f,v:ks.map(k=>f.map(x=>x[2](k))),p:peaks()}};
+  const a=part(),b=S.cmp?asRight(part):null,C=(x,p)=>x.f.map(([n,d])=>[p+n,d]),place2=k=>{const [c,u]=place(k);return c?[c,tname(k)]:[u]};
+  const maps=[{title:a.h,svg,drop:"sel"}];if(b)maps.push({title:b.h,svg:$("#svg2"),drop:"sel"});
+  const topic=isR()?caseOf(S.kase).topic+" ":"",bar=b?$("#cmpBar p")?.textContent:"";
+  return{file:`台灣選舉地圖_${a.h}${b?"_對照_"+b.h:""}_${where}`,title:`${where}　${a.h}${b?"　對照　"+b.h:""}`,maps,
+    lines:[...(bar?[bar]:[]),...a.p.map(l=>b?`${a.h}｜${l}`:l),...(b?b.p.map(l=>`${b.h}｜${l}`):[])],note:topic+$("#note").textContent,
+    source:"中央選舉委員會選舉資料庫；內政部鄉鎮市區界線(TWD97經緯度)"+(S.metric==="resid"?"；內政部戶政司人口統計；財政部財政資訊中心綜合所得稅統計":"")+"。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+    table:{cols:[["縣市","縣市名稱"],...(S.county?[["鄉鎮市區","鄉鎮市區名稱"]]:[]),["選舉","選舉、屆次與指標"],...C(a,""),...(b?[["對照選舉","右邊那張地圖的選舉、屆次與指標"],...C(b,"對照_")]:[])],
+      rows:ks.map((k,i)=>[...place2(k),a.h,...a.v[i],...(b?[b.h,...b.v[i]]:[])])}}}
 
 /* ---- 事件 ---- */
 const maps=$("#maps"), hit=e=>{const p=e.target.closest("path");return p&&!p.classList.contains("nodata")?p.dataset.k:null}, btn=(id,fn)=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled)fn(b.dataset)});

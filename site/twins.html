@@ -69,6 +69,7 @@ footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid 
     <div>
       <div class="map"><svg id="svg" role="group" aria-label="全台鄉鎮市區與選定地點的投票差距，方向鍵移動，Enter 選取"></svg></div>
       <div class="legend" id="legend"></div>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
       <p class="note">點地圖可以換地方（鍵盤：Tab 移到地圖後用方向鍵移動，Enter 選取）。金門、連江放大畫在左側，烏坵移到金門旁邊。</p>
     </div>
     <div>
@@ -130,6 +131,12 @@ document.querySelectorAll("[data-k]").forEach(el=>el.onchange=()=>{S.kinds=[..."
 $("#top").onclick=e=>{const b=e.target.closest("button");if(b){const i=+b.dataset.i;S.vs=i;draw();$(`#top [data-i="${i}"]`)?.focus()}};
 document.querySelectorAll("[data-n]").forEach(e=>e.textContent=T.races.filter(r=>r.k===e.dataset.n).length);
 const legend=()=>$("#legend").innerHTML="<span>差距</span>"+STEPS.map(([v,c],i)=>`<span><i style="background:${c}"></i>${i===0?"3 以下":i===STEPS.length-1?"15 以上":STEPS[i-1][0]+"–"+v}</span>`).join("");
+function exportSpec(){const most=S.far?"最不像":"最像",kinds=[..."PLR"].filter(k=>S.kinds.includes(k)).map(k=>({P:"總統",L:"立委政黨票",R:"公投"}[k])).join("、"),me=full(S.me);
+  return{file:`投票雙胞胎_${me}`,title:`跟${me}投票${most}的地方`,maps:[{title:me,svg}],
+    lines:[order.slice(0,3).map((i,n)=>`${n+1}. ${full(i)} ${dist[i].toFixed(1)}`).join("　"),`金框＝${me}，粗框＝${full(S.vs)}`],
+    note:`數字是平均差距：每 100 張有效票，至少要有幾張改投，兩地的比例才會一樣；越小越像。比較 ${S.from||"1996"} 年起的${kinds}${S.out?"，只找外縣市":""}。比的是整個鄉鎮的結果，不代表個別選民。`,
+    source:"中央選舉委員會選舉資料庫；內政部鄉鎮市區界線(TWD97經緯度)。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+    table:{cols:[["比較對象","選定的鄉鎮市區"],["名次",most+"的排第 1"],["縣市","縣市名稱"],["鄉鎮市區","鄉鎮市區名稱"],["平均差距","0–100，越小越像"]],rows:order.map((i,n)=>[me,n+1,county(i),T.towns[i][1],Math.round(dist[i]*100)/100])}}}
 document.addEventListener("prefs",()=>{steps();legend();draw()});
 addEventListener("hashchange",()=>{read();draw()});steps();legend();read();draw();
 </script>

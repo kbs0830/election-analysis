@@ -150,6 +150,10 @@ node src\og_image.mjs
 四頁共用 `site/theme.js`、`site/theme.css`，`make_public.py` 發布時直接寫進頁面。預設跟系統，右上角可以切換並記住。頁面裡不要寫死顏色：樣式用 CSS 變數，政黨色過 `PREF.party()`、色塊用 `PREF.swatch()`、色階用 `PREF.seq`／`PREF.div`，改變時會送出 `prefs` 事件。
 色盲模式換成藍、橘等色盲模擬下分得開的顏色，國民黨、民進黨以外的黨另外加網紋（民眾黨斜線、無黨籍圓點）。對比與色盲距離由 `tests/test_theme.py` 檢查。
 
+## 存圖與下載資料
+
+首頁、村里、雙胞胎的地圖下面可以存圖卡（2160px 寬的 PNG、SVG；村里地圖是畫布，只有 PNG）與下載目前畫面的表格（CSV、JSON）。程式在 `site/export.js`，按了才載入；內容由各頁的 `exportSpec()` 給。CSV 是 UTF-8 BOM、RFC 4180，文字開頭是 `=`、`+`、`-`、`@` 會加 `'`，避免試算表當成公式；欄位說明在 JSON 的 `fields`。
+
 ## 測試
 
 ```powershell

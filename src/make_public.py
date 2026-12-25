@@ -143,6 +143,11 @@ def inline(html: str) -> str:
     """四頁共用的 theme.js、theme.css 直接寫進頁面：不用多下載，深色模式也不會先閃一下白。"""
     for mark, tag, f in (('<script src="theme.js"></script>', "script", "theme.js"), ('<link rel="stylesheet" href="theme.css">', "style", "theme.css")):
         body = (SITE / f).read_text(encoding="utf-8")
+        if tag == "script":  # 存圖的程式按了才載入，帶版本與雜湊
+            s = sri((SITE / "export.js").read_bytes())
+            if body.count('s.src="export.js"') != 1:
+                raise SystemExit("theme.js 裡載入 export.js 的地方應該剛好 1 個")
+            body = body.replace('s.src="export.js"', f's.src="export.js?v={quote(s[:8], safe="")}";s.integrity="sha256-{s}"')
         if html.count(mark) != 1 or f"</{tag}" in body:
             raise SystemExit(f"{f}：頁面裡的 {mark} 應該剛好 1 個，檔案裡不能有 </{tag}")
         html = html.replace(mark, f'<{tag} id="theme-{tag}">\n{body}</{tag}>')
@@ -236,7 +241,7 @@ def main() -> None:
     sums = {n: sri(b) for n, b in raw.items()}
     (public / "index.html").write_bytes(inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode())
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
-    for n, b in {**single("twins"), **single("seats"), **village(), **search_files()}.items():
+    for n, b in {**single("twins"), **single("seats"), **village(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}.items():
         (public / n).parent.mkdir(parents=True, exist_ok=True)
         (public / n).write_bytes(b)
     slices.dump(public / "data" / "meta.json", {**slices.source(), "sha256": {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in raw.items()}})

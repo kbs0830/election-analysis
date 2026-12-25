@@ -1,9 +1,12 @@
 /* 四頁共用的深淺色與右上角兩個鈕；make_public.py 會寫進頁面。每頁自己的 :root 是淺色的值 */
-:root{--card:#fff;--edge:#8c877e;--on:#fff}
+:root{--card:#ffffff;--edge:#8c877e;--on:#fff}
 :root[data-theme=dark]{--bg:#151412;--surface:#201e1b;--card:#1b1917;--text:#ece9e3;--muted:#aca69c;--accent:#8ab4e8;--line:#3a3631;--edge:#7f786d;--on:#14181d;--gold:#e3b341;--gold-text:#e3b95a}
 .prefs{float:right;display:flex;gap:6px;margin:0 0 4px 12px}
 .prefs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:13px;line-height:1;cursor:pointer}
 .prefs button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
 .prefs svg{width:16px;height:16px;min-height:0;max-height:none;flex:none;fill:currentColor}
 @media (width < 600px){.prefs button{padding:0}.prefs .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media print{.prefs{display:none}}
+.save{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0;font-size:13px;min-height:44px}
+.save button{min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;background:var(--card);color:var(--text);font:inherit;cursor:pointer}
+.save[aria-busy=true] button{opacity:.6}.save span{color:var(--muted)}
+@media print{.prefs,.save{display:none}}

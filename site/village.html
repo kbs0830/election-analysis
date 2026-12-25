@@ -72,6 +72,7 @@ footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid 
       </div>
       <div class="legend" id="legend"></div>
       <p class="note" id="note"></p>
+      <div class="save" data-save="png csv json" role="group" aria-label="下載目前畫面"></div>
       <p class="note" id="keys">鍵盤：點一下地圖或用 Tab 移到地圖後，方向鍵移動，＋／－ 縮放，0 回到全圖，Enter 選畫面正中央的村里。滑鼠：按住 Ctrl 再滾滾輪縮放。</p>
     </div>
     <div class="panel" id="panel" aria-live="polite"></div>
@@ -139,7 +140,8 @@ const W=()=>box.clientWidth,H=()=>box.clientHeight;
 function trace(o,c,e){for(const p of c.rings){let x=p[0],y=p[1];o.moveTo(x,y);for(let i=2;i<p.length;i+=2){const a=p[i],b=p[i+1];if(Math.abs(a-x)+Math.abs(b-y)<e)continue;o.lineTo(x=a,y=b)}o.closePath()}}
 function paint(){const dpr=Math.min(devicePixelRatio||1,2),w=W()*BIG,h=H()*BIG;if(!w||!g)return;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+"px";cv.style.height=h+"px"}
-  const s=V.s*dpr,hw=w/2/V.s,hh=h/2/V.s,by=new Map(),seen=[];
+  sketch(g,w,h,dpr);D={...V,w,h};cv.hidden=false;move()}
+function sketch(g,w,h,dpr){const cv=g.canvas,s=V.s*dpr,hw=w/2/V.s,hh=h/2/V.s,by=new Map(),seen=[];
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n).trim(),paper=col("--card"),text=col("--text");g.fillStyle=col("--surface");g.fillRect(0,0,cv.width,cv.height);g.setTransform(s,0,0,s,cv.width/2-V.x*s,cv.height/2-V.y*s);
   for(const c of cells){if(c.p<V.x-hw||c.a>V.x+hw||c.q<V.y-hh||c.b>V.y+hh)continue;seen.push(c);const far=S.t&&(c.k!==S.t||c.x.n!==S.c),k=(far?"~":"")+c.fill+c.pt;let l=by.get(k);if(!l)by.set(k,l=[]);l.push(c)}
   g.strokeStyle=paper;g.lineWidth=(V.s*3000>40?.9:V.s*3000<8?1.4:.45)/V.s;g.lineJoin="round";
@@ -147,8 +149,7 @@ function paint(){const dpr=Math.min(devicePixelRatio||1,2),w=W()*BIG,h=H()*BIG;i
   g.globalAlpha=1;const me=cells.find(c=>c.n===S.v&&c.k===S.t&&c.x.n===S.c);
   if(me){const p=new Path2D();trace(p,me,0);g.strokeStyle=paper;g.lineWidth=6/V.s;g.stroke(p);g.strokeStyle=text;g.lineWidth=3/V.s;g.stroke(p)}
   g.setTransform(dpr,0,0,dpr,0,0);g.font='500 12.5px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';g.textAlign="center";g.textBaseline="middle";g.lineWidth=3;g.strokeStyle=paper+"d9";g.fillStyle=text;g.lineJoin="round";
-  for(const c of seen)if((c.p-c.a)*V.s>c.n.length*13+6&&(c.q-c.b)*V.s>20&&!(S.t&&(c.k!==S.t||c.x.n!==S.c))){const x=(c.at[0]-V.x)*V.s+w/2,y=(c.at[1]-V.y)*V.s+h/2;g.strokeText(c.n,x,y);g.fillText(c.n,x,y)}
-  D={...V,w,h};cv.hidden=false;move()}
+  for(const c of seen)if((c.p-c.a)*V.s>c.n.length*13+6&&(c.q-c.b)*V.s>20&&!(S.t&&(c.k!==S.t||c.x.n!==S.c))){const x=(c.at[0]-V.x)*V.s+w/2,y=(c.at[1]-V.y)*V.s+h/2;g.strokeText(c.n,x,y);g.fillText(c.n,x,y)}}
 function move(){if(!D)return;const k=V.s/D.s,x=W()/2-(V.x-D.x)*V.s-D.w/2*k,y=H()/2-(V.y-D.y)*V.s-D.h/2*k;cv.style.transform=`translate(${x}px,${y}px) scale(${k})`;return x>0||y>0||x+D.w*k<W()||y+D.h*k<H()}
 let later;const soon=(ms=140)=>{clearTimeout(later);later=setTimeout(paint,ms)};
 function shift(){if(move()&&V.s>=D.s*.99)paint();else soon()}   // 拖出畫好的範圍就馬上補；縮小時等手停下來
@@ -276,6 +277,21 @@ $("#qlist").onpointerdown=e=>{if(e.pointerType==="mouse")e.preventDefault()};   
 $("#qlist").onclick=e=>jump(found[e.target.closest("li")?.dataset.i]);
 function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}const c=q.get("c"),y=q.get("y");
   S.c=c===ALL||Object.hasOwn(CODE,c||"")?c:"台北市";S.t=q.get("t")||"";S.v=q.get("v")||"";S.m=MODES.some(m=>m[1]===q.get("m"))?q.get("m"):"party";S.y=!isP()&&["2009/10","2014","2018","2022","2026"].includes(y)?y:"2026";S.py=isP()&&PY.includes(y)?y:"2024";S.g=PARTIES.some(p=>p[0]===q.get("g"))?q.get("g"):KMT}
+/* ---- 下載目前畫面（site/export.js） ---- */
+function exportSpec(){const list=mine();if(!cells.length||cv.hidden||late||list.some(wait))return null;
+  const p2=v=>typeof v==="number"?Math.round(v*100)/100:null,where=S.c===ALL?"全台村里":S.c+(S.t?DATA[S.c].towns[S.t].n:""),y=S.m==="split"?"2024":isP()?S.py:S.y==="2009/10"?"2010":S.y,who=PARTIES.find(p=>p[0]===S.g)[1],h=`${S.m==="swing"?prev(y)+" → ":""}${y} ${mode()[2]}${cmp()?"・"+who:""}`;
+  let cols,row;
+  if(isP()){const at=S.m==="split"?"2024":S.py,names=cands(list[0].x,at);
+    cols=[...names.map(k=>[`${k[0]}（${k[2]}）得票`,"票數"]),["有效票","有效票數"],["投票數","投票人數"],["選舉人數","選舉人數"],["投票率(%)","投票數÷選舉人數"],["合併計票","跟哪些村里合併計票，數字是合併後的"]];
+    row=c=>{const r=votes(c,at);return r?[r[0],r[1],r[2],r[3],r[4],r[5],p2(r[4]/r[5]*100),r[6]||null]:cols.map(()=>null)};
+    if(cmp()){const base=row,n=cols.length;cols=[[`${who}${S.m==="swing"?"得票率增減":"政黨票減總統票"}(百分點)`,"空白＝沒得比，或界線可能調整過"],["備註","沒有數字的原因"],...cols];row=c=>{const d=diff(c);return[p2(d),d==="cut"?"界線可能調整過":d===null?"沒得比":null,...base(c).slice(0,n)]}}}
+  else{cols=[["當選人政黨","登記政黨"],["當選人得票率(%)","空白＝官方檔沒有"],["候選人數","里長候選人數"],["差幾票","第一名減第二名；一人參選時空白"],["備註",""]];row=c=>{const r=rec(c);return!r?[null,null,null,null,"沒有資料"]:r===1?[null,null,null,0,"同票，官方檔沒有註記誰當選"]:[c.x.party[r[0]][0],p2(r[1]),r[2],r[4],r[2]===1?"一人參選":null]}}
+  const val=S.m==="turn"?["投票率最高","最低",c=>{const r=rec(c);return r?r[4]/r[5]*100:null},v=>v.toFixed(1)+"%"]:cmp()?["最高","最低",c=>{const d=diff(c);return typeof d==="number"?d:null},v=>signed(v)+" 點"]:S.m==="lead"?["領先最多","差距最小",c=>{const r=rec(c);if(!r)return null;const [a,b]=order(r);return(r[a]-r[b])/r[3]*100},v=>v.toFixed(1)+" 點"]:null,lines=[];
+  if(val){const o=list.map(c=>[c,val[2](c)]).filter(x=>x[1]!==null).sort((a,b)=>b[1]-a[1]),line=(t,l)=>t+"："+l.map(([c,v])=>(S.c===ALL?c.x.n:"")+(S.t?"":c.t.n)+c.n+" "+val[3](v)).join("、");if(o.length>5)lines.push(line(val[0],o.slice(0,3)),line(val[1],o.slice(-3).reverse()))}
+  const W0=W(),H0=H();
+  return{file:`村里選舉地圖_${h}_${where}`,title:`${where}　${h}`,lines,note:$("#note").textContent,maps:[{title:h,w:W0,h:H0,draw(k){const c=document.createElement("canvas");c.width=Math.round(W0*k);c.height=Math.round(H0*k);sketch(c.getContext("2d",{alpha:false}),W0,H0,k);return c}}],
+    source:"中央選舉委員會選舉資料庫；內政部國土測繪中心村里界圖(TWD97經緯度)。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+    table:{cols:[["縣市","縣市名稱"],["鄉鎮市區","鄉鎮市區名稱"],["村里","村里名稱"],["選舉","選舉、屆次與指標"],...cols],rows:list.map(c=>[c.x.n,c.t.n,c.n,h,...row(c)])}}}
 document.addEventListener("prefs",()=>{colors();render(false,true)});
 addEventListener("hashchange",()=>{if(location.hash.slice(1)!==saved){read();open()}});
 read();open();

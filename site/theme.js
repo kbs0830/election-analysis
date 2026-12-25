@@ -21,10 +21,10 @@ const P=window.PREF={dark:false,cvd:false,contrast,mix,
   ink:c=>lum(c)>.18?"#000000":"#ffffff",
   /* 色塊的 style：顏色加網紋 */
   swatch(name,c){const k=P.kind(name),i=k&&P.ink(c)+"99",l=(a,w)=>`repeating-linear-gradient(${a}deg,#0000 0 ${w}px,${i} ${w}px ${w+1.3}px)`;
-    return`background:${{"":"",diag:l(135,2.7),back:l(45,2.7),line:l(0,2.7),grid:l(0,2.7)+","+l(90,2.7),dots:`radial-gradient(${i} 1.1px,#0000 1.4px) 0 0/4px 4px`}[k]}${k?",":""}linear-gradient(${c},${c})`.replace(/^background:linear-gradient\((#\w+),\1\)$/,"background:$1")},
+    return`background:${{"":"",diag:l(135,2.7),back:l(45,2.7),line:l(0,2.7),grid:l(0,2.7)+","+l(90,2.7),dots:`radial-gradient(${i} 1.1px,#0000 1.4px) 0 0/4px 4px`}[k]}${k?",":""}linear-gradient(${c},${c})`.replace(/^background:linear-gradient\((#\w+),\1\)$/,"background:$1")+(k?`;--k:${k};--c:${c}`:"")},
   /* SVG 填色：每種「網紋＋顏色」一個 pattern；u＝畫面上 1px 等於幾個 viewBox 單位 */
   patterns(id,u=1){const all=new Map(),T=7*u,w=1.4*u;return{
-    fill(name,c){const k=P.kind(name);if(!k)return c;const key=k+c;if(!all.has(key))all.set(key,[id+all.size,k,c]);return`url(#${all.get(key)[0]})`},
+    fill(name,c,k=P.kind(name)){if(!k)return c;const key=k+c;if(!all.has(key))all.set(key,[id+all.size,k,c]);return`url(#${all.get(key)[0]})`},
     defs:()=>all.size?"<defs>"+[...all.values()].map(([n,k,c])=>{const i=P.ink(c),L=(a,b,x,y)=>`<line x1="${a*T}" y1="${b*T}" x2="${x*T}" y2="${y*T}" stroke="${i}" stroke-opacity=".6" stroke-width="${w}"/>`;
       return`<pattern id="${n}" width="${T}" height="${T}" patternUnits="userSpaceOnUse"><rect width="${T}" height="${T}" fill="${c}"/>${{diag:L(-.5,.5,.5,-.5)+L(0,1,1,0)+L(.5,1.5,1.5,.5),back:L(-.5,.5,.5,1.5)+L(0,0,1,1)+L(.5,-.5,1.5,.5),line:L(0,.5,1,.5),grid:L(0,.5,1,.5)+L(.5,0,.5,1),dots:`<circle cx="${T/2}" cy="${T/2}" r="${1.5*u}" fill="${i}" fill-opacity=".6"/>`}[k]}</pattern>`}).join("")+"</defs>":""}},
   /* 畫布用的網紋（透明底），dpr＝畫布像素比 */
@@ -42,4 +42,14 @@ const change=()=>{apply();document.dispatchEvent(new Event("prefs"))};
 apply();document.addEventListener("DOMContentLoaded",buttons);sys.addEventListener("change",change);
 addEventListener("storage",e=>{if(e.key==="theme"||e.key==="cvd"||e.key===null)change()});   // 別的分頁改了
 document.addEventListener("click",e=>{const k=e.target.closest?.("[data-pref]")?.dataset.pref;if(!k)return;if(k==="cvd")put(k,P.cvd?"0":"1");else put(k,P.dark?"light":"dark");change()});
+})();
+/* 存圖、下載資料：<div class="save" data-save="png svg csv json">。按了才載入 export.js，內容由各頁的 exportSpec() 給；還沒準備好就回傳 null */
+(()=>{
+const TEXT={png:"存成圖片",svg:"SVG 向量圖",csv:"表格 CSV",json:"JSON"};let got;
+const load=()=>got??=new Promise((ok,bad)=>{const s=document.createElement("script");s.src="export.js";s.onload=ok;s.onerror=()=>{got=null;s.remove();bad(new Error("export.js"))};document.head.append(s)});
+document.addEventListener("DOMContentLoaded",()=>{const el=document.querySelector("[data-save]");if(!el)return;
+  el.innerHTML=el.dataset.save.split(" ").map(k=>`<button data-kind="${k}">${TEXT[k]}</button>`).join("")+'<span role="status"></span>';const say=el.lastChild;
+  el.onclick=async e=>{const b=e.target.closest("button");if(!b||el.getAttribute("aria-busy")==="true")return;el.setAttribute("aria-busy","true");say.textContent="製作中…";
+    try{await load();const s=window.exportSpec();if(s){await window.EXPORT.run(b.dataset.kind,s);say.textContent="已下載"}else say.textContent="資料還沒載入完，等一下再按"}catch(x){console.warn(x);say.textContent="沒有成功，再按一次試試"}
+    el.removeAttribute("aria-busy")}});
 })();

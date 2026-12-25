@@ -1,7 +1,12 @@
 """三個頁面在真的瀏覽器裡跑：不能有程式錯誤、undefined、NaN、左右溢出，無障礙掃描（WCAG 2.2 AA）要過。"""
+import base64
+import csv
+import io
+import json
 import re
 import time
 from urllib.parse import quote
+from xml.etree import ElementTree
 
 import pytest
 
@@ -413,3 +418,103 @@ def test_patterns_are_drawn(tab, base):
     assert p.evaluate(shades) > 3
     p.click("[data-pref=cvd]")
     assert p.evaluate("cells.every(c=>!c.pt)")
+
+
+# ---------- 存圖、下載資料 ----------
+def save(p, kind, tmp_path):
+    with p.expect_download() as d:
+        p.click(f"[data-kind={kind}]")
+    f = tmp_path / d.value.suggested_filename
+    d.value.save_as(f)
+    return f
+
+
+def rows_of(f):
+    raw = f.read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbf")
+    rows = list(csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True))
+    assert len({len(r) for r in rows}) == 1 and len(set(rows[0])) == len(rows[0]), f"{f.name} 欄位數不一致或欄名重複"
+    return rows
+
+
+# 網址、圖卡有幾個形狀、表格幾列、圖卡裡一定要有的字
+SAVES = [("index.html#ds=P&y=2024", 22, 22, ["2024 總統", "民進黨 14", "國民黨 8", "領先最多"]),
+         ("index.html#ds=P&y=2024&c=*&cmp=" + quote("P|2020|party"), 736, 368, ["對照", "2020 總統", "第一名政黨不同的地方"]),
+         ("index.html#ds=R&view=hex", 22, 22, ["同意較多", "全台：同意"]),
+         ("index.html#ds=P&m=swing&view=pop", 22, 22, ["消長", "增減最高"]),
+         ("index.html#ds=P&m=lisa&c=*", 368, 368, ["高得票區"]),
+         ("index.html#ds=L&m=pv", 22, 22, ["政黨票"]),
+         ("index.html#ds=V&m=female", 22, 22, ["女性里長占比最高"]),
+         ("twins.html", 368, 367, ["大安區", "3 以下"])]
+
+
+@pytest.mark.parametrize("url,shapes,rows,words", SAVES)
+def test_save_card_and_table(tab, base, tmp_path, url, shapes, rows, words):
+    p = tab()
+    p.goto(base + url)
+    until(p, PAGES[url.split("#")[0]])
+    until(p, f"document.querySelectorAll('.map svg path[style*=fill],.map svg path[fill],.map svg path.nodata').length>={shapes}")
+    assert p.evaluate("!window.EXPORT"), "存圖的程式應該按了才載入"
+    table = rows_of(save(p, "csv", tmp_path))
+    assert len(table) == rows + 1
+    svg = save(p, "svg", tmp_path).read_text(encoding="utf-8")
+    root = ElementTree.fromstring(svg)
+    ns = "{http://www.w3.org/2000/svg}"
+    maps = root.findall(f"{ns}svg")
+    assert sum(len(m.findall(f"{ns}path")) for m in maps) == shapes
+    text = "".join(root.itertext())
+    for w in [*words, "election.kbs0830.com", "中央選舉委員會", "政府資料開放授權條款", "非官方公告"]:
+        assert w in text, w
+    assert "var(--" not in svg and "class=" not in svg and all(m.get("fill") for m in root.iter(f"{ns}path"))
+    png = save(p, "png", tmp_path).read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(png[16:20]) == 2160 and int.from_bytes(png[20:24]) == 2 * int(root.get("height"))
+    data = json.loads(save(p, "json", tmp_path).read_text(encoding="utf-8"))
+    assert [f["name"] for f in data["fields"]] == table[0][:-1] and len(data["rows"]) == rows
+
+
+def test_save_keeps_the_page(tab, base, tmp_path):
+    """存圖不改畫面；表格的數字跟頁面上的一樣；圖卡在手機上也是同樣大小。"""
+    p = tab(375, 800)
+    p.goto(base + "index.html#ds=P&y=2024&u=" + quote("台北市"))
+    until(p, PAGES["index.html"])
+    before = p.evaluate("document.querySelector('#svg').outerHTML")
+    row = next(r for r in rows_of(save(p, "csv", tmp_path)) if r[0] == "台北市")
+    png = save(p, "png", tmp_path).read_bytes()
+    assert int.from_bytes(png[16:20]) == 2160 and p.evaluate("document.querySelector('#svg').outerHTML") == before
+    assert row[2:5] == ["賴清德", "民主進步黨", "38.13"] and "641" in row and "641" in p.inner_text("#panel")
+
+
+@pytest.mark.parametrize("query,rows,head", [("#c=" + quote("新竹市"), 122, "當選人政黨"), ("#c=" + quote("新竹市") + "&m=lead&y=2016", 122, "有效票"), ("#c=" + quote("新竹市") + "&m=swing", 122, "國民黨得票率增減(百分點)")])
+def test_village_save(tab, base, tmp_path, query, rows, head):
+    p = tab()
+    village(p, base, query)
+    until(p, "exportSpec()!==null")
+    table = rows_of(save(p, "csv", tmp_path))
+    assert len(table) == rows + 1 and head in table[0]
+    png = save(p, "png", tmp_path)
+    assert int.from_bytes(png.read_bytes()[16:20]) == 2160
+    colours = p.evaluate("""async b=>{const i=new Image();i.src="data:image/png;base64,"+b;await i.decode();const c=document.createElement("canvas");c.width=c.height=100;const g=c.getContext("2d");g.drawImage(i,300,300,1500,1500,0,0,100,100);const d=g.getImageData(0,0,100,100).data,s=new Set();for(let k=0;k<d.length;k+=4)s.add(d[k]>>4);return s.size}""", base64.b64encode(png.read_bytes()).decode())
+    assert colours > 2, "圖卡上沒有地圖"
+
+
+def test_save_failure_can_retry(tab, base):
+    p = tab()
+    p.allow = "Failed to load|ERR_FAILED|export.js"
+    p.goto(base + "index.html")
+    until(p, PAGES["index.html"])
+    p.route("**/export.js*", lambda r: r.abort())
+    p.click("[data-kind=csv]")
+    until(p, "document.querySelector('.save span').textContent.includes('沒有成功')")
+    p.unroute("**/export.js*")
+    with p.expect_download():
+        p.click("[data-kind=csv]")
+
+
+def test_village_label_outline(tab, base):
+    """地名的外框是紙的顏色。顏色變數要是 6 碼，後面才能接透明度；3 碼會失效，外框變成前一個用過的顏色。"""
+    p = tab()
+    village(p, base, "#c=" + quote("新竹市"))
+    for _ in range(2):
+        paper = p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--card').trim()")
+        assert p.evaluate("(()=>{const c=document.createElement('canvas').getContext('2d');let last;const o=c.strokeText;c.strokeText=function(...a){last=this.strokeStyle;return o.apply(this,a)};sketch(c,300,150,1);zoom(9);sketch(c,300,150,1);return last})()").startswith("rgba(" + ", ".join(str(int(paper[i:i + 2], 16)) for i in (1, 3, 5)))
+        p.click("[data-pref=theme]")
