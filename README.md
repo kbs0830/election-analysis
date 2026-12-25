@@ -16,7 +16,7 @@
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外十一頁：鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外十二頁：地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -87,6 +87,7 @@ python -m venv .venv
 .venv\Scripts\python src\build_village_geo.py         # 村里界切片與對名報告
 .venv\Scripts\python src\build_village_lisa.py        # 村里群聚檢定（10 萬次置換＋多重比較校正，單核心約 7 分鐘）
 .venv\Scripts\python src\build_village_site.py        # 村里地圖頁的資料 → site/village/*.js（要在 cartogram.py 之後）
+.venv\Scripts\python src\build_local.py             # 地方政治頁的資料 → site/local-power-data.js（要先跑過 fetch_council.py、prepare_village_detail.py、cartogram.py；約 10 秒）
 .venv\Scripts\python src\build_redistrict.py          # 六都選區抽樣 → site/redraw-data.js（席次頁用；單核心約 1 小時，資料固定是 2024，不用每次跑；中斷了再跑會接著做）
 # 4f. 立委（約 660 個檔案）
 .venv\Scripts\python src\fetch_legislator.py
@@ -188,6 +189,12 @@ node src\og_image.mjs
 - 分不出典型類型：除了 31 個以山地、離島為主的鄉鎮，其餘分成 2–6 群的輪廓係數只有 0.20–0.25，沒有分群的假資料是 0.17–0.26。
 - 限制：每地只有 8 個點；頭尾兩屆的變化不算；鄰近鄉鎮不獨立；不說明原因，也不代表以後不會再變。
 
+`src/build_local.py` → `site/local-power.html`，縣市議員 1998–2026 與村里長 2010–2026：
+
+- 婦女保障名額：得票排在應選名額之外、靠女性名額當選的人，八屆 123 位（1998 30、2002 33、2005/06 26、2009/10 16、2014 9、2018 4、2022 4、2026 1）。2009 年起推算結果必須跟中選會的 `!` 註記逐人相同，不同就停止產生；1998–2006 沒標，用選區概況的當選人數與女性當選人數推回去。只比「票數低於最高票落選男性」會多算（花蓮縣 2009 年第 1 選區）。
+- 配票：同黨在選區的票平均分配最多能當選幾人，跟實際席次比。別人的票固定不變，是事後的上限。
+- 村里長：連續 4 屆以上只有一人參選的 515 個，跟老年人口比例的相關係數只有 0.09。
+
 `src/admin_history.py` → `site/history/towns.csv`、`villages.csv`，從歷屆名冊推出來的沿革：
 
 - 鄉鎮 368 個全部對得上，124 個改過名稱或升格，合併的只有台南市中區＋西區 → 中西區。
@@ -238,7 +245,7 @@ node src\og_image.mjs
 ```powershell
 .venv\Scripts\pip install -r requirements-e2e.txt
 .venv\Scripts\python -m pytest --ignore=tests/e2e   # 資料與發布檔
-$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 十二個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
+$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 十三個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
 ```
 
 推上 GitHub 時 CI 會自動跑這兩組。瀏覽器測試包含每個資料集 × 指標 × 地圖形式、每個縣市的村里地圖、亂寫的網址、320／375px 寬度與 WCAG 2.2 AA 掃描（axe-core）。

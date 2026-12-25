@@ -47,7 +47,7 @@ def main() -> None:
                 raise SystemExit(f"{subj} {date} {legis}：清單說有資料，卻沒有全國候選人檔")
             for code in codes:
                 redo = by_votes(date, legis, code)
-                if redo:  # 當選註記不能用的：多抓選區層級的概況（各選區當選人數）
+                if redo or "1998" <= date < "2009":  # 當選註記不能用的、沒標婦女保障名額的：多抓選區層級的概況（各選區男女當選人數）
                     web.save(f"data/profiles/ELC/{subj}/{legis}/{theme}/A/{code}_00_000_0000.json", OUT / f"official_{subj}_{date}_{legis}_A_{code}.json")
                 for lvl in ("A", "D") if legis == "T1" else ("A",) if redo else ():  # 原住民選區只算席次，平常不需要選區檔
                     dest = OUT / f"{subj}_{date}_{legis}" / f"{lvl}_{code}.json"

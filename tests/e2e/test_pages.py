@@ -112,7 +112,7 @@ def test_village_every_county(tab, base):
     n = p.evaluate("""async()=>{let n=0;for(const c of Object.keys(CODE)){Object.assign(S,{c,t:"",v:"",m:"swing"});await open();await rest(turn);
       const V=["2009/10","2014","2018","2022","2026"].map(y=>({y})),P=PY.map(py=>({py})),all={lead:P,turn:P,swing:P.slice(1).flatMap(p=>[KMT,DPP].map(g=>({...p,g}))),split:PARTIES.map(([g])=>({g})),lisa:[KMT,DPP,KMT+"*",DPP+"*"].map(g=>({g}))};
       for(const [,m] of MODES)for(const o of all[m]||V){Object.assign(S,{m},o);render(false);const y=JSON.stringify(o);if(Object.entries(o).some(([k,v])=>S[k]!==v))throw new Error("被改掉"+m+y);if(cells.some(c=>!/^#[0-9a-f]{6}$/.test(c.fill))||/undefined|NaN|載入中|讀不到/.test(document.body.innerText))throw new Error(c+m+y);n++}}return n}""")
-    assert n == 22 * (3 * 5 + 4 + 4 + 6 + 3 + 4)
+    assert n == 22 * (4 * 5 + 4 + 4 + 6 + 3 + 4)
     p.select_option("#c", "*")
     ready(p)
     assert p.evaluate("cells.length") == 7781
@@ -125,7 +125,7 @@ def test_village_switch_on_slow_network(tab, base):
     held, stop = [], [True]
     p.route("**/village/64000*", lambda r: held.append(r) if stop else r.continue_())
     p.select_option("#c", "高雄市")
-    for m in ("lead", "cands", "turn", "margin"):
+    for m in ("lead", "cands", "turn", "run", "margin"):
         p.click(f'[data-m="{m}"]')
     p.click('[data-y="2018"]')
     assert p.evaluate("!DATA['高雄市']"), "應該還在下載"
@@ -356,7 +356,7 @@ def test_width_and_accessibility(tab, base, width):
 
 
 # ---------- 深色、色盲友善 ----------
-PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "profile.html": "document.querySelectorAll('#trend svg path').length>7", "catalog.html": "document.querySelectorAll('#list article').length===13", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
+PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "local-power.html": "document.querySelectorAll('#v tr').length===6&&document.querySelectorAll('#svg path').length===368", "profile.html": "document.querySelectorAll('#trend svg path').length>7", "catalog.html": "document.querySelectorAll('#list article').length===13", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
          "village.html#c=" + quote("新竹市"): "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full"}
 
 
@@ -400,7 +400,7 @@ def test_theme_buttons(tab, base, url):
     until(p, PAGES[url])
     assert p.evaluate("first") == dark
     p.click("[data-pref=theme]")
-    if "twins" not in url and "bellwether" not in url and "flow" not in url and "history" not in url and "model" not in url and "redraw" not in url and "referendum" not in url and "catalog" not in url:  # 這幾頁的圖例只有一種色系，沒有政黨色
+    if "twins" not in url and "bellwether" not in url and "flow" not in url and "history" not in url and "model" not in url and "redraw" not in url and "referendum" not in url and "catalog" not in url and "local-power" not in url:  # 這幾頁的圖例只有一種色系，沒有政黨色
         p.click("[data-pref=cvd]")
         assert p.evaluate(legend) != before
         p.click("[data-pref=cvd]")
@@ -453,6 +453,7 @@ SAVES = [("index.html#ds=P&y=2024", 22, 22, ["2024 總統", "民進黨 14", "國
          ("twins.html", 368, 367, ["大安區", "3 以下"]),
          ("flow.html#p=k&y=2012-2016", 368, 368, ["國民黨 2012 → 2016", "得票率造成的增減", "少 30 以上"]),
          ("history.html#m=t", 368, 368, ["在哪裡明顯轉向", "往下，比較穩固", "名單對算法很敏感"]),
+         ("local-power.html", 368, 368, ["里長連續 4 屆以上沒有對手", "515", "20% 以上"]),
          ("referendum.html#k=2021-18", 368, 368, ["第 18 案", "禁止萊豬進口", "高 5 以上"]),
          ("model.html#p=k", 368, 368, ["國民黨", "鄰近效應", "高 15 以上"])]
 
@@ -703,6 +704,50 @@ def test_flow_bad_url(tab, base, h):
 
 
 # ---------- 三十年走勢 ----------
+def test_local_power(tab, base):
+    """四種地圖、每個鄉鎮、每個選區都不能出錯；選區的上限跟 build_local.py 相同；換選區、換黨、網址還原。"""
+    p = tab()
+    p.goto(base + "local-power.html")
+    until(p, PAGES["local-power.html"])
+    for m in "oiwv":
+        p.select_option("#m", m)
+        assert p.evaluate("PATHS.every(x=>/^#/.test(x.getAttribute('fill')))")
+        assert p.evaluate("F.towns.every((_,i)=>{S.me=i;side();return!/undefined|NaN/.test($('#side').innerHTML+mo().tell(i))})")
+        p.evaluate("S.me=null;draw()")
+    assert p.evaluate("A.area.every((_,i)=>{S.da=i;S.dr=A.area[i][0];area();return!/undefined|NaN/.test($('#area').innerHTML+$('#areasay').innerText)})")
+    assert p.evaluate("A.fails.every(f=>{const a=A.area.find(a=>a[0]===f[0]&&a[1]===f[1]&&`第 ${a[2]} 選區`===f[2]),g=a[4].filter(x=>A.parties[x[1]]===BIG[f[4]]);return most(sum(g.map(x=>x[2])),a[4].filter(x=>!g.includes(x)).map(x=>x[2]),a[3])===f[7]&&g.filter(x=>x[4]).length===f[6]})")
+    p.evaluate("draw()")
+    p.click("#savedh")
+    p.locator("#saved button").first.click()
+    assert "雲林縣第 1 選區" in p.inner_text("#areasay") and "因為婦女保障名額當選" in p.inner_text("#areasay")
+    p.click("[data-p='1']")
+    p.select_option("#m", "i")
+    p.select_option("#c", "澎湖縣")
+    say, table = p.inner_text("#ans"), p.inner_text("#seat")
+    assert "澎湖縣" in say and "澎湖縣" in p.inner_text("#key")
+    p.reload()
+    until(p, PAGES["local-power.html"])
+    assert p.evaluate("[S.m,S.c,S.p]") == ["i", "澎湖縣", 1] and p.inner_text("#ans") == say and p.inner_text("#seat") == table
+
+
+@pytest.mark.parametrize("h", ["#t=不存在&m=x&d=9-x-y", "#%", "#t=<img src=x>", "#m=__proto__&y=1&at=x"])
+def test_local_power_bad_url(tab, base, h):
+    p = tab(320, 700)
+    p.goto(base + "local-power.html" + h)
+    until(p, PAGES["local-power.html"])
+    assert p.evaluate("[S.m,S.me,S.c]") == ["v", None, ""]
+    fits(p, "地方政治")
+
+
+def test_village_run(tab, base):
+    """村里地圖的「連續幾屆沒對手」：全台 4 屆以上的里數跟地方政治頁相同（只算現在畫得出來的里）。"""
+    p = tab()
+    p.goto(base + "village.html#m=run&c=" + quote("新竹市"))
+    until(p, "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full")
+    assert "連續 5 屆" in p.inner_text("#legend") and p.evaluate("Math.max(...cells.map(c=>run(c)))") <= 4
+    assert p.evaluate("exportSpec().table.rows.every(r=>r.length===exportSpec().table.cols.length)")
+
+
 def test_history(tab, base):
     """兩種顏色、選地方、清單按鈕、網址還原；選過每個地方都不能出錯；沿革表下載得到。"""
     p = tab()
@@ -876,7 +921,7 @@ def test_lisa_correction(tab, base):
 
 
 # ---------- 安全規則 ----------
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power"])
 def test_injected_code_is_blocked(tab, base, page):
     """就算有人把程式塞進網頁，也不會執行：<script>、onerror=、javascript: 連結三種都試。"""
     p = tab()
@@ -892,7 +937,7 @@ def test_injected_code_is_blocked(tab, base, page):
 BAD = quote('"><img src=x onerror=alert(1)><svg/onload=alert(1)>')
 
 
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power"])
 def test_bad_links_do_not_inject(tab, base, page):
     """網址裡每個參數都塞 HTML：不能變成元素，頁面照常開。"""
     p = tab()
@@ -921,7 +966,7 @@ def test_privacy_note_is_true(tab, base):
     p, out = tab(), []
     p.on("request", lambda r: r.url.startswith((base, "data:", "blob:")) or out.append(r.url))
     stored = "[Object.keys(localStorage).sort(),Object.keys(sessionStorage),document.cookie]"
-    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog"):
+    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power"):
         p.goto(base + page + ".html")
         until(p, "document.readyState==='complete'")
         p.wait_for_timeout(500)
@@ -988,7 +1033,7 @@ def test_home_links_to_other_pages(tab, base, width):
     p.goto(base + "index.html")
     until(p, PAGES["index.html"])
     links = p.locator("footer nav a")
-    assert links.count() == 11 and all(links.nth(i).is_visible() for i in range(11))
+    assert links.count() == 12 and all(links.nth(i).is_visible() for i in range(12))
     assert p.evaluate("getComputedStyle(document.querySelector('footer nav')).borderRadius") == "0px"
 
 
