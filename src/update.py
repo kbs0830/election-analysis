@@ -126,6 +126,9 @@ def main() -> int:
         run("prepare_demographics")
     for s in ("swing", "cartogram", "build_twins", "spatial_econ"):
         run(s)
+    if (PROCESSED.parent / "raw" / "village_geo").exists():  # 村里界約 50 MB，要先手動跑 fetch_village_map.py
+        run("build_village_geo")
+        run("build_village_site")
     run("export_json")
     if not a.no_validate:
         run("validate")

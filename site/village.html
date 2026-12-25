@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>村里選舉地圖 · 里長選舉與 2024 總統得票</title>
+<meta name="description" content="全台 7,781 個村里的選舉地圖：2010 到 2026 年的里長選舉、2024 總統得票與投票率。資料：中央選舉委員會。">
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(12px,3vw,40px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 10px}
+h2{font:600 20px/1.4 "Noto Serif TC","Songti TC",serif;margin:0}
+h3{font-size:14px;font-weight:600;margin:16px 0 4px}
+p{margin:0 0 10px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select{font:inherit;color:inherit}
+.bar{display:grid;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.row{display:flex;gap:8px;min-width:0}
+.row.scroll{overflow-x:auto;scrollbar-width:none}.row.scroll::-webkit-scrollbar{display:none}
+select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:4px 6px;font-size:16px;flex:1 1 0;min-width:0;max-width:220px}
+.row button{flex:none;min-height:44px;border:1px solid var(--line);border-radius:999px;background:#fff;padding:0 14px;font-size:14.5px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr);gap:8px}}
+#y button{padding:0 11px}
+.panel:empty{display:none}
+.map{position:relative;height:clamp(320px,58svh,680px);background:var(--surface);border-radius:10px;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.map.drag{cursor:grabbing}
+canvas{position:absolute;transform-origin:0 0;will-change:transform}
+.zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:6px}
+.zoom button{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:20px;line-height:1;cursor:pointer}
+.msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:20px;background:#f0ede8e6;font-size:15px}
+.msg button,.msg a{min-height:44px;display:inline-grid;place-items:center;padding:0 16px;border:1px solid var(--accent);border-radius:6px;background:#fff;color:var(--accent);text-decoration:none;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:10px 0 6px}
+.legend i,.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.panel{background:#fff;border:1px solid var(--line);border-top:2px solid var(--text);border-radius:0 0 10px 10px;padding:12px 14px 14px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.cur td{background:var(--surface)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<main>
+  <p class="sub"><a id="back" href="index.html">← 選舉地圖</a></p>
+  <h1>村里選舉地圖</h1>
+  <div class="bar">
+    <div class="row"><select id="c" aria-label="縣市"></select><select id="t" aria-label="鄉鎮市區"></select><select id="v" aria-label="村里"></select></div>
+    <div class="row scroll" id="m" role="group" aria-label="選舉與顯示內容"></div>
+    <div class="row scroll" id="y" role="group" aria-label="年份"></div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="map" id="map" role="img" aria-label="村里地圖，也可以用上面的選單選村里">
+        <div class="zoom"><button data-z="1.8" aria-label="放大">＋</button><button data-z="0.555" aria-label="縮小">－</button></div>
+        <div class="msg" id="msg" role="status">資料載入中…</div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <p class="note" id="note"></p>
+    </div>
+    <div class="panel" id="panel" aria-live="polite"></div>
+  </div>
+  <footer>里長：2010 年只有五都有資料；政黨欄是候選人登記的政黨，多數是無黨籍。村里界是 2026 年 11 月的版本，之前改制過的村里對不上，畫成灰色，沒有硬配。2024 總統有些村里合併計票，中選會沒有分開的數字。<br>
+  資料：中央選舉委員會選舉資料庫；村里界：內政部國土測繪中心「村里界圖(TWD97經緯度)」（已簡化，誤差約 20 公尺）。此開放資料依政府資料開放授權條款進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，只呈現資料，非官方公告；結果以中央選舉委員會公告為準。</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const CODE={"台北市":"63000","新北市":"65000","桃園市":"68000","台中市":"66000","台南市":"67000","高雄市":"64000","基隆市":"10017","新竹市":"10018","嘉義市":"10020","新竹縣":"10004","苗栗縣":"10005","彰化縣":"10007","南投縣":"10008","雲林縣":"10009","嘉義縣":"10010","屏東縣":"10013","宜蘭縣":"10002","花蓮縣":"10015","台東縣":"10014","澎湖縣":"10016","金門縣":"09020","連江縣":"09007"};
+const ALL="*",MODES=[["V","party","里長政黨"],["V","cands","里長幾人參選"],["V","margin","里長差幾票"],["P","lead","2024 總統"],["P","turn","2024 投票率"]];
+const GREY="#d8d5cf",OTHER="#b9a98a",TIE="#e8d9b0",BLUES=["#dde6ef","#aec5de","#6f96c0","#2d5a8e","#16365c"];
+const S={c:"台北市",t:"",v:"",m:"party",y:"2026"},DATA={};
+
+/* ---- 載入：一個縣市兩個檔，先界線與最新一屆里長，再補 2024 總統與歷屆里長（格式見 src/build_village_site.py）。線上版有 window.SHA（make_public.py 放的），瀏覽器會核對雜湊 ---- */
+const waiting={},tries={};
+const ints=s=>{const o=[];let v=0,k=0;for(let i=0;i<s.length;i++){const n=s.charCodeAt(i)-63;v|=(n&31)<<k;k+=5;if(n<32){o.push(v&1?-(v+1)/2:v/2);v=k=0}}return o};
+window.VILLAGES_R=(code,x)=>{const d=Object.values(DATA).find(d=>d.code===code);if(!d)return;for(const [k,t] of Object.entries(x.towns)){d.towns[k].p=t.p;Object.assign(d.towns[k].r,t.r)}d.left=x.left;d.full=true};
+window.VILLAGES=(code,x)=>{const cells=[],A=ints(x.arcs),R=ints(x.rings),arcs=[];let u=0,w=0,X=0,Y=0,fresh=0;
+  while(u<A.length){const l=[];for(let n=A[u++];n--;){X+=A[u++]*5;Y+=A[u++]*5;l.push(X,Y)}arcs.push(l)}   // 5＝build_village_site.py 的 GRID
+  const ring=()=>{const o=[];for(let n=R[w++];n--;){const k=R[w++],l=arcs[k?fresh-Math.abs(k):fresh++];if(k>0)for(let j=l.length-2;j>0;j-=2)o.push(l[j],l[j+1]);else for(let j=0;j<l.length-2;j++)o.push(l[j])}return o};
+  for(const [k,t] of Object.entries(x.towns))t.v.forEach((n,i)=>{let a=1e9,b=1e9,p=-1e9,q=-1e9,big=0,at=[0,0];
+    const rings=Array.from({length:R[w++]},ring).map(r=>{const o=Int32Array.from(r);let s=0,cx=0,cy=0;for(let j=0;j<o.length;j+=2){const X=o[j],Y=o[j+1];if(X<a)a=X;if(X>p)p=X;if(Y<b)b=Y;if(Y>q)q=Y}
+      const x0=o[0],y0=o[1];for(let j=0;j<o.length;j+=2){const n=(j+2)%o.length,ax=o[j]-x0,ay=o[j+1]-y0,bx=o[n]-x0,by=o[n+1]-y0,c=ax*by-bx*ay;s+=c;cx+=(ax+bx)*c;cy+=(ay+by)*c}
+      if(Math.abs(s)>big){big=Math.abs(s);at=[x0+cx/3/s,y0+cy/3/s]}return o});
+    cells.push({x,k,t,i,n,rings,a,b,p,q,at})});
+  delete x.arcs;delete x.rings;x.code=code;x.cells=cells;DATA[x.n]=x};
+function load(county,more){const id=county+(more?"-r":""),done=()=>more?DATA[county]?.full:DATA[county];if(done())return Promise.resolve();
+  return waiting[id]??=new Promise((ok,bad)=>{const code=CODE[county]+(more?"-r":""),n=tries[id]||0,s=document.createElement("script"),sha=window.SHA?.[code];
+    s.src=`village/${code}.js${sha||n?`?v=${encodeURIComponent((sha||"").slice(0,8))}${n?"-"+n:""}`:""}`;if(sha)s.integrity="sha256-"+sha;
+    const end=fail=>{clearTimeout(t);delete waiting[id];if(fail||!done()){tries[id]=n+1;s.remove();bad(new Error(county))}else ok()},t=setTimeout(()=>end(true),30000);
+    s.onload=()=>end(false);s.onerror=()=>end(true);document.head.append(s)})}
+
+/* ---- 數值與顏色 ---- */
+const mode=()=>MODES.find(m=>m[1]===S.m),isP=()=>mode()[0]==="P";
+const shade=(hex,m)=>{const s=.45+.55*Math.min(m/25,1),n=parseInt(hex.slice(1),16);return"#"+[16,8,0].map(b=>Math.round(255-s*(255-((n>>b)&255))).toString(16).padStart(2,"0")).join("")};   // 領先越多越深，跟首頁同一套
+const need2=()=>isP()||S.y!=="2026",wait=c=>need2()&&!c.x.full;   // 要等第二個檔
+const rec=(c,y=S.y)=>isP()?c.t.p?.[c.i]||0:c.t.r[y]?.[c.i]||0;
+const order=p=>[0,1,2].sort((a,b)=>p[b]-p[a]);
+const bin=(v,edges)=>{let i=0;while(i<edges.length&&v>=edges[i])i++;return i};
+function fill(c){if(wait(c))return"#e4e0d8";const r=rec(c);if(!r)return GREY;
+  if(isP()){if(S.m==="turn")return BLUES[bin(r[4]/r[5]*100,[60,65,70,75])];const [a,b]=order(r);return r[a]===r[b]?TIE:shade(c.x.party[c.x.cand[a][1]][2],Math.round((r[a]-r[b])/r[3]*20)*5)}
+  if(r===1)return TIE;if(S.m==="party")return c.x.party[r[0]][2];
+  if(S.m==="cands")return BLUES[Math.min(r[2],4)-1];
+  return r[4]===null?"#f3f1ed":BLUES[4-bin(r[4],[11,51,201,501])]}
+const LEG={cands:()=>[1,2,3,4].map(i=>[BLUES[i-1],i===4?"4 人以上":i+" 人"]),margin:()=>[["#f3f1ed","一人參選"],[BLUES[4],"10 票以內"],[BLUES[3],"11–50"],[BLUES[2],"51–200"],[BLUES[1],"201–500"],[BLUES[0],"超過 500"]],
+  turn:()=>["60% 以下","60–65%","65–70%","70–75%","75% 以上"].map((t,i)=>[BLUES[i],t])};
+
+/* ---- 畫圖：畫一張比畫面大 1.5 倍的圖，拖曳與縮放時只搬動它，停下來才重畫（量測見 docs/VILLAGE_MAP.md） ---- */
+const box=$("#map"),cv=document.createElement("canvas"),g=cv.getContext?.("2d",{alpha:false}),BIG=1.5;let cells=[],V={x:0,y:0,s:1},D=null,min=0;
+if(g){cv.hidden=true;box.prepend(cv)}
+const W=()=>box.clientWidth,H=()=>box.clientHeight;
+function trace(o,c,e){for(const p of c.rings){let x=p[0],y=p[1];o.moveTo(x,y);for(let i=2;i<p.length;i+=2){const a=p[i],b=p[i+1];if(Math.abs(a-x)+Math.abs(b-y)<e)continue;o.lineTo(x=a,y=b)}o.closePath()}}
+function paint(){const dpr=Math.min(devicePixelRatio||1,2),w=W()*BIG,h=H()*BIG;if(!w||!g)return;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+"px";cv.style.height=h+"px"}
+  const s=V.s*dpr,hw=w/2/V.s,hh=h/2/V.s,by=new Map(),seen=[];
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle="#f0ede8";g.fillRect(0,0,cv.width,cv.height);g.setTransform(s,0,0,s,cv.width/2-V.x*s,cv.height/2-V.y*s);
+  for(const c of cells){if(c.p<V.x-hw||c.a>V.x+hw||c.q<V.y-hh||c.b>V.y+hh)continue;seen.push(c);const far=S.t&&(c.k!==S.t||c.x.n!==S.c),k=(far?"~":"")+c.fill;let l=by.get(k);if(!l)by.set(k,l=[]);l.push(c)}
+  g.strokeStyle="#fff";g.lineWidth=(V.s*3000>40?.9:V.s*3000<8?1.4:.45)/V.s;g.lineJoin="round";
+  for(const [k,l] of by){const far=k[0]==="~";g.fillStyle=far?k.slice(1):k;g.globalAlpha=far?.35:1;for(let i=0;i<l.length;i+=30){const p=new Path2D();for(const c of l.slice(i,i+30))trace(p,c,1.5/s);g.fill(p,"evenodd");if(V.s*3000<8)g.strokeStyle=g.fillStyle;g.stroke(p)}}   // 看全台時白框線會把都市蓋成一片白，改用同色只補縫
+  g.globalAlpha=1;const me=cells.find(c=>c.n===S.v&&c.k===S.t&&c.x.n===S.c);
+  if(me){const p=new Path2D();trace(p,me,0);g.strokeStyle="#fff";g.lineWidth=6/V.s;g.stroke(p);g.strokeStyle="#1a1a1a";g.lineWidth=3/V.s;g.stroke(p)}
+  g.setTransform(dpr,0,0,dpr,0,0);g.font='500 12.5px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';g.textAlign="center";g.textBaseline="middle";g.lineWidth=3;g.strokeStyle="#ffffffd9";g.fillStyle="#1a1a1a";g.lineJoin="round";
+  for(const c of seen)if((c.p-c.a)*V.s>c.n.length*13+6&&(c.q-c.b)*V.s>20&&!(S.t&&(c.k!==S.t||c.x.n!==S.c))){const x=(c.at[0]-V.x)*V.s+w/2,y=(c.at[1]-V.y)*V.s+h/2;g.strokeText(c.n,x,y);g.fillText(c.n,x,y)}
+  D={...V,w,h};cv.hidden=false;move()}
+function move(){if(!D)return;const k=V.s/D.s,x=W()/2-(V.x-D.x)*V.s-D.w/2*k,y=H()/2-(V.y-D.y)*V.s-D.h/2*k;cv.style.transform=`translate(${x}px,${y}px) scale(${k})`;return x>0||y>0||x+D.w*k<W()||y+D.h*k<H()}
+let later;const soon=(ms=140)=>{clearTimeout(later);later=setTimeout(paint,ms)};
+function shift(){if(move()&&V.s>=D.s*.99)paint();else soon()}   // 拖出畫好的範圍就馬上補；縮小時等手停下來
+function fit(list){let a=1e9,b=1e9,p=-1e9,q=-1e9;for(const c of list){a=Math.min(a,c.a);b=Math.min(b,c.b);p=Math.max(p,c.p);q=Math.max(q,c.q)}V={x:(a+p)/2,y:(b+q)/2,s:Math.min(W()/(p-a),H()/(q-b))*.94}}
+function zoom(k,px=W()/2,py=H()/2){const s=Math.max(min*.8,Math.min(.5,V.s*k)),x=V.x+(px-W()/2)/V.s,y=V.y+(py-H()/2)/V.s;V={s,x:x-(px-W()/2)/s,y:y-(py-H()/2)/s}}
+const inside=(c,x,y)=>{if(x<c.a||x>c.p||y<c.b||y>c.q)return false;let r=false;for(const p of c.rings)for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)if((p[i+1]>y)!==(p[j+1]>y)&&x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i])r=!r;return r};
+
+const pt=new Map();let moved=0,gap=0;
+const pos=e=>{const r=box.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+box.addEventListener("pointerdown",e=>{if(e.target.closest("button,a")||e.button)return;box.setPointerCapture(e.pointerId);pt.set(e.pointerId,pos(e));if(pt.size===1)moved=0;else{moved=99;gap=0}box.classList.add("drag")});
+box.addEventListener("pointermove",e=>{const o=pt.get(e.pointerId);if(!o||!cells.length)return;const n=pos(e);pt.set(e.pointerId,n);
+  if(pt.size===1){moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);if(moved<6)return;V.x-=(n[0]-o[0])/V.s;V.y-=(n[1]-o[1])/V.s}
+  else{const [a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);V.x-=(n[0]-o[0])/2/V.s;V.y-=(n[1]-o[1])/2/V.s;if(gap)zoom(d/gap,(a[0]+b[0])/2,(a[1]+b[1])/2);gap=d}
+  shift()});
+const up=e=>{if(!pt.delete(e.pointerId))return;gap=0;if(!pt.size)box.classList.remove("drag");
+  if(e.type==="pointerup"&&moved<6&&!pt.size){const [px,py]=pos(e),x=V.x+(px-W()/2)/V.s,y=V.y+(py-H()/2)/V.s,c=cells.find(c=>inside(c,x,y));if(c)pick(c)}else soon(40)};
+box.addEventListener("pointerup",up);box.addEventListener("pointercancel",up);
+box.addEventListener("wheel",e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom(Math.exp(-e.deltaY*.006),...pos(e));shift()},{passive:false});   // 只有 Ctrl＋滾輪或觸控板縮放；一般滾輪留給捲頁
+$(".zoom").onclick=e=>{const z=e.target.closest("button")?.dataset.z;if(z&&cells.length){zoom(+z);paint()}};
+new ResizeObserver(()=>{if(cells.length)paint()}).observe(box);
+
+/* ---- 畫面 ---- */
+const pct=(a,b)=>b?(a/b*100).toFixed(1)+"%":"—",num=n=>n.toLocaleString();
+function controls(){
+  $("#c").innerHTML=Object.keys(CODE).map(c=>`<option${c===S.c?" selected":""}>${c}</option>`).join("")+`<option value="*"${S.c===ALL?" selected":""}>全台（約 0.7 MB）</option>`;
+  const x=DATA[S.c],t=x?.towns[S.t];
+  $("#t").hidden=$("#v").hidden=S.c===ALL;
+  $("#t").innerHTML='<option value="">全部鄉鎮</option>'+(x?Object.entries(x.towns).map(([k,t])=>`<option value="${esc(k)}"${k===S.t?" selected":""}>${esc(t.n)}</option>`).join(""):"");
+  $("#v").innerHTML='<option value="">選村里</option>'+(t?t.v.map(n=>`<option${n===S.v?" selected":""}>${esc(n)}</option>`).join(""):"");$("#v").disabled=!t;
+  $("#m").innerHTML=MODES.map(m=>`<button data-m="${m[1]}" aria-pressed="${m[1]===S.m}">${m[2]}</button>`).join("");
+  $("#y").hidden=isP();$("#y").innerHTML=["2009/10","2014","2018","2022","2026"].map(y=>`<button data-y="${y}" aria-pressed="${y===S.y}">${y==="2009/10"?"2010":y}</button>`).join("");
+  const on=$("#m [aria-pressed=true]"),m=$("#m");if(on.offsetLeft+on.offsetWidth>m.offsetLeft+m.clientWidth)m.scrollLeft=on.offsetLeft-m.offsetLeft-40;
+  $("#back").href=S.c===ALL?"index.html":"index.html#"+new URLSearchParams({ds:isP()?"P":"V",y:isP()?"2024":S.y,c:S.c,...(S.t?{u:S.t}:{})});
+}
+function legend(list){if(list.some(wait)){$("#legend").innerHTML=late?"":"得票載入中…";return}
+  let L;if(LEG[S.m])L=LEG[S.m]();else{const n=new Map();for(const c of list){const r=rec(c);if(!r||r===1)continue;let i;if(isP()){const [a,b]=order(r);if(r[a]===r[b])continue;i=c.x.cand[a][1]}else i=r[0];const p=c.x.party[i],o=n.get(p[0])||[p[2],p[1],0];o[2]++;n.set(p[0],o)}
+    const o=[...n.values()].sort((a,b)=>b[2]-a[2]);const own=o.filter(p=>p[0]!==OTHER),minor=o.filter(p=>p[0]===OTHER);L=own.map(p=>[p[0],`${p[1]} ${num(p[2])}`]);if(minor.length)L.push([OTHER,minor.length<3?minor.map(p=>`${p[1]} ${num(p[2])}`).join("、"):`其他 ${minor.length} 黨 ${num(minor.reduce((a,p)=>a+p[2],0))}`])}
+  const none=list.filter(c=>!rec(c)).length,tie=list.filter(c=>{const r=rec(c);return S.m!=="turn"&&r&&(isP()?(([a,b])=>r[a]===r[b])(order(r)):r===1)}).length;
+  if(tie)L.push([TIE,"同票 "+tie]);if(none)L.push([GREY,"沒有資料 "+num(none)]);
+  $("#legend").innerHTML=L.map(([c,t])=>`<span><i style="background:${c}"></i>${esc(t)}</span>`).join("")}
+let late=false;   // 第二個檔讀不到
+function note(list){
+  if(late&&(list.some(c=>!c.x.full))){$("#note").innerHTML=`2024 總統與歷屆里長的資料讀不到。<button id="more" style="min-height:44px;padding:0 12px">再試一次</button>`;$("#more").onclick=()=>rest(turn);return}
+  if(list.some(wait)){$("#note").textContent="";return}
+  const xs=S.c===ALL?Object.values(DATA):[DATA[S.c]],nm=S.t&&DATA[S.c].towns[S.t].n,out=[];
+  if(isP()){const l=xs.flatMap(x=>x.left.P).filter(m=>!nm||m[0]===nm),j=list.filter(c=>c.t.p[c.i]?.[6]).length;
+    out.push(S.m==="turn"?"投票率＝投票數÷選舉人數。":"顏色是得票最多的候選人，領先越多越深。");
+    if(j)out.push(`${j} 個村里跟別的村里合併計票，數字是合併後的。`);if(l.length)out.push(`另有 ${num(l.reduce((a,m)=>a+m[2],0))} 張有效票畫不出來（${l.length<=3?l.map(m=>esc(m[1])).join("；"):l.length+" 處"}），因為村里改制過，或是另外計票。`)}
+  else{const l=xs.flatMap(x=>x.left?.[S.y]||[]).filter(m=>!nm||m[0]===nm),r=list.map(c=>rec(c)).filter(Array.isArray),one=r.filter(x=>x[2]===1).length;
+    if(r.length)out.push(`${num(r.length)} 個村里中，${num(one)} 個只有一人參選（${pct(one,r.length)}），${num(r.filter(x=>x[4]!==null&&x[4]<=10).length)} 個差距在 10 票以內。`);
+    if(l.length)out.push(`那一屆另有 ${num(l.length)} 個村里後來改制，現在的地圖畫不出來${l.length<=5?"："+l.map(m=>esc(m[1])).join("、"):""}。`)}
+  $("#note").innerHTML=out.join("")}
+function panel(){const el=$("#panel"),x=DATA[S.c],t=x?.towns[S.t],i=t?t.v.indexOf(S.v):-1;
+  if(i<0){el.innerHTML=`<p class="note" style="margin:0">點地圖上的村里，或用上面的選單選，看歷屆里長選舉與 2024 總統得票。</p>`;return}
+  const p=t.p?.[i];let h=`<h2>${esc(S.v)}</h2><p class="note">${esc(S.c+t.n)}</p><h3>2024 總統</h3>`;
+  if(!x.full)h+=`<p class="note">${late?"讀不到":"載入中…"}</p>`;
+  else if(!p)h+=`<p class="note">沒有資料。這個村里可能是 2024 年之後才設立或改制的。</p>`;
+  else h+=`${p[6]?`<p class="note">${esc(p[6])}合併計票，以下是合併後的數字。</p>`:""}<table>${order(p).map(j=>`<tr><td><span class="dot" style="background:${x.party[x.cand[j][1]][2]}"></span>${esc(x.cand[j][0])}（${esc(x.party[x.cand[j][1]][1])}）</td><td class="n">${num(p[j])}</td><td class="n">${pct(p[j],p[3])}</td></tr>`).join("")}</table><p class="note">投票率 ${pct(p[4],p[5])}</p>`;
+  h+=`<h3>里長選舉（當選人）</h3><table>${[...x.cycles].reverse().map(y=>{const r=t.r[y]?.[i]||0,a=y==="2009/10"?"2010":y;return`<tr class="${!isP()&&y===S.y?"cur":""}"><td>${a}</td>${!r?`<td colspan="2">${y!=="2026"&&!x.full?late?"讀不到":"載入中…":"沒有資料"}</td>`:r===1?`<td colspan="2">同票，官方檔沒有註記誰當選</td>`:`<td><span class="dot" style="background:${x.party[r[0]][2]}"></span>${esc(x.party[r[0]][1])}${r[1]===null?"":` ${r[1].toFixed(1)}%`}</td><td class="n">${r[2]===1?"一人參選":`${r[2]} 人，差 ${num(r[4])} 票`}</td>`}</tr>`}).join("")}</table>`;
+  el.innerHTML=h}
+let saved="";
+function save(){const q=new URLSearchParams();q.set("c",S.c);if(S.t)q.set("t",S.t);if(S.v)q.set("v",S.v);if(S.m!=="party")q.set("m",S.m);if(!isP()&&S.y!=="2026")q.set("y",S.y);saved=q.toString();history.replaceState(null,"",location.pathname+"#"+saved)}
+function render(refit,keep){const x=S.c===ALL?Object.values(DATA):[DATA[S.c]];cells=x.flatMap(d=>d.cells);
+  if(S.c===ALL||!Object.hasOwn(DATA[S.c].towns,S.t))S.t="";if(S.c===ALL||!S.t)S.v="";else if(!DATA[S.c].towns[S.t].v.includes(S.v))S.v="";
+  for(const c of cells)c.fill=fill(c);const own=S.t?cells.filter(c=>c.k===S.t):cells;
+  if(refit){const main=own.filter(c=>S.c!==ALL||!["金門縣","連江縣","澎湖縣"].includes(c.x.n));fit(cells);min=V.s;fit(main);if(S.v){const c=own.find(c=>c.n===S.v);V.x=c.at[0];V.y=c.at[1];V.s=Math.max(V.s,Math.min(.5,120/Math.max(c.p-c.a,c.q-c.b)))}}
+  if(!keep)controls();legend(own);note(own);panel();save();paint()}
+let turn=0;
+async function open(refit=true){const me=++turn,need=S.c===ALL?Object.keys(CODE):[S.c],msg=$("#msg");controls();
+  if(!g){fail("這個瀏覽器不能畫這張地圖。",false);return}
+  if(need.some(c=>!DATA[c])){msg.innerHTML="資料載入中…";msg.hidden=false}
+  const r=await Promise.allSettled(need.map(c=>load(c)));if(me!==turn)return;
+  if(r.some(x=>x.status==="rejected")){fail(navigator.onLine===false?"目前沒有網路。":"村里資料讀不到。",true);return}
+  msg.hidden=true;late=false;render(refit);rest(me)}
+async function rest(me){const need=S.c===ALL?Object.keys(CODE):[S.c];if(need.every(c=>DATA[c]?.full))return;
+  if(late){late=false;render(false,true)}
+  const r=await Promise.allSettled(need.map(c=>load(c,true)));if(me!==turn)return;late=r.some(x=>x.status==="rejected");render(false,true)}
+function fail(t,again){cells=[];cv.hidden=true;for(const i of ["#legend","#note","#panel"])$(i).innerHTML="";const msg=$("#msg");msg.hidden=false;msg.innerHTML=`<span>${t}</span>${again?'<button id="again">再試一次</button>':""}<a href="${esc($("#back").getAttribute("href"))}">改看鄉鎮地圖</a>`;$("#again")?.addEventListener("click",()=>open())}
+function pick(c){if(S.c===ALL){S.c=c.x.n;S.t=c.k;S.v=c.n;render(true);return}const t=S.t!==c.k;S.t=c.k;S.v=c.n;render(false);if(t)$("#t").value=c.k}
+$("#c").onchange=e=>{Object.assign(S,{c:e.target.value,t:"",v:""});open()};
+$("#t").onchange=e=>{S.t=e.target.value;S.v="";render(true)};
+$("#v").onchange=e=>{S.v=e.target.value;render(true)};
+const press=(id,k)=>$(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;S[k]=b.dataset[k];if(!cells.length){controls();return}const x=$(id).scrollLeft;render(false);$(id).scrollLeft=x;$(`${id} [data-${k}="${S[k]}"]`)?.focus({preventScroll:true})};press("#m","m");press("#y","y");
+function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}const c=q.get("c"),y=q.get("y");
+  S.c=c===ALL||Object.hasOwn(CODE,c||"")?c:"台北市";S.t=q.get("t")||"";S.v=q.get("v")||"";S.m=MODES.some(m=>m[1]===q.get("m"))?q.get("m"):"party";S.y=["2009/10","2014","2018","2022","2026"].includes(y)?y:"2026"}
+addEventListener("hashchange",()=>{if(location.hash.slice(1)!==saved){read();open()}});
+read();open();
+</script>
+</body>
+</html>

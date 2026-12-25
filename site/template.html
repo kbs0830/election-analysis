@@ -230,7 +230,8 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
 
   <div class="tblwrap"><table class="list" id="tbl"></table></div>
 
-  <footer><a href="twins.html">投票雙胞胎：找跟你家投票最像的鄉鎮</a><br>
+  <footer><a href="village.html">村里地圖：里長選舉與 2024 總統，細到每個村里</a><br>
+  <a href="twins.html">投票雙胞胎：找跟你家投票最像的鄉鎮</a><br>
   資料：中央選舉委員會選舉資料庫（1996–2026）；人口、年齡與教育程度：內政部戶政司（民國 112 年底）；所得：財政部財政資訊中心綜合所得稅統計（112 年度）；縣市界、鄉鎮界：內政部「鄉鎮市區界線(TWD97經緯度)」（2025-03-18 版，已簡化）。此開放資料依政府資料開放授權條款進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。金門、連江與烏坵為示意位置；東沙、南沙、釣魚臺、彭佳嶼等離主體太遠，沒有畫出。<br>
   台中、台南、高雄 2010 年縣市合併，縣市長選舉 2010 前邊界不同，地圖標灰色不比較；總統與公投把合併前的縣與市加總。公投涵蓋全國性公投與 2022 年修憲複決（案數隨資料更新），地方性公投未收錄。村里長是一個村里一場選舉，政黨欄是候選人登記的政黨（絕大多數是無黨籍），所以用「占比」呈現；2026 沒有各村里投票率，投票率圖顯示灰色；2010 年縣市的村長資料中選會沒有提供（只有五都的里長），其他縣市顯示灰色；村里長同票時官方檔沒有註記抽籤結果，不計入（2018 年 10 個、2022 年 8 個、2026 年 9 個）。立委：區域立委（各選區候選人得票依政黨加總到鄉鎮）與不分區政黨票（2008 起），不含原住民立委（全國單一選區的另一張選票）。議員只計區域議員的政黨得票（原住民議員是另一張選票，只計入縣市的席次）；有 9 處中選會的鄉鎮檔漏掉部分候選人（1997/98 桃園；2001/02 嘉義市；2005/06 桃園、宜蘭縣、新竹縣、新竹市、嘉義市、屏東縣、澎湖縣），只有縣市層級，用選區得票加總，「最大政黨」不含無黨籍。<br>
   中央選舉委員會 2024 選舉資料庫(含選舉區資料)。此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a><br>
@@ -593,9 +594,10 @@ function historyR(k){
     return`<tr class="${c.k===S.kase?"cur":""}"><td>${c.date.slice(0,4)}案${c.no}</td><td><span class="chip" style="${r.ag==null?"":dot(r.ag>=50?YES:NO,c.res==="Y")}"></span>${esc(c.topic.replace(/\s+/g,"").slice(0,16))}…<br><span class="pt">全國${c.res==="Y"?"通過":"未通過"}</span></td><td>${pc1(r.ag)} · ${pc1(r.to)}<br>占選舉人 ${pc1(r.th)}</td></tr>`}).join("");
   return`<div class="hist"><h3>各案同意率 · 投票率</h3><table class="hrows">${rows}</table><p class="note" style="margin-top:6px">圓點是這個地方的票：<span style="color:${YES}">綠</span>＝同意較多，<span style="color:${NO}">橘</span>＝不同意較多。實心＝該案全國通過，空心＝全國未通過。</p></div>`;
 }
+const toVillage=k=>{if(!S.county)return"";const [c,t]=place(k);return`<a class="go" style="text-decoration:none" href="village.html#${new URLSearchParams({c,t,...(S.ds==="P"?{m:"lead"}:{})})}">看村里 →</a>`};
 function panelR(k,nm){
   const r=rr(k), c=caseOf(S.kase);
-  let h=`<div class="ph"><div><h2>${esc(nm)}</h2><div class="sub2">公投 ${c.date} 案${c.no}${r?` · 同意 ${pc1(r.ag)}`:""} ${badge(c)}</div></div><div style="display:flex;gap:8px;align-items:center">${!S.county&&G.town[k]?`<button class="go" id="drill">看鄉鎮 →</button>`:""}<button class="tog" id="tog" aria-label="展開或收合">▴</button></div></div>`;
+  let h=`<div class="ph"><div><h2>${esc(nm)}</h2><div class="sub2">公投 ${c.date} 案${c.no}${r?` · 同意 ${pc1(r.ag)}`:""} ${badge(c)}</div></div><div style="display:flex;gap:8px;align-items:center">${!S.county&&G.town[k]?`<button class="go" id="drill">看鄉鎮 →</button>`:toVillage(k)}<button class="tog" id="tog" aria-label="展開或收合">▴</button></div></div>`;
   if(!r)return h+`<p class="pt" style="margin-top:12px">沒有資料。</p>`;
   const t=r.a+r.d;
   h+=`<p class="topic">${esc(c.topic)}</p><div class="yr"><h3>${c.date}</h3>
@@ -615,7 +617,7 @@ function panel(){
   if(isR())h=panelR(k,nm);
   else{
     const r=rec(S.ds,S.cyc,k);
-    h=`<div class="ph"><div><h2>${esc(nm)}</h2><div class="sub2">${DSN[S.ds]} ${S.cyc}${r?` · 領先 ${r[1].toFixed(1)} pt`:""}</div></div><div style="display:flex;gap:8px;align-items:center">${!S.county&&G.town[k]?`<button class="go" id="drill">看鄉鎮 →</button>`:""}<button class="tog" id="tog" aria-label="展開或收合">▴</button></div></div>`;
+    h=`<div class="ph"><div><h2>${esc(nm)}</h2><div class="sub2">${DSN[S.ds]} ${S.cyc}${r?` · 領先 ${r[1].toFixed(1)} pt`:""}</div></div><div style="display:flex;gap:8px;align-items:center">${!S.county&&G.town[k]?`<button class="go" id="drill">看鄉鎮 →</button>`:toVillage(k)}<button class="tog" id="tog" aria-label="展開或收合">▴</button></div></div>`;
     if(!r)h+=`<p class="pt" style="margin-top:12px">這一屆沒有可比的資料（邊界與現行不同）。</p>`;
     else{
       h+=`<div class="yr"><h3>${S.cyc} 年</h3>${cands(r)}${S.ds==="V"?villageStats(r):`<div class="stats"><span>領先 <b>${r[3].toLocaleString()}</b> 票</span>${r[2]!=null?`<span>投票率 <b>${r[2].toFixed(1)}%</b></span>`:""}<span>有效票 <b>${r[4].toLocaleString()}</b></span></div>`}${S.ds==="V"?"":""}${S.ds==="L"&&r[7]?pvBlock(r[7]):""}${(S.ds==="C"||S.ds==="L")&&r[5]?`<div class="stats"><span>${S.ds==="L"?"區域立委席次":"席次"} ${r[5].map(([p,n])=>`${esc(pname(p))} <b>${n}</b>`).join(" · ")}（共 ${r[5].reduce((a,x)=>a+x[1],0)}）</span></div>`:""}</div>`;

@@ -148,6 +148,21 @@ def twins() -> dict[str, bytes]:
     return {"twins.html": html.encode(), "twins-data.js": data}
 
 
+def village() -> dict[str, bytes]:
+    """村里地圖：獨立一頁，一個縣市兩個資料檔，點了才載入。每個檔的雜湊寫進頁面。"""
+    files = {f"village/{f.name}": f.read_bytes() for f in sorted((SITE / "village").glob("*.js"))}
+    if set(files) != {f"village/{c}{r}.js" for c in slices.COUNTY_CODE.values() for r in ("", "-r")}:
+        raise SystemExit(f"村里資料應該是 {len(slices.COUNTY_CODE)} 個縣市各兩個檔，實際 {len(files)} 個，先跑 build_village_site.py")
+    html = (SITE / "village.html").read_text(encoding="utf-8")
+    head = f'<link rel="canonical" href="{URL}village">\n<link rel="icon" href="data:,">\n'
+    sha = "<script>window.SHA=" + dump({n[8:-3]: sri(b) for n, b in files.items()}) + "</script>\n"
+    for mark, new in (("<style>", head + "<style>"), ("</footer>", CREDIT + "</footer>"), ("<script>\nconst $=", sha + "<script>\nconst $=")):
+        if html.count(mark) != 1:
+            raise SystemExit(f"village.html 裡的 {mark} 應該剛好 1 個")
+        html = html.replace(mark, new)
+    return {"village.html": html.encode(), **files}
+
+
 def main() -> None:
     texts = {f.stem: f.read_text(encoding="utf-8") for f in sorted((SITE / "data").glob("*.js"))}
     var = {n: read_js(t)[0] for n, t in texts.items()}
@@ -170,10 +185,11 @@ def main() -> None:
     sums = {n: sri(b) for n, b in raw.items()}
     (public / "index.html").write_bytes(page((SITE / "index.html").read_text(encoding="utf-8"), sums).encode())
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
-    for n, b in twins().items():
+    for n, b in {**twins(), **village()}.items():
+        (public / n).parent.mkdir(parents=True, exist_ok=True)
         (public / n).write_bytes(b)
     slices.dump(public / "data" / "meta.json", {**slices.source(), "sha256": {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in raw.items()}})
-    print(f"deploy/public：index.html、twins.html、_headers、{len(raw)} 個資料檔（{note}）")
+    print(f"deploy/public：index.html、twins.html、village.html、_headers、{len(raw)} 個資料檔（{note}）")
 
 
 if __name__ == "__main__":

@@ -49,6 +49,14 @@ def test_twins_page(public):
     assert "twins-data" not in (public / "index.html").read_text(encoding="utf-8")  # 首頁不載入
 
 
+def test_village_page(public):
+    html = (public / "village.html").read_text(encoding="utf-8")
+    sha = json.loads(re.search(r"window\.SHA=(.*?)</script>", html)[1])
+    assert sha == {f.stem: make_public.sri(f.read_bytes()) for f in (public / "village").glob("*.js")} and len(sha) == 44
+    code = dict(re.findall(r'"(.{3})":"(\d{5})"', html))
+    assert code == slices.COUNTY_CODE  # 頁面裡的縣市代碼表
+
+
 def test_slices_rebuild_the_whole(files):
     base, parts = make_public.cut_all(files)
     assert make_public.merge_all(base, parts) == files
