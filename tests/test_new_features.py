@@ -155,3 +155,19 @@ def test_compare_menu_only_lists_years_with_data():
     menu, leg = js("data")["cmp"], js("legislator")
     assert menu["LP"] == ["2008", "2012", "2016", "2020", "2024"] and menu["L"] == leg["cycles"]
     assert all(menu[k] for k in "MPLCV") and "R" not in menu
+
+
+def test_village_clusters():
+    """村里群聚：每個村里一個字，數量跟全台合計對得上，校正後是校正前的一部分。"""
+    from build_bellwether import call
+    got, seen = np.zeros((2, 2), int), set()
+    for f in (ROOT / "site" / "village").glob("*-r.js"):
+        d = call(f)
+        seen.add(json.dumps(d["g"]))
+        for t in d["towns"].values():
+            for j, s in enumerate(t["g"]):
+                assert len(s) == len(t["p"]) and set(s) <= set("HLhlABab.-")
+                assert all((c == "-") == (p == 0 or len(p) > 6) for c, p in zip(s, t["p"]))
+                got[j] += [sum(c not in ".-" for c in s), sum(c in "HLhl" for c in s)]
+    assert len(seen) == 1 and got.tolist() == (g := json.loads(seen.pop()))["count"] and g["perms"] == 99_999
+    assert all(0 < b < a for a, b in g["count"])

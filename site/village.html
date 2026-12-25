@@ -83,8 +83,9 @@ footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid 
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const CODE={"台北市":"63000","新北市":"65000","桃園市":"68000","台中市":"66000","台南市":"67000","高雄市":"64000","基隆市":"10017","新竹市":"10018","嘉義市":"10020","新竹縣":"10004","苗栗縣":"10005","彰化縣":"10007","南投縣":"10008","雲林縣":"10009","嘉義縣":"10010","屏東縣":"10013","宜蘭縣":"10002","花蓮縣":"10015","台東縣":"10014","澎湖縣":"10016","金門縣":"09020","連江縣":"09007"};
-const ALL="*",MODES=[["V","party","里長政黨"],["V","cands","里長幾人參選"],["V","margin","里長差幾票"],["P","lead","總統"],["P","turn","總統投票率"],["P","swing","總統得票消長"],["P","split","總統票跟政黨票差多少"]];
+const ALL="*",MODES=[["V","party","里長政黨"],["V","cands","里長幾人參選"],["V","margin","里長差幾票"],["P","lead","總統"],["P","turn","總統投票率"],["P","swing","總統得票消長"],["P","split","總統票跟政黨票差多少"],["P","lisa","總統得票群聚"]];
 const PY=["2012","2016","2020","2024"],KMT="中國國民黨",DPP="民主進步黨",TPP="台灣民眾黨",PARTIES=[[KMT,"國民黨"],[DPP,"民進黨"],[TPP,"民眾黨"]],EDGE={swing:[-20,-10,-3,3,10,20],split:[-6,-4,-2,2,4,6]};
+const NEAR={H:[6,"高得票區，周圍也高"],L:[0,"低得票區，周圍也低"],h:[4,"自己高，周圍低"],l:[2,"自己低，周圍高"]},RAW={A:"H",B:"L",a:"h",b:"l"};   // 群聚（build_village_lisa.py）：RAW＝多重比較校正後就不顯著的
 const OTHER="#b9a98a";let GREY,NOCMP,TIE,BLUES,DIV,WAIT,FLAT;   // 跟著深淺色與色盲模式變，見 theme.js
 const colors=()=>({none:GREY,nocmp:NOCMP,tie:TIE,seq:BLUES,div:DIV,wait:WAIT,flat:FLAT}=PREF);colors();
 const S={c:"台北市",t:"",v:"",m:"party",y:"2026",py:"2024",g:KMT},DATA={};
@@ -92,7 +93,7 @@ const S={c:"台北市",t:"",v:"",m:"party",y:"2026",py:"2024",g:KMT},DATA={};
 /* ---- 載入：一個縣市三個檔：先界線與最新一屆里長，再補 2024 總統與歷屆里長（-r）；2012–2020 總統與 2024 政黨票（-p）要看的時候才載入（格式見 src/build_village_site.py、village_history.py）。線上版有 window.SHA（make_public.py 放的），瀏覽器會核對雜湊 ---- */
 const waiting={},tries={};
 const ints=s=>{const o=[];let v=0,k=0;for(let i=0;i<s.length;i++){const n=s.charCodeAt(i)-63;v|=(n&31)<<k;k+=5;if(n<32){o.push(v&1?-(v+1)/2:v/2);v=k=0}}return o};
-window.VILLAGES_R=(code,x)=>{const d=Object.values(DATA).find(d=>d.code===code);if(!d)return;for(const [k,t] of Object.entries(x.towns)){d.towns[k].p=t.p;Object.assign(d.towns[k].r,t.r)}d.left=x.left;d.full=true};
+window.VILLAGES_R=(code,x)=>{const d=Object.values(DATA).find(d=>d.code===code);if(!d)return;for(const [k,t] of Object.entries(x.towns)){d.towns[k].p=t.p;d.towns[k].g=t.g;d.g=x.g;Object.assign(d.towns[k].r,t.r)}d.left=x.left;d.full=true};
 window.VILLAGES_P=(code,x)=>{const d=Object.values(DATA).find(d=>d.code===code);if(!d)return;for(const [k,t] of Object.entries(x.towns))d.towns[k].h=t;d.pcand=x.cand;d.pleft=x.left;d.past=true};
 window.VILLAGES=(code,x)=>{const cells=[],A=ints(x.arcs),R=ints(x.rings),arcs=[];let u=0,w=0,X=0,Y=0,fresh=0;
   while(u<A.length){const l=[];for(let n=A[u++];n--;){X+=A[u++]*5;Y+=A[u++]*5;l.push(X,Y)}arcs.push(l)}   // 5＝build_village_site.py 的 GRID
@@ -121,10 +122,11 @@ function diff(c,m=S.m,y=S.py,party=S.g){   // 百分點；null＝沒得比，"cu
   if(m==="split"){const p=votes(c,"2024"),q=c.t.h?.pv[c.i],i=c.x.cand.findIndex(k=>c.x.party[k[1]][0]===party);return p&&q&&p[6]===q[4]?(q[i]/q[3]-p[i]/p[3])*100:null}
   const a=votes(c,prev(y)),b=votes(c,y);if(!a||!b||a[6]!==b[6])return null;if(cut(c,y))return"cut";
   const at=(r,y)=>r[cands(c.x,y).findIndex(k=>k[1]===party)]/r[3]*100;return at(b,y)-at(a,prev(y))}
+const group=c=>{const [p,raw]=S.g.split("*"),k=c.t.g[p===DPP?0:1][c.i];return RAW[k]?raw===undefined?".":RAW[k]:k};   // 群聚類型：H L h l、. 不明顯、- 沒有自己的數字
 const signed=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1);
 const order=p=>[0,1,2].sort((a,b)=>p[b]-p[a]);
 const bin=(v,edges)=>{let i=0;while(i<edges.length&&v>=edges[i])i++;return i};
-function fill(c){c.pt="";if(wait(c))return WAIT;if(cmp()){const d=diff(c);return d===null?NOCMP:d==="cut"?TIE:DIV[bin(d,EDGE[S.m])]}const r=rec(c);if(!r)return GREY;
+function fill(c){c.pt="";if(wait(c))return WAIT;if(cmp()){const d=diff(c);return d===null?NOCMP:d==="cut"?TIE:DIV[bin(d,EDGE[S.m])]}if(S.m==="lisa"){const k=group(c);return k==="-"?GREY:DIV[k==="."?3:NEAR[k][0]]}const r=rec(c);if(!r)return GREY;
   if(isP()){if(S.m==="turn")return BLUES[bin(r[4]/r[5]*100,[60,65,70,75])];const [a,b]=order(r);if(r[a]===r[b])return TIE;const w=cands(c.x)[a];c.pt=PREF.kind(w[1]);return shade(w[1],w[3],Math.round((r[a]-r[b])/r[3]*20)*5)}
   if(r===1)return TIE;if(S.m==="party"){const p=c.x.party[r[0]];c.pt=PREF.kind(p[0]);return PREF.party(p[0],p[2])}
   if(S.m==="cands")return BLUES[Math.min(r[2],4)-1];
@@ -185,15 +187,15 @@ function controls(){
   $("#t").innerHTML='<option value="">全部鄉鎮</option>'+(x?Object.entries(x.towns).map(([k,t])=>`<option value="${esc(k)}"${k===S.t?" selected":""}>${esc(t.n)}</option>`).join(""):"");
   $("#v").innerHTML='<option value="">選村里</option>'+(t?t.v.map(n=>`<option${n===S.v?" selected":""}>${esc(n)}</option>`).join(""):"");$("#v").disabled=!t;
   $("#m").innerHTML=MODES.map(m=>`<button data-m="${m[1]}" aria-pressed="${m[1]===S.m}">${m[2]}</button>`).join("");
-  $("#y").hidden=S.m==="split";$("#y").innerHTML=(isP()?S.m==="swing"?PY.slice(1):PY:["2009/10","2014","2018","2022","2026"]).map(y=>`<button data-y="${y}" aria-pressed="${y===(isP()?S.py:S.y)}">${y==="2009/10"?"2010":S.m==="swing"?prev(y)+" → "+y:y}</button>`).join("");
-  $("#g").hidden=!cmp();$("#g").innerHTML=cmp()?PARTIES.slice(0,S.m==="split"?3:2).map(([p,n])=>`<button data-g="${p}" aria-pressed="${p===S.g}">${n}</button>`).join(""):"";
+  $("#y").hidden=S.m==="split"||S.m==="lisa";$("#y").innerHTML=(isP()?S.m==="swing"?PY.slice(1):PY:["2009/10","2014","2018","2022","2026"]).map(y=>`<button data-y="${y}" aria-pressed="${y===(isP()?S.py:S.y)}">${y==="2009/10"?"2010":S.m==="swing"?prev(y)+" → "+y:y}</button>`).join("");
+  const pickP=cmp()||S.m==="lisa";$("#g").hidden=!pickP;$("#g").innerHTML=S.m==="lisa"?["","*"].flatMap(r=>[[DPP,"民進黨"],[KMT,"國民黨"]].map(([p,n])=>`<button data-g="${p+r}" aria-pressed="${p+r===S.g}">${n}${r?"（校正前）":""}</button>`)).join(""):cmp()?PARTIES.slice(0,S.m==="split"?3:2).map(([p,n])=>`<button data-g="${p}" aria-pressed="${p===S.g}">${n}</button>`).join(""):"";
   const on=$("#m [aria-pressed=true]"),m=$("#m");if(on.offsetLeft+on.offsetWidth>m.offsetLeft+m.clientWidth)m.scrollLeft=on.offsetLeft-m.offsetLeft-40;
   $("#back").href=S.c===ALL?"index.html":"index.html#"+new URLSearchParams({ds:isP()?"P":"V",y:isP()?S.py:S.y,c:S.c,...(S.t?{u:S.t}:{})});
 }
 function legend(list){if(list.some(wait)){$("#legend").innerHTML=late?"":"得票載入中…";return}
-  let L;if(LEG[S.m])L=LEG[S.m]();else{const n=new Map();for(const c of list){const r=rec(c);if(!r||r===1)continue;let i;if(isP()){const [a,b]=order(r);if(r[a]===r[b])continue;i=a}else i=r[0];const p=isP()?cands(c.x)[i].slice(1):c.x.party[i],o=n.get(p[0])||[p[2],p[1],0,p[0]];o[2]++;n.set(p[0],o)}
+  let L;if(S.m==="lisa"){const n={};for(const c of list){const k=group(c);n[k]=(n[k]||0)+1}L=[..."HLhl"].map(k=>[DIV[NEAR[k][0]],`${NEAR[k][1]} ${num(n[k]||0)}`]);L.push([DIV[3],"不明顯 "+num(n["."]||0)])}else if(LEG[S.m])L=LEG[S.m]();else{const n=new Map();for(const c of list){const r=rec(c);if(!r||r===1)continue;let i;if(isP()){const [a,b]=order(r);if(r[a]===r[b])continue;i=a}else i=r[0];const p=isP()?cands(c.x)[i].slice(1):c.x.party[i],o=n.get(p[0])||[p[2],p[1],0,p[0]];o[2]++;n.set(p[0],o)}
     const o=[...n.values()].sort((a,b)=>b[2]-a[2]);const own=o.filter(p=>p[0]!==OTHER),minor=o.filter(p=>p[0]===OTHER);L=own.map(p=>[PREF.party(p[3],p[0]),`${p[1]} ${num(p[2])}`,p[3]]);if(minor.length)L.push([PREF.party(minor[0][3],OTHER),minor.length<3?minor.map(p=>`${p[1]} ${num(p[2])}`).join("、"):`其他 ${minor.length} 黨 ${num(minor.reduce((a,p)=>a+p[2],0))}`,minor[0][3]])}
-  const df=cmp()?list.map(c=>diff(c)):[],moved=df.filter(d=>d==="cut").length,none=cmp()?df.filter(d=>d===null).length:list.filter(c=>!rec(c)).length,tie=cmp()?0:list.filter(c=>{const r=rec(c);return S.m!=="turn"&&r&&(isP()?(([a,b])=>r[a]===r[b])(order(r)):r===1)}).length;
+  const df=cmp()?list.map(c=>diff(c)):[],moved=df.filter(d=>d==="cut").length,none=cmp()?df.filter(d=>d===null).length:list.filter(c=>S.m==="lisa"?group(c)==="-":!rec(c)).length,tie=cmp()||S.m==="lisa"?0:list.filter(c=>{const r=rec(c);return S.m!=="turn"&&r&&(isP()?(([a,b])=>r[a]===r[b])(order(r)):r===1)}).length;
   if(moved)L.push([TIE,"界線可能調整過 "+num(moved)]);if(tie)L.push([TIE,"同票 "+tie]);if(none)L.push([cmp()?NOCMP:GREY,(cmp()?"沒得比 ":"沒有資料 ")+num(none)]);
   $("#legend").innerHTML=L.map(([c,t,n])=>`<span><i style="${PREF.swatch(n,c)}"></i>${esc(t)}</span>`).join("")}
 let late=false;   // 後面的檔讀不到
@@ -201,7 +203,8 @@ function note(list){
   if(late&&S.c&&need().some(c=>parts().some(k=>!got(DATA[c],k)))){$("#note").innerHTML=`有些得票資料讀不到。<button id="more" style="min-height:44px;padding:0 12px">再試一次</button>`;$("#more").onclick=()=>rest(turn);return}
   if(list.some(wait)){$("#note").textContent="";return}
   const xs=S.c===ALL?Object.values(DATA):[DATA[S.c]],nm=S.t&&DATA[S.c].towns[S.t].n,out=[],far={"金門縣":"烏坵鄉","連江縣":"東引鄉、莒光鄉"}[S.c];if(far)out.push(`${far}移到旁邊畫，位置是示意。`);
-  if(isP()){const l=xs.flatMap(x=>S.m==="split"?x.pleft.pv:S.py==="2024"?x.left.P:x.pleft[S.py]).filter(m=>!nm||m[0]===nm),j=list.filter(c=>votes(c,S.m==="split"?"2024":S.py)[6]).length,who=PARTIES.find(p=>p[0]===S.g)[1];
+  if(S.m==="lisa"){const g=xs[0].g,[p,raw]=S.g.split("*"),n=g.count[p===DPP?0:1];out.push(`2024 ${PARTIES.find(x=>x[0]===p)[1]}總統得票率，跟相鄰的村里比；隨機重排 ${num(g.perms)} 次，看是不是碰巧。全台 ${num(g.n)} 個村里一起檢查，光靠運氣就會有大約 ${num(Math.round(g.n*.005)*10)} 個看起來像群聚，所以要校正（Benjamini–Hochberg，q ≤ 0.05）：全台校正前有 ${num(n[0])} 個，校正後剩 ${num(n[1])} 個。這張圖是${raw===undefined?"校正後":"校正前"}。合併計票與 2024 年之後改制的村里沒有自己的數字，不列入。`)}
+  else if(isP()){const l=xs.flatMap(x=>S.m==="split"?x.pleft.pv:S.py==="2024"?x.left.P:x.pleft[S.py]).filter(m=>!nm||m[0]===nm),j=list.filter(c=>votes(c,S.m==="split"?"2024":S.py)[6]).length,who=PARTIES.find(p=>p[0]===S.g)[1];
     out.push(S.m==="turn"?"投票率＝投票數÷選舉人數。":S.m==="swing"?`${who}候選人的得票率，${S.py} 年比 ${prev(S.py)} 年多或少幾個百分點。紫＝增加，橘＝減少。`:S.m==="split"?`2024 年同一天投的兩張票：${who}的政黨票得票率，比總統候選人多或少幾個百分點。紫＝政黨票比較多，橘＝比較少。總統票只有三組候選人，政黨票有 16 個黨，所以三黨的政黨票多半比較低。`:"顏色是得票最多的候選人，領先越多越濃。");
     if(j)out.push(`${j} 個村里跟別的村里合併計票，數字是合併後的。`);if(l.length)out.push(`另有 ${num(l.reduce((a,m)=>a+m[2],0))} 張有效票畫不出來（${l.length<=3?l.map(m=>esc(m[1])).join("；"):l.length+" 處"}），因為村里改制過，或是另外計票。`)}
   else{const l=xs.flatMap(x=>x.left?.[S.y]||[]).filter(m=>!nm||m[0]===nm),r=list.map(c=>rec(c)).filter(Array.isArray),one=r.filter(x=>x[2]===1).length;
@@ -231,10 +234,10 @@ function trend(c){   // 四屆總統得票率：國民黨、民進黨兩條線�
 function both(c){const p=votes(c,"2024"),q=c.t.h.pv[c.i];if(!p||!q)return"";
   return`<h3>2024 總統票與政黨票</h3><table><tr><td class="h">政黨</td><td class="h n">總統</td><td class="h n">政黨票</td><td class="h n">差</td></tr>${cands(c.x,"2024").map((k,i)=>{const d=diff(c,"split","2024",k[1]);return`<tr><td><span class="dot" style="${sw(k[1],k[3])}"></span>${esc(k[2])}</td><td class="n">${pct(p[i],p[3])}</td><td class="n">${pct(q[i],q[3])}</td><td class="n">${d===null?"—":signed(d)}</td></tr>`}).join("")}</table>`}
 let saved="";
-function save(){const q=new URLSearchParams();q.set("c",S.c);if(S.t)q.set("t",S.t);if(S.v)q.set("v",S.v);if(S.m!=="party")q.set("m",S.m);if(!isP()&&S.y!=="2026")q.set("y",S.y);if(isP()&&S.m!=="split"&&S.py!=="2024")q.set("y",S.py);if(cmp())q.set("g",S.g);saved=q.toString();history.replaceState(null,"",location.pathname+"#"+saved)}
+function save(){const q=new URLSearchParams();q.set("c",S.c);if(S.t)q.set("t",S.t);if(S.v)q.set("v",S.v);if(S.m!=="party")q.set("m",S.m);if(!isP()&&S.y!=="2026")q.set("y",S.y);if(isP()&&S.m!=="split"&&S.py!=="2024")q.set("y",S.py);if(cmp()||S.m==="lisa")q.set("g",S.g);saved=q.toString();history.replaceState(null,"",location.pathname+"#"+saved)}
 const mine=()=>S.t?cells.filter(c=>c.k===S.t):cells;
 function home(){fit(cells);min=V.s;frame(mine().filter(c=>S.c!==ALL||!["金門縣","連江縣","澎湖縣"].includes(c.x.n)))}
-function tidy(){if(S.m==="swing"){if(S.py==="2012")S.py="2016";if(S.g===TPP)S.g=KMT}}   // 消長要有前一屆；民眾黨 2024 年第一次參選
+function tidy(){if(S.m==="lisa"){S.py="2024";if(S.g.startsWith(TPP))S.g=KMT}else S.g=S.g.split("*")[0];if(S.m==="swing"){if(S.py==="2012")S.py="2016";if(S.g===TPP)S.g=KMT}}   // 消長要有前一屆；民眾黨 2024 年第一次參選
 function render(refit,keep){tidy();if(!ready()){controls();return}const x=S.c===ALL?Object.values(DATA):[DATA[S.c]];cells=x.flatMap(d=>d.cells);
   if(S.c===ALL||!Object.hasOwn(DATA[S.c].towns,S.t))S.t="";if(S.c===ALL||!S.t)S.v="";else if(!DATA[S.c].towns[S.t].v.includes(S.v))S.v="";
   for(const c of cells)c.fill=fill(c);const list=mine();
@@ -276,14 +279,15 @@ $("#q").onkeydown=e=>{if(e.key==="Escape"){show(false);return}if(e.isComposing||
 $("#qlist").onpointerdown=e=>{if(e.pointerType==="mouse")e.preventDefault()};   // 滑鼠按下時不要讓輸入框失焦；手指留給捲動
 $("#qlist").onclick=e=>jump(found[e.target.closest("li")?.dataset.i]);
 function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}const c=q.get("c"),y=q.get("y");
-  S.c=c===ALL||Object.hasOwn(CODE,c||"")?c:"台北市";S.t=q.get("t")||"";S.v=q.get("v")||"";S.m=MODES.some(m=>m[1]===q.get("m"))?q.get("m"):"party";S.y=!isP()&&["2009/10","2014","2018","2022","2026"].includes(y)?y:"2026";S.py=isP()&&PY.includes(y)?y:"2024";S.g=PARTIES.some(p=>p[0]===q.get("g"))?q.get("g"):KMT}
+  S.c=c===ALL||Object.hasOwn(CODE,c||"")?c:"台北市";S.t=q.get("t")||"";S.v=q.get("v")||"";S.m=MODES.some(m=>m[1]===q.get("m"))?q.get("m"):"party";S.y=!isP()&&["2009/10","2014","2018","2022","2026"].includes(y)?y:"2026";S.py=isP()&&PY.includes(y)?y:"2024";S.g=PARTIES.some(p=>p[0]===(q.get("g")||"").replace(/\*$/,""))?q.get("g"):KMT}
 /* ---- 下載目前畫面（site/export.js） ---- */
 function exportSpec(){const list=mine();if(!cells.length||cv.hidden||late||list.some(wait))return null;
-  const p2=v=>typeof v==="number"?Math.round(v*100)/100:null,where=S.c===ALL?"全台村里":S.c+(S.t?DATA[S.c].towns[S.t].n:""),y=S.m==="split"?"2024":isP()?S.py:S.y==="2009/10"?"2010":S.y,who=PARTIES.find(p=>p[0]===S.g)[1],h=`${S.m==="swing"?prev(y)+" → ":""}${y} ${mode()[2]}${cmp()?"・"+who:""}`;
+  const p2=v=>typeof v==="number"?Math.round(v*100)/100:null,where=S.c===ALL?"全台村里":S.c+(S.t?DATA[S.c].towns[S.t].n:""),y=S.m==="split"?"2024":isP()?S.py:S.y==="2009/10"?"2010":S.y,who=PARTIES.find(p=>p[0]===S.g.split("*")[0])[1]+(S.g.endsWith("*")?"（校正前）":""),h=`${S.m==="swing"?prev(y)+" → ":""}${y} ${mode()[2]}${cmp()||S.m==="lisa"?"・"+who:""}`;
   let cols,row;
   if(isP()){const at=S.m==="split"?"2024":S.py,names=cands(list[0].x,at);
     cols=[...names.map(k=>[`${k[0]}（${k[2]}）得票`,"票數"]),["有效票","有效票數"],["投票數","投票人數"],["選舉人數","選舉人數"],["投票率(%)","投票數÷選舉人數"],["合併計票","跟哪些村里合併計票，數字是合併後的"]];
     row=c=>{const r=votes(c,at);return r?[r[0],r[1],r[2],r[3],r[4],r[5],p2(r[4]/r[5]*100),r[6]||null]:cols.map(()=>null)};
+    if(S.m==="lisa"){const base=row;cols=[["群聚類型","跟相鄰的村里比；空白＝沒有自己的數字"],...cols];row=c=>{const k=group(c);return[k==="-"?null:k==="."?"不明顯":NEAR[k][1],...base(c)]}}
     if(cmp()){const base=row,n=cols.length;cols=[[`${who}${S.m==="swing"?"得票率增減":"政黨票減總統票"}(百分點)`,"空白＝沒得比，或界線可能調整過"],["備註","沒有數字的原因"],...cols];row=c=>{const d=diff(c);return[p2(d),d==="cut"?"界線可能調整過":d===null?"沒得比":null,...base(c).slice(0,n)]}}}
   else{cols=[["當選人政黨","登記政黨"],["當選人得票率(%)","空白＝官方檔沒有"],["候選人數","里長候選人數"],["差幾票","第一名減第二名；一人參選時空白"],["備註",""]];row=c=>{const r=rec(c);return!r?[null,null,null,null,"沒有資料"]:r===1?[null,null,null,0,"同票，官方檔沒有註記誰當選"]:[c.x.party[r[0]][0],p2(r[1]),r[2],r[4],r[2]===1?"一人參選":null]}}
   /** @type {any[]} */

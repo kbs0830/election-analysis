@@ -82,7 +82,9 @@ python -m venv .venv
 .venv\Scripts\python src\fetch_village_map.py         # 村里界、2012–2024 總統與 2024 政黨票村里得票（約 190 MB；要先跑過總統與 4f）
 .venv\Scripts\python src\prepare_village_detail.py   # 每個村里一列，村里地圖用（docs/VILLAGE_MAP.md）
 .venv\Scripts\python src\build_village_geo.py         # 村里界切片與對名報告
+.venv\Scripts\python src\build_village_lisa.py        # 村里群聚檢定（10 萬次置換＋多重比較校正，單核心約 7 分鐘）
 .venv\Scripts\python src\build_village_site.py        # 村里地圖頁的資料 → site/village/*.js（要在 cartogram.py 之後）
+.venv\Scripts\python src\build_redistrict.py          # 高雄選區抽樣 → site/redraw-data.js（席次頁用；約 25 分鐘，資料固定是 2024，不用每次跑）
 # 4f. 立委（約 660 個檔案）
 .venv\Scripts\python src\fetch_legislator.py
 .venv\Scripts\python src\prepare_legislator.py

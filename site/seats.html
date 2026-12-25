@@ -68,6 +68,18 @@ footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid 
   <h2>幾個百分點，會差幾席</h2>
   <p class="note">同一屆、同一種制度，只改變往哪一黨換邊幾個百分點。直線是現在選的位置。</p>
   <div class="card"><svg id="curve" role="img"></svg></div>
+  <section id="redraw">
+  <h2>換一種選區畫法，席次會差多少（高雄市）</h2>
+  <p class="note" id="rintro"></p>
+  <div class="bar"><div class="sets"><label><span>假設得票一起移動 <b id="rv"></b></span><input type="range" id="r" min="-20" max="10" step="1"><span class="ends"><span>往國民黨</span><span>往民進黨</span></span></label></div></div>
+  <p class="ans" id="rans" aria-live="polite"></p>
+  <div class="card"><svg id="rhist" role="img"></svg></div>
+  <h3>每個選區有多偏</h3>
+  <p class="note">每種畫法都把 8 個選區照民進黨占兩黨得票的比例排，1 最低、8 最高。橫條是 90% 的畫法落在的範圍，短線是正中間，圓點是現在的選區。圓點在橫條外面，代表現在的畫法比較特別。</p>
+  <div class="card"><svg id="rband" role="img"></svg></div>
+  <div class="scroll" tabindex="0" role="region" aria-label="不同條件的結果表"><table id="rtbl"></table></div>
+  <p class="note" id="rhow"></p>
+  </section>
   <h2>歷屆得票與席次差多少</h2>
   <p class="note">失真指數（Gallagher）越大，席次比例跟得票比例差越多；0 是完全一致。有效政黨數可以想成「相當於幾個一樣大的黨」，席次的數字比選票小，表示小黨被制度壓縮。</p>
   <div class="scroll" tabindex="0" role="region" aria-label="歷屆失真指數表"><table id="hist"></table></div>
@@ -78,9 +90,10 @@ footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid 
   <b>聯立制</b>：用政黨票決定每黨總共該有幾席，先扣掉選區和原住民已經當選的，不夠的用不分區補。選區當選比該有的多時，多的保留（超額席次），國會會變大。這是德國 2023 年修法前的做法（2013 年起另外加平衡席次），沒有模擬「選區拿到三席就不受門檻限制」的規定。<br>
   <b>純比例</b>：113 席全部照政黨票分，沒有選區，也沒有另外保留原住民席次。<br>
   <b>票數換邊</b>：每個選區和政黨票都把同樣的百分點從一黨移到另一黨；只有一黨有參選的選區，就只加或只減那一黨，最低到 0。原住民 6 席固定用當年的結果。候選人照登記的政黨算，由大黨禮讓的無黨籍或小黨候選人不算在大黨裡。</p>
-  <footer>席次圖依席次多到少排列，不代表各黨立場的左右。資料：中央選舉委員會選舉資料庫（區域、平地原住民、山地原住民立委與不分區政黨票）。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，只呈現資料，非官方公告；結果以中央選舉委員會公告為準。</footer>
+  <footer>席次圖依席次多到少排列，不代表各黨立場的左右。資料：中央選舉委員會選舉資料庫（區域、平地原住民、山地原住民立委、不分區政黨票，選區畫法另用 2024 總統村里得票）；村里相鄰關係：內政部國土測繪中心「村里界圖(TWD97經緯度)」。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，只呈現資料，非官方公告；結果以中央選舉委員會公告為準。</footer>
 </main>
 <script src="seats-data.js"></script>
+<script src="redraw-data.js"></script>
 <script>
 // 制度換算（tests/test_seats.py 會直接拿這一段跟中選會公布的席次核對）
 const KMT=0,DPP=1,sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
@@ -109,12 +122,12 @@ function parties(o){const a=sum(o);return 1/Object.values(o).reduce((t,x)=>t+(x/
 if(!window.SEATS){document.getElementById("ans").innerHTML='資料載入失敗。<button class="reset" data-reload>重新整理</button>';throw new Error("seats-data.js")}
 const $=s=>document.querySelector(s),D=window.SEATS,YS=Object.keys(D.years),SYS=[["now","現行並立制"],["mmp","聯立制"],["pr","純比例"]],METHODS=["hare","dhondt","sainte"];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),nm=p=>esc(D.party[p][1]),col=p=>PREF.party(D.party[p][0],D.party[p][2]),dot=p=>`<span class="dot" style="${PREF.swatch(D.party[p][0],col(p))}"></span>`;
-const BASE={y:YS.at(-1),s:"now",t:5,w:0,m:"hare",l:false},S={...BASE};
+const BASE={y:YS.at(-1),s:"now",t:5,w:0,m:"hare",l:false,r:0},S={...BASE};
 const cfg=(x={})=>({sys:S.s,pct:S.t,method:S.m,swing:S.w,level:S.l,...x});
 const near=(v,lo,hi,d)=>{const n=v===null||v===""?NaN:Number(v);return n>=lo&&n<=hi?Math.round(n*2)/2:d};
 function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}
-  S.y=YS.includes(q.get("y"))?q.get("y"):BASE.y;S.s=SYS.some(x=>x[0]===q.get("s"))?q.get("s"):"now";S.t=near(q.get("t"),0,10,5);S.w=near(q.get("w"),-10,10,0);S.m=METHODS.includes(q.get("m"))?q.get("m"):"hare";S.l=q.get("l")==="1"}
-function save(){const q=new URLSearchParams({y:S.y});for(const k of ["s","t","w","m"])if(S[k]!==BASE[k])q.set(k,S[k]);if(S.l)q.set("l","1");history.replaceState(null,"","#"+q)}
+  S.y=YS.includes(q.get("y"))?q.get("y"):BASE.y;S.s=SYS.some(x=>x[0]===q.get("s"))?q.get("s"):"now";S.t=near(q.get("t"),0,10,5);S.w=near(q.get("w"),-10,10,0);S.m=METHODS.includes(q.get("m"))?q.get("m"):"hare";S.l=q.get("l")==="1";S.r=Math.round(near(q.get("r"),-20,10,0))}
+function save(){const q=new URLSearchParams({y:S.y});for(const k of ["s","t","w","m","r"])if(S[k]!==BASE[k])q.set(k,S[k]);if(S.l)q.set("l","1");history.replaceState(null,"","#"+q)}
 const side=w=>w?`往${w>0?"民進黨":"國民黨"} ${Math.abs(w)} 個百分點`:"沒有";
 function arc(order,r){   // 半圓席次圖：每排人數照半徑分，再依角度由左到右給各黨
   const n=r.house,rows=Math.max(4,Math.round(Math.sqrt(n/3.2))),R=Array.from({length:rows},(_,i)=>70+i*(110/(rows-1))),all=R.reduce((a,b)=>a+b,0),seats=[];let left=n;
@@ -146,14 +159,32 @@ function draw(){
   const rows=[...new Set([...order,...Object.keys(real).sort((a,b)=>real[b]-real[a]),...Object.keys(r.votes).filter(p=>r.votes[p]/all>=.03).sort((a,b)=>r.votes[b]-r.votes[a])])];
   $("#tbl").innerHTML=`<tr><th>政黨</th><th>政黨票</th>${S.s==="pr"?"":"<th>選區＋原住民</th><th>不分區</th>"}<th>席次</th>${same?"":"<th>跟當年比</th>"}</tr>`+rows.map(p=>{const n=r.total[p]||0,d=n-(real[p]||0),v=r.votes[p];return`<tr><td>${dot(p)}${nm(p)}</td><td>${v===undefined?"—":(v/all*100).toFixed(1)+"%"}</td>${S.s==="pr"?"":`<td>${r.direct[p]||0}</td><td>${r.list[p]||0}</td>`}<td class="big">${n}</td>${same?"":`<td>${d>0?"+"+d:d<0?"−"+-d:"0"}</td>`}</tr>`}).join("");
   $("#how").textContent=`失真指數 ${gallagher(r.votes,r.total).toFixed(1)}，有效政黨數：選票 ${parties(r.votes).toFixed(2)}、席次 ${parties(r.total).toFixed(2)}。只列有席次或政黨票 3% 以上的黨。`;$("#reset").hidden=same;
-  curve();save()}
+  curve();redraw();save()}
+/* ---- 換一種選區畫法（src/build_redistrict.py 抽樣好的結果） ---- */
+const R=window.REDRAW,pc=x=>x===0?"0%":x<.001?"不到 0.1%":x>.999&&x<1?"超過 99.9%":+(x*100).toFixed(1)+"%";
+function redraw(){if(!R){$("#redraw").hidden=true;return}
+  const k=String(S.r),h=R.main.seats[k],now=R.now.seats[k],n=R.seats,g=col(1),wide=innerWidth>=600,W=wide?760:360,mean=o=>o.seats[k].reduce((a,p,i)=>a+p*i,0),said=now.join("或");
+  const lo=h.findIndex(p=>p>=.05),hi=h.findLastIndex(p=>p>=.05),same=now.reduce((a,s)=>a+h[s],0),share=(R.main.base+S.r).toFixed(1);
+  $("#r").value=S.r;$("#rv").textContent=side(S.r);$("#r").setAttribute("aria-valuetext",side(S.r));
+  $("#rintro").textContent=`高雄市選 ${n} 席區域立委。電腦照規則（每區連成一塊、人數相差 ±${R.slack*100}% 以內、盡量不切開行政區）隨機重畫 ${R.main.n.toLocaleString()} 次，用 2024 總統民進黨與國民黨的村里得票，算每次的畫法各有幾區領先。`;
+  $("#rans").innerHTML=`民進黨占兩黨得票 ${share}% 時，現在的選區畫法領先 <b>${said} 區</b>；隨機畫的有 <b>${pc(same)}</b> 結果一樣，${lo===hi?`幾乎都是 ${lo} 區`:`多半落在 ${lo} 到 ${hi} 區`}。`;
+  const H=230,top=Math.max(...h),bw=(W-40)/(n+1),Y=p=>H-50-p/top*(H-86);let s="";
+  h.forEach((p,i)=>{const x=20+i*bw,on=now.includes(i);s+=`<g><title>民進黨領先 ${i} 區：${pc(p)}${on?"（現在的畫法）":""}</title><rect x="${x+bw*.14}" y="${Y(p)}" width="${bw*.72}" height="${Math.max(H-50-Y(p),p?1:0)}" rx="3" fill="${g}"/>${p?`<text x="${x+bw/2}" y="${Y(p)-6}" text-anchor="middle" class="m">${p<(wide?.001:.01)?wide?"<0.1":"<1":+(p*100).toFixed(wide?1:0)}%</text>`:""}<text x="${x+bw/2}" y="${H-32}" text-anchor="middle">${i}</text>${on?`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" style="font-weight:600">▲現在</text>`:""}</g>`});
+  $("#rhist").setAttribute("viewBox",`0 0 ${W} ${H}`);$("#rhist").innerHTML=s;$("#rhist").setAttribute("aria-label","民進黨領先幾區的分布："+h.map((p,i)=>p?`${i} 區 ${pc(p)}`:"").filter(Boolean).join("、")+`；現在的畫法 ${said} 區`);
+  const b=R.main.band.map(q=>q.map(v=>v+S.r)),c=R.now.share.map(q=>q.map(v=>v+S.r)),a=Math.min(48,Math.floor(Math.min(...b.flat(),...c.flat())/2)*2-1),z=Math.max(52,Math.ceil(Math.max(...b.flat(),...c.flat())/2)*2+1),X=v=>46+(v-a)/(z-a)*(W-66),step=z-a>24?5:z-a>14&&!wide?4:2;let o="";
+  for(let v=Math.ceil(a/step)*step;v<=z;v+=step)o+=`<line x1="${X(v)}" x2="${X(v)}" y1="22" y2="${30+n*28}" stroke="var(--line)"/><text x="${X(v)}" y="${48+n*28}" text-anchor="middle" class="m">${v}%</text>`;
+  o+=`<line x1="${X(50)}" x2="${X(50)}" y1="18" y2="${30+n*28}" stroke="var(--text)" stroke-dasharray="4 3"/><text x="${X(50)}" y="13" text-anchor="middle" class="m">一半</text>`;
+  b.forEach((q,i)=>{const y=40+i*28;o+=`<g><title>第 ${i+1} 名：90% 的畫法在 ${q[0].toFixed(1)}–${q[2].toFixed(1)}%，現在 ${c[i][0].toFixed(1)}%${c[i][1]>c[i][0]?`–${c[i][1].toFixed(1)}%`:""}</title><text x="36" y="${y+4}" text-anchor="end" class="m">${i+1}</text><rect x="${X(q[0])}" y="${y-7}" width="${Math.max(2,X(q[2])-X(q[0]))}" height="14" rx="3" fill="${g}" fill-opacity=".35"/><line x1="${X(q[1])}" x2="${X(q[1])}" y1="${y-9}" y2="${y+9}" stroke="${g}" stroke-width="3"/><line x1="${X(c[i][0])}" x2="${X(c[i][1])}" y1="${y}" y2="${y}" stroke="var(--text)" stroke-width="5"/><circle cx="${X((c[i][0]+c[i][1])/2)}" cy="${y}" r="5.5" fill="var(--text)" stroke="var(--surface)" stroke-width="2"/></g>`});
+  $("#rband").setAttribute("viewBox",`0 0 ${W} ${56+n*28}`);$("#rband").innerHTML=o;$("#rband").setAttribute("aria-label","各選區民進黨占兩黨得票的比例，由低到高。"+b.map((q,i)=>`第 ${i+1}：${q[0].toFixed(1)} 到 ${q[2].toFixed(1)}%，現在 ${c[i][0].toFixed(1)}%`).join("；"));
+  $("#rtbl").innerHTML="<tr><th>條件</th><th>平均領先幾區</th><th>跟現在一樣的</th><th>切開行政區</th></tr>"+[["main",`人數 ±${R.slack*100}%、最多切 ${R.splits} 刀`],["loose",`人數 ±${R.slack*100}%、切幾刀不限`],["wide",`人數 ±${R.wide_slack*100}%、最多切 ${R.splits} 刀`]].map(([i,t])=>`<tr><td>${t}</td><td>${mean(R[i]).toFixed(2)}</td><td>${pc(now.reduce((a,s)=>a+R[i].seats[k][s],0))}</td><td>平均 ${R[i].cuts} 刀</td></tr>`).join("")+`<tr><td>現在的選區</td><td>${said}</td><td>—</td><td>${R.now.cuts} 刀</td></tr>`;
+  $("#rhow").textContent=`這不是在說哪一種畫法比較好，也不是預測。用的是總統票，不是立委選舉的得票：立委候選人每區不同，換了界線就不知道會是誰選。人數用 2024 年的選舉人數，現在的選區跟平均最多差 ${R.now.size}%。苓雅區有一部分的里屬於別的選區，切在哪裡這裡沒有資料，所以現在的選區有些是一小段範圍。旗津沒有陸地相連，接到鼓山（渡輪）。抽樣用 ReCom 方法，${R.chains} 條鏈各 ${R.main.steps.toLocaleString()} 步，前後步很像，相當於約 ${(Math.round(R.main.ess/100)*100).toLocaleString()} 次互不相干的抽樣；它偏好形狀緊湊的畫法，不是每種畫法機會都一樣。`}
 const line=(y,what,v,s)=>`<tr><td>${y}</td><td>${what}</td><td class="big">${gallagher(v,s).toFixed(1)}</td><td>${parties(v).toFixed(2)}</td><td>${parties(s).toFixed(2)}</td></tr>`;
 $("#hist").innerHTML="<tr><th>選舉</th><th>制度</th><th>失真指數</th><th>有效政黨數（票）</th><th>有效政黨數（席）</th></tr>"+YS.slice().reverse().map(y=>line(y,"並立制",Object.fromEntries(D.years[y].pv),actual(D.years[y]))).join("")+Object.keys(D.old).reverse().map(y=>line(y,"複數選區",Object.fromEntries(D.old[y].v),Object.fromEntries(D.old[y].s))).join("");
 for(const k of ["y","s"])$("#"+k).onclick=e=>{const v=e.target.closest("button")?.dataset.v;if(v){S[k]=v;draw();$(`#${k} [data-v="${v}"]`).focus()}};
-$("#t").oninput=e=>{S.t=+e.target.value;draw()};$("#w").oninput=e=>{S.w=+e.target.value;draw()};$("#m").onchange=e=>{S.m=e.target.value;draw()};$("#l").onchange=e=>{S.l=e.target.checked;draw()};
+$("#t").oninput=e=>{S.t=+e.target.value;draw()};$("#w").oninput=e=>{S.w=+e.target.value;draw()};$("#r").oninput=e=>{S.r=+e.target.value;redraw();save()};$("#m").onchange=e=>{S.m=e.target.value;draw()};$("#l").onchange=e=>{S.l=e.target.checked;draw()};
 $("#curve").onclick=e=>{const w=e.target.dataset?.w;if(w!==undefined){S.w=+w;draw()}};
-$("#reset").onclick=()=>{Object.assign(S,BASE,{y:S.y});draw();$("#s button").focus()};
-let wide=innerWidth>=600;addEventListener("resize",()=>{if(wide!==(innerWidth>=600)){wide=!wide;curve()}});
+$("#reset").onclick=()=>{Object.assign(S,BASE,{y:S.y,r:S.r});draw();$("#s button").focus()};
+let wide=innerWidth>=600;addEventListener("resize",()=>{if(wide!==(innerWidth>=600)){wide=!wide;curve();redraw()}});
 document.addEventListener("prefs",draw);
 addEventListener("hashchange",()=>{read();draw()});read();draw();
 </script>

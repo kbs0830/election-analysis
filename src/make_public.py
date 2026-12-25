@@ -212,18 +212,16 @@ def page(html: str, sums: dict[str, str]) -> str:
     return html
 
 
-def single(name: str) -> dict[str, bytes]:
-    """投票雙胞胎、席次模擬：獨立一頁加一個資料檔，不影響首頁。資料檔的雜湊寫進頁面。"""
-    data = (SITE / f"{name}-data.js").read_bytes()
-    s = sri(data)
+def single(name: str, *more: str) -> dict[str, bytes]:
+    """投票雙胞胎、席次模擬：獨立一頁加自己的資料檔（more＝另外的），不影響首頁。資料檔的雜湊寫進頁面。"""
+    data = {f"{n}-data.js": (SITE / f"{n}-data.js").read_bytes() for n in (name, *more)}
     html = (SITE / f"{name}.html").read_text(encoding="utf-8")
-    tag = f'<script src="{name}-data.js"></script>'
     for mark, new in (("<style>", head(f"{name}.html", html) + "<style>"), ("</footer>", CREDIT + "</footer>"),
-                      (tag, f'<script src="{name}-data.js?v={quote(s[:8], safe="")}" integrity="sha256-{s}"></script>')):
+                      *((f'<script src="{f}"></script>', f'<script src="{f}?v={quote(sri(b)[:8], safe="")}" integrity="sha256-{sri(b)}"></script>') for f, b in data.items())):
         if html.count(mark) != 1:
             raise SystemExit(f"{name}.html 裡的 {mark} 應該剛好 1 個")
         html = html.replace(mark, new)
-    return {f"{name}.html": inline(html).encode(), f"{name}-data.js": data}
+    return {f"{name}.html": inline(html).encode(), **data}
 
 
 def bellwether() -> dict[str, bytes]:
@@ -271,7 +269,7 @@ def main() -> None:
         (public / "data" / f"{n}.js").write_bytes(b)
     sums = {n: sri(b) for n, b in raw.items()}
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
-    files = {"index.html": inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode(), **single("twins"), **single("seats"), **bellwether(), **single("flow"), **village(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}
+    files = {"index.html": inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode(), **single("twins"), **single("seats", "redraw"), **bellwether(), **single("flow"), **village(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}
     for n in [n for n in files if n.endswith(".html")]:
         files |= outside(n, files[n].decode())
     for n, b in files.items():

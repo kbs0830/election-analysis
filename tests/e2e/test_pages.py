@@ -110,9 +110,9 @@ def test_village_every_county(tab, base):
     p = tab()
     village(p, base)
     n = p.evaluate("""async()=>{let n=0;for(const c of Object.keys(CODE)){Object.assign(S,{c,t:"",v:"",m:"swing"});await open();await rest(turn);
-      const V=["2009/10","2014","2018","2022","2026"].map(y=>({y})),P=PY.map(py=>({py})),all={lead:P,turn:P,swing:P.slice(1).flatMap(p=>[KMT,DPP].map(g=>({...p,g}))),split:PARTIES.map(([g])=>({g}))};
+      const V=["2009/10","2014","2018","2022","2026"].map(y=>({y})),P=PY.map(py=>({py})),all={lead:P,turn:P,swing:P.slice(1).flatMap(p=>[KMT,DPP].map(g=>({...p,g}))),split:PARTIES.map(([g])=>({g})),lisa:[KMT,DPP,KMT+"*",DPP+"*"].map(g=>({g}))};
       for(const [,m] of MODES)for(const o of all[m]||V){Object.assign(S,{m},o);render(false);const y=JSON.stringify(o);if(Object.entries(o).some(([k,v])=>S[k]!==v))throw new Error("被改掉"+m+y);if(cells.some(c=>!/^#[0-9a-f]{6}$/.test(c.fill))||/undefined|NaN|載入中|讀不到/.test(document.body.innerText))throw new Error(c+m+y);n++}}return n}""")
-    assert n == 22 * (3 * 5 + 4 + 4 + 6 + 3)
+    assert n == 22 * (3 * 5 + 4 + 4 + 6 + 3 + 4)
     p.select_option("#c", "*")
     ready(p)
     assert p.evaluate("cells.length") == 7781
@@ -777,3 +777,43 @@ def test_privacy_note_is_true(tab, base):
         b.click()
     assert p.evaluate(stored) == [["cvd", "theme"], [], ""]
     assert not p.context.cookies() and not out, out
+
+
+# ---------- 村里群聚、選區畫法 ----------
+def test_village_clusters(tab, base):
+    p = tab()
+    village(p, base, "#c=高雄市&m=lisa")
+    until(p, "S.m==='lisa'&&document.querySelector('#legend').innerText.includes('不明顯')")
+    marked = "cells.filter(c=>!'.-'.includes(group(c))).length"
+    after = p.evaluate(marked)
+    assert p.locator("#y").is_hidden() and "校正後剩" in p.inner_text("#note") and "這張圖是校正後" in p.inner_text("#note")
+    p.click("#g button:nth-child(4)")
+    assert p.evaluate(marked) > after and "這張圖是校正前" in p.inner_text("#note")
+    clean(p, "村里群聚")
+    scan(p, "村里群聚")
+    rows = p.evaluate("exportSpec().table.rows.length")
+    assert rows == p.evaluate("cells.length") and "校正前" in p.evaluate("exportSpec().title")
+    p.reload()
+    ready(p)
+    assert p.evaluate("S.g") == "中國國民黨*"
+    p.click("#m [data-m='split']")
+    assert p.evaluate("S.g") == "中國國民黨"
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_redraw(tab, base, width):
+    """選區畫法：滑桿從頭拉到尾都不能壞，現在的畫法與分布都要畫出來。"""
+    p = tab(width)
+    p.goto(base + "seats.html")
+    until(p, "document.querySelectorAll('#rhist rect').length===9")
+    for v in (-20, -13, -10, -5, 0, 10):
+        p.evaluate(f"()=>{{const r=document.querySelector('#r');r.value={v};r.dispatchEvent(new Event('input'))}}")
+        assert p.evaluate("S.r") == v and "▲現在" in p.locator("#rhist").text_content()
+        clean(p, f"選區畫法 {v}")
+        fits(p, f"選區畫法 {v}")
+        assert p.evaluate("[...document.querySelectorAll('#rband text,#rhist text')].every(t=>{const a=t.getBoundingClientRect(),b=t.ownerSVGElement.getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1})")
+    assert p.locator("#rband circle").count() == 8 and p.locator("#rtbl tr").count() == 5
+    scan(p, "選區畫法")
+    p.goto("about:blank")
+    p.goto(base + "seats.html#y=2024&r=-12")
+    until(p, "S.r===-12")

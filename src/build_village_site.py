@@ -1,7 +1,7 @@
 """村里地圖（site/village.html）的資料：一個縣市三個檔，點了才載入：
 site/village/<縣市代碼>.js 是界線與最新一屆里長，先載入就看得到地圖；<縣市代碼>-r.js 是 2024 總統與歷屆里長，隨後補上；<縣市代碼>-p.js 是 2012–2020 總統與 2024 政黨票，看得到的時候才載入（格式見 village_history.py）。
 
-要先有 build_village_geo.py（界線）、prepare_village_detail.py（里長）、cartogram.py（鄉鎮全名）的輸出。用法：python src/build_village_site.py
+要先有 build_village_geo.py（界線）、build_village_lisa.py（群聚檢定）、prepare_village_detail.py（里長）、cartogram.py（鄉鎮全名）的輸出。用法：python src/build_village_site.py
 
 VILLAGES("63000", {
   n: 縣市, cand: [[總統候選人, 政黨序號]×3（依號次）], cycles: [里長輪次], party: [[名稱, 簡稱, 顏色]],
@@ -9,7 +9,8 @@ VILLAGES("63000", {
   towns: {鄉鎮鍵: {n: 全名, v: [村里名], r: {最新輪次: [里長，格式見 prepare_village_detail.py 的 pack()]}}}
 })
 VILLAGES_R("63000", {
-  towns: {鄉鎮鍵: {p: [2024 總統：[三人得票, 有效票, 投票數, 選舉人數] 或 0（沒有資料）；合併計票的多一項：合併的村里名], r: {其他輪次}}},
+  towns: {鄉鎮鍵: {p: [2024 總統：[三人得票, 有效票, 投票數, 選舉人數] 或 0（沒有資料）；合併計票的多一項：合併的村里名], r: {其他輪次}, g: 2024 群聚類型兩串（build_village_lisa.py）}},
+  g: {perms, n, count} 群聚檢定的全台數字,
   left: {"P": [[鄉鎮全名, 名稱, 有效票]], 輪次: [[鄉鎮全名, 村里名]]}   有開票但現在的村里界畫不出來的
 })
 names.js 是搜尋用的全台名單，點進搜尋框才載入：VILLAGE_NAMES({縣市代碼: {鄉鎮鍵: [全名, "村里,村里"]}})
@@ -28,6 +29,7 @@ from prepare_town import norm, town_key
 from prepare_village import code_to_county, first
 from prepare_village_detail import pack, private
 
+LISA = ROOT / "dist" / "village-lisa.json"
 GEO, OUT = ROOT / "dist" / "village-geo", ROOT / "site" / "village"
 OTHER = "#b9a98a"  # 沒有專屬顏色的政黨與無黨籍，同首頁
 JOIN = "、"
@@ -217,6 +219,13 @@ def history(towns: dict[str, dict], cands24: list[tuple[str, str]]) -> dict[str,
 
 def main() -> None:
     out = build()
+    near = slices.read(LISA)
+    for county, (first_part, more) in out.items():
+        more["g"] = {k: near[k] for k in ("perms", "n", "count")}
+        for tk, t in more["towns"].items():
+            t["g"] = near["towns"][county][tk]
+            if any(len(s) != len(first_part["towns"][tk]["v"]) for s in t["g"]):
+                raise SystemExit(f"{county}{tk}：群聚檢定的村里數不對，要重跑 build_village_lisa.py")
     past = history({c: x for c, (x, _) in out.items()}, president()[0])
     out = {c: (*two, past[c]) for c, two in out.items()}
     OUT.mkdir(parents=True, exist_ok=True)

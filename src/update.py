@@ -128,6 +128,7 @@ def main() -> int:
         run(s)
     if (PROCESSED.parent / "raw" / "village_geo").exists():  # 村里界約 50 MB，要先手動跑 fetch_village_map.py
         run("build_village_geo")
+        run("build_village_lisa")
         run("build_village_site")
         run("build_bellwether")
         run("build_flow")
