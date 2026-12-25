@@ -259,7 +259,7 @@ function pick(c){if(S.c===ALL){S.c=c.x.n;S.t=c.k;S.v=c.n;render(true);rest(turn)
 $("#c").onchange=e=>{Object.assign(S,{c:e.target.value,t:"",v:""});open()};
 $("#t").onchange=e=>{S.t=e.target.value;S.v="";render(true)};
 $("#v").onchange=e=>{S.v=e.target.value;render(true);rest(turn)};
-const press=(id,k)=>$(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;S[k==="y"&&isP()?"py":k]=b.dataset[k];const x=$(id).scrollLeft;render(false);rest(turn);$(id).scrollLeft=x;$(`${id} [data-${k}="${S[k]}"]`)?.focus({preventScroll:true})};press("#m","m");press("#y","y");press("#g","g");
+const press=(id,k)=>$(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset[k];S[k==="y"&&isP()?"py":k]=v;const x=$(id).scrollLeft;render(false);rest(turn);$(id).scrollLeft=x;$(`${id} [data-${k}="${v}"]`)?.focus({preventScroll:true})};press("#m","m");press("#y","y");press("#g","g");
 
 /* ---- 搜尋：全台村里名單另外一個檔，點進搜尋框才載入 ---- */
 let names=null,asked=null,found=[],cur=0;
