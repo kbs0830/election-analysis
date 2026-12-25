@@ -64,6 +64,7 @@ footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid 
     <div class="row scroll" id="y" role="group" aria-label="年份"></div>
     <div class="row scroll" id="g" role="group" aria-label="看哪一黨"></div>
   </div>
+  <a id="file" hidden></a>
   <div class="grid">
     <div>
       <div class="map" id="map">
@@ -234,7 +235,7 @@ function trend(c){   // 四屆總統得票率：國民黨、民進黨兩條線�
 function both(c){const p=votes(c,"2024"),q=c.t.h.pv[c.i];if(!p||!q)return"";
   return`<h3>2024 總統票與政黨票</h3><table><tr><td class="h">政黨</td><td class="h n">總統</td><td class="h n">政黨票</td><td class="h n">差</td></tr>${cands(c.x,"2024").map((k,i)=>{const d=diff(c,"split","2024",k[1]);return`<tr><td><span class="dot" style="${sw(k[1],k[3])}"></span>${esc(k[2])}</td><td class="n">${pct(p[i],p[3])}</td><td class="n">${pct(q[i],q[3])}</td><td class="n">${d===null?"—":signed(d)}</td></tr>`}).join("")}</table>`}
 let saved="";
-function save(){const q=new URLSearchParams();q.set("c",S.c);if(S.t)q.set("t",S.t);if(S.v)q.set("v",S.v);if(S.m!=="party")q.set("m",S.m);if(!isP()&&S.y!=="2026")q.set("y",S.y);if(isP()&&S.m!=="split"&&S.py!=="2024")q.set("y",S.py);if(cmp()||S.m==="lisa")q.set("g",S.g);saved=q.toString();history.replaceState(null,"",location.pathname+"#"+saved)}
+function save(){const its=own(DATA[S.c]||{towns:{}},S.t);PREF.file(its?S.c+"/"+S.t:"",its?S.c+its.n:"");const q=new URLSearchParams();q.set("c",S.c);if(S.t)q.set("t",S.t);if(S.v)q.set("v",S.v);if(S.m!=="party")q.set("m",S.m);if(!isP()&&S.y!=="2026")q.set("y",S.y);if(isP()&&S.m!=="split"&&S.py!=="2024")q.set("y",S.py);if(cmp()||S.m==="lisa")q.set("g",S.g);saved=q.toString();history.replaceState(null,"",location.pathname+"#"+saved)}
 const mine=()=>S.t?cells.filter(c=>c.k===S.t):cells;
 function home(){fit(cells);min=V.s;frame(mine().filter(c=>S.c!==ALL||!["金門縣","連江縣","澎湖縣"].includes(c.x.n)))}
 function tidy(){if(S.m==="lisa"){S.py="2024";if(S.g.startsWith(TPP))S.g=KMT}else S.g=S.g.split("*")[0];if(S.m==="swing"){if(S.py==="2012")S.py="2016";if(S.g===TPP)S.g=KMT}}   // 消長要有前一屆；民眾黨 2024 年第一次參選

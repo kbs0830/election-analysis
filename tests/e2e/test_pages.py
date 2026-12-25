@@ -356,7 +356,7 @@ def test_width_and_accessibility(tab, base, width):
 
 
 # ---------- 深色、色盲友善 ----------
-PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
+PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "profile.html": "document.querySelectorAll('#trend svg path').length>7", "catalog.html": "document.querySelectorAll('#list article').length===13", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
          "village.html#c=" + quote("新竹市"): "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full"}
 
 
@@ -391,6 +391,8 @@ def test_theme_buttons(tab, base, url):
     p.emulate_media(color_scheme="light")
     until(p, "document.documentElement.dataset.theme==='light'")
     legend = "(e=>e.innerHTML+[...e.querySelectorAll('i')].map(i=>getComputedStyle(i).backgroundColor))(document.querySelector('#legend')||document.querySelector('#arc')||document.querySelector('.legend'))"
+    if "catalog" in url:  # 沒有圖表，只看底色
+        legend = "getComputedStyle(document.querySelector('pre')).backgroundColor"
     before = p.evaluate(legend)
     p.click("[data-pref=theme]")
     assert p.evaluate("getComputedStyle(document.body).backgroundColor") == dark and p.evaluate(legend) != before
@@ -398,7 +400,7 @@ def test_theme_buttons(tab, base, url):
     until(p, PAGES[url])
     assert p.evaluate("first") == dark
     p.click("[data-pref=theme]")
-    if "twins" not in url and "bellwether" not in url and "flow" not in url and "history" not in url and "model" not in url and "redraw" not in url and "referendum" not in url:  # 這幾頁的圖例只有一種色系，沒有政黨色
+    if "twins" not in url and "bellwether" not in url and "flow" not in url and "history" not in url and "model" not in url and "redraw" not in url and "referendum" not in url and "catalog" not in url:  # 這幾頁的圖例只有一種色系，沒有政黨色
         p.click("[data-pref=cvd]")
         assert p.evaluate(legend) != before
         p.click("[data-pref=cvd]")
@@ -746,6 +748,55 @@ def test_map_keeps_one_tab_stop(tab, base, page):
         assert p.locator("#svg path[tabindex='0']").count() == 1 and p.evaluate("document.activeElement.tabIndex") == 0, k
 
 
+def test_profile_every_town(tab, base):
+    """368 個鄉鎮都畫得出來，沒有漏字；網址放得進 QR Code。"""
+    p = tab()
+    p.goto(base + "profile.html#t=" + quote("金門縣/烏坵"))
+    until(p, PAGES["profile.html"])
+    assert "金門縣烏坵鄉" in p.inner_text("#name")
+    bad = p.evaluate("""F.towns.map((t,i)=>{me=i;draw();const s=document.querySelector('main').textContent+document.querySelector('#trend').innerHTML+document.querySelector('#box').innerHTML;
+      return /NaN|undefined|null|Infinity/.test(s)||!document.querySelector('#qr path')?t.k:''}).filter(Boolean)""")
+    assert bad == []
+
+
+def test_profile_prints_on_white_a4(tab, base):
+    p = tab()
+    p.emulate_media(color_scheme="dark")
+    p.goto(base + "profile.html#t=" + quote("高雄市/鳳山"))
+    until(p, PAGES["profile.html"])
+    pdf = p.pdf(prefer_css_page_size=True, print_background=True)
+    assert 1 < len(re.findall(rb"/Type\s*/Page\b", pdf)) <= 3 and re.search(rb"/MediaBox\s*\[\s*0 0 59[45][.\d]* 84[12]", pdf)
+    p.emulate_media(media="print", color_scheme="dark")
+    assert p.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(255, 255, 255)" and not p.is_visible("#print")
+
+
+@pytest.mark.parametrize("url", ["twins.html#t=", "flow.html#t=", "history.html#t=", "model.html#t=", "referendum.html#t=", "bellwether.html#t=", "village.html#c=" + quote("高雄市") + "&t=", "index.html#ds=P&y=2024&c=" + quote("高雄市") + "&u="])
+def test_every_page_opens_the_profile(tab, base, url):
+    p = tab()
+    p.goto(base + url + quote("鳳山" if "c=" in url else "高雄市/鳳山"))
+    if "index" in url:
+        p.locator("a.go[href*='profile.html']").first.wait_for()
+        p.locator("a.go[href*='profile.html']").first.click()
+    else:
+        p.wait_for_selector("#file:not([hidden])")
+        assert "鳳山區" in p.inner_text("#file")
+        p.click("#file")
+    until(p, PAGES["profile.html"])
+    assert "高雄市鳳山區" in p.inner_text("#name")
+
+
+def test_catalog_citations(tab, base):
+    p = tab()
+    p.goto(base + "catalog.html")
+    until(p, PAGES["catalog.html"])
+    p.select_option("#what", "0")
+    for style, want in (("apa", "president_town.csv"), ("bib", "@misc{election_tw_president_town,"), ("news", "資料來源：中央選舉委員會；")):
+        p.select_option("#style", style)
+        assert want in p.inner_text("#cite")
+    p.click("#copy")
+    p.wait_for_function("document.querySelector('#done').textContent!==''")
+
+
 def test_referendum(tab, base):
     """換案子、換地方：地圖、排行、總表、網址一起變。"""
     p = tab()
@@ -825,7 +876,7 @@ def test_lisa_correction(tab, base):
 
 
 # ---------- 安全規則 ----------
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog"])
 def test_injected_code_is_blocked(tab, base, page):
     """就算有人把程式塞進網頁，也不會執行：<script>、onerror=、javascript: 連結三種都試。"""
     p = tab()
@@ -841,7 +892,7 @@ def test_injected_code_is_blocked(tab, base, page):
 BAD = quote('"><img src=x onerror=alert(1)><svg/onload=alert(1)>')
 
 
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog"])
 def test_bad_links_do_not_inject(tab, base, page):
     """網址裡每個參數都塞 HTML：不能變成元素，頁面照常開。"""
     p = tab()
@@ -870,7 +921,7 @@ def test_privacy_note_is_true(tab, base):
     p, out = tab(), []
     p.on("request", lambda r: r.url.startswith((base, "data:", "blob:")) or out.append(r.url))
     stored = "[Object.keys(localStorage).sort(),Object.keys(sessionStorage),document.cookie]"
-    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum"):
+    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog"):
         p.goto(base + page + ".html")
         until(p, "document.readyState==='complete'")
         p.wait_for_timeout(500)
@@ -937,7 +988,7 @@ def test_home_links_to_other_pages(tab, base, width):
     p.goto(base + "index.html")
     until(p, PAGES["index.html"])
     links = p.locator("footer nav a")
-    assert links.count() == 9 and all(links.nth(i).is_visible() for i in range(9))
+    assert links.count() == 11 and all(links.nth(i).is_visible() for i in range(11))
     assert p.evaluate("getComputedStyle(document.querySelector('footer nav')).borderRadius") == "0px"
 
 

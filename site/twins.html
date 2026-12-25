@@ -65,6 +65,7 @@ footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid 
     <label><input type="checkbox" data-k="P"> 總統</label><label><input type="checkbox" data-k="L"> 立委政黨票</label><label><input type="checkbox" data-k="R"> 公投</label>
   </div>
   <p class="ans" id="ans" aria-live="polite"></p>
+  <a id="file" hidden></a>
   <div class="grid">
     <div>
       <div class="map"><svg id="svg" role="group" aria-label="全台鄉鎮市區與選定地點的投票差距，方向鍵移動，Enter 選取"></svg></div>
@@ -97,7 +98,7 @@ let STEPS;const steps=()=>STEPS=[3,6,10,15,1e9].map((v,i)=>[v,PREF.seq[4-i]]),co
 const S={me:0,vs:null,kinds:"PLR",out:false,far:false,from:""};let dist=[],rank=[],order=[];
 const at=k=>T.towns.findIndex(t=>t[0]===k);
 function read(){const h=location.hash.slice(1);const q=new URLSearchParams(h),i=at(q.get("t"));S.me=i<0?at("台北市/大安"):i;const k=[..."PLR"].filter(x=>(q.get("k")||"PLR").includes(x)).join("");S.kinds=k||"PLR";S.out=q.get("x")==="1";const v=at(q.get("v"));S.vs=v<0||v===S.me||(S.out&&county(v)===county(S.me))?null:v;S.far=q.get("o")==="1";S.from=q.get("f")==="2016"?"2016":""}
-function save(){const q=new URLSearchParams({t:T.towns[S.me][0]});if(S.vs!==null&&S.vs!==order[0])q.set("v",T.towns[S.vs][0]);if(S.kinds!=="PLR")q.set("k",S.kinds);if(S.out)q.set("x","1");if(S.far)q.set("o","1");if(S.from)q.set("f",S.from);history.replaceState(null,"","#"+decodeURIComponent(String(q)))}
+function save(){PREF.file(T.towns[S.me][0],full(S.me));const q=new URLSearchParams({t:T.towns[S.me][0]});if(S.vs!==null&&S.vs!==order[0])q.set("v",T.towns[S.vs][0]);if(S.kinds!=="PLR")q.set("k",S.kinds);if(S.out)q.set("x","1");if(S.far)q.set("o","1");if(S.from)q.set("f",S.from);history.replaceState(null,"","#"+decodeURIComponent(String(q)))}
 function draw(){
   const races=T.races.filter(r=>r.d>=S.from);dist=T.towns.map((_,i)=>average(races,S.kinds,S.me,i));
   rank=T.towns.map((_,i)=>i).filter(i=>i!==S.me&&!(S.out&&county(i)===county(S.me))).sort((a,b)=>dist[a]-dist[b]);

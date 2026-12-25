@@ -73,6 +73,7 @@ details{margin:0 0 12px}summary{cursor:pointer;min-height:44px;display:flex;alig
         <select id="c" aria-label="縣市"></select><select id="u" aria-label="鄉鎮市區"></select>
       </div>
       <p class="ans" id="ans" aria-live="polite"></p>
+      <a id="file" hidden></a>
       <div class="card map"><svg id="svg" role="group" aria-label="全台鄉鎮市區，方向鍵移動，Enter 選取"></svg></div>
       <div class="legend" id="legend"></div>
       <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
@@ -113,7 +114,7 @@ const STEP=()=>S.m==="e"?[-5,-2.5,-1,1,2.5,5]:[-15,-8,-3,3,8,15],val=i=>S.m==="e
 const color=i=>PREF.div[STEP().filter(s=>val(i)>=s).length];
 const tell=i=>`${full(i)}：同意 ${f1(F.y[S.k][i]/10)}%，比藍綠版圖預期${gap(F.e[S.k][i]/10)}`,gap=x=>Math.abs(x)<.05?"一樣":`${x>0?"高":"低"} ${f1(Math.abs(x))} 個百分點`;
 function read(){const q=new URLSearchParams(location.hash.slice(1)),k=C.findIndex(c=>c.id===q.get("k"));S.k=k<0?C.findIndex(c=>c.id==="2018-14"):k;S.m=q.get("m")==="y"?"y":"e";S.me=TI.get(q.get("t")||"")??null}
-function save(){const q=new URLSearchParams();if(C[S.k].id!=="2018-14")q.set("k",C[S.k].id);if(S.m!=="e")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+function save(){PREF.file(S.me===null?"":F.towns[S.me][0],S.me===null?"":full(S.me));const q=new URLSearchParams();if(C[S.k].id!=="2018-14")q.set("k",C[S.k].id);if(S.m!=="e")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
 const NS="http://www.w3.org/2000/svg",svg=$("#svg"),PATHS=[];svg.setAttribute("viewBox",F.vb.join(" "));
 F.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.append(document.createElementNS(NS,"title"));p.setAttribute("role","button");PATHS.push(p);svg.append(p)});
 

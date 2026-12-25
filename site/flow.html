@@ -67,6 +67,7 @@ footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid 
     <select id="c" aria-label="縣市"></select><select id="u" aria-label="鄉鎮市區"></select>
   </div>
   <p class="ans" id="ans" aria-live="polite"></p>
+  <a id="file" hidden></a>
   <div class="grid">
     <div>
       <div class="card map"><svg id="svg" role="group" aria-label="全台鄉鎮市區票數變化，方向鍵移動，Enter 選取"></svg></div>
@@ -121,7 +122,7 @@ const STEP=[-30,-15,-5,5,15,30],LAB=["少 30 以上","少 15–30","少 5–15",
 const big=r=>[0,1,2].reduce((m,j)=>Math.abs(r.v[j])>Math.abs(r.v[m])?j:m,0),MAIN=()=>[PREF.none,PREF.yes,PREF.no];
 const color=r=>S.m==="b"?MAIN()[big(r)]:!r.r?PREF.none:PREF.div[STEP.filter(s=>r.r[MET[S.m]]>=s).length];
 function read(){const h=location.hash.slice(1);const q=new URLSearchParams(h),pick=(x,y)=>y.includes(x)?x:y[0];S.y=pick(q.get("y"),PAIRS);S.p=pick(q.get("p"),["d","k"]);S.m=pick(q.get("m"),["s","t","e","a","b"]);S.f=pick(q.get("f"),F.flows.map(f=>f.id));S.me=TI.get(q.get("t"))??null}
-function save(){const q=new URLSearchParams();if(S.y!==PAIRS[0])q.set("y",S.y);if(S.p!=="d")q.set("p",S.p);if(S.m!=="s")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);if(S.f!==F.flows[0].id)q.set("f",S.f);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+function save(){PREF.file(S.me===null?"":F.towns[S.me][0],S.me===null?"":full(S.me));const q=new URLSearchParams();if(S.y!==PAIRS[0])q.set("y",S.y);if(S.p!=="d")q.set("p",S.p);if(S.m!=="s")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);if(S.f!==F.flows[0].id)q.set("f",S.f);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
 const NS="http://www.w3.org/2000/svg",svg=$("#svg"),PATHS=[];svg.setAttribute("viewBox",F.vb.join(" "));
 F.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.append(document.createElementNS(NS,"title"));p.setAttribute("role","button");PATHS.push(p);svg.append(p)});
 const tell=(r,i)=>`${full(i)}：${S.m==="b"?PART[big(r)]:!r.r?`前一屆不到 ${FEW} 票，不算比例`:sg(r.r[MET[S.m]],f1)+" 票／每 100 票"}`;

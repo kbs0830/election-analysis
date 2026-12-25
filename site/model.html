@@ -66,6 +66,7 @@ details{margin:0 0 12px}summary{cursor:pointer;min-height:44px;display:flex;alig
     <select id="c" aria-label="縣市"></select><select id="u" aria-label="鄉鎮市區"></select>
   </div>
   <p class="ans" id="ans" aria-live="polite"></p>
+  <a id="file" hidden></a>
   <div class="grid">
     <div>
       <div class="card map"><svg id="svg" role="group" aria-label="全台鄉鎮市區，方向鍵移動，Enter 選取"></svg></div>
@@ -107,7 +108,7 @@ const mean=()=>P().y.reduce((a,b)=>a+b,0)/368,val=i=>S.m==="u"?P().u[i]:P().y[i]
 const color=i=>PREF.div[STEP().filter(s=>val(i)>=s).length];
 const tell=i=>`${full(i)}：${S.m==="u"?`鄰近效應 ${sg(P().u[i])} 個百分點`:`${NAME[S.p]} ${f1(P().y[i])}%`}`;
 function read(){const h=location.hash.slice(1);const q=new URLSearchParams(h);S.p=Math.max(0,["d","k","t"].indexOf(q.get("p")||"d"));S.m=q.get("m")==="y"?"y":"u";S.me=TI.get(q.get("t")||"")??null}
-function save(){const q=new URLSearchParams();if(S.p)q.set("p","dkt"[S.p]);if(S.m!=="u")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+function save(){PREF.file(S.me===null?"":F.towns[S.me][0],S.me===null?"":full(S.me));const q=new URLSearchParams();if(S.p)q.set("p","dkt"[S.p]);if(S.m!=="u")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
 const NS="http://www.w3.org/2000/svg",svg=$("#svg"),PATHS=[];svg.setAttribute("viewBox",F.vb.join(" "));
 F.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.append(document.createElementNS(NS,"title"));p.setAttribute("role","button");PATHS.push(p);svg.append(p)});
 

@@ -1,0 +1,3 @@
+# 目錄裡有 SHA-256，換行不能被改掉
+site/download/*.csv -text
+site/history/*.csv -text

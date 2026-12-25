@@ -142,13 +142,13 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     t = town_names()
     with open(OUT / "towns.csv", "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["縣市", "鄉鎮市區", "從哪次選舉起", "當時的名稱"])
         w.writerows((k[0], h[-1][1].removeprefix(k[0]), *x) for k, h in sorted(t.items()) for x in h)
     r = rosters()
     v = villages(r)
     with open(OUT / "villages.csv", "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["前一次選舉", "後一次選舉", "最早在哪次選舉看到改變", "縣市", "鄉鎮市區", "之前", "之後", "判斷", "依據"])
         w.writerows((*x[:4], t[x[3], x[4]][-1][1].removeprefix(x[3]), *x[5:]) for x in v)
     print("鄉鎮", len(t), "名稱變過", sum(len(h) > 1 for h in t.values()), "合併", [k for k, h in t.items() if any("＋" in n for _, n in h)])

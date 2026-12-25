@@ -16,7 +16,7 @@
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外九頁：村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外十一頁：鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -101,6 +101,7 @@ node src\og_image.mjs
 .venv\Scripts\python src\prepare_demographics.py
 .venv\Scripts\python src\bym2.py                   # 社經條件加鄰近效應的模型 → site/model-data.js（約 20 秒；要先有 cartogram.py 的輸出）
 .venv\Scripts\python src\build_referendum.py       # 23 案公投跟藍綠版圖的關係 → site/referendum-data.js（約 5 秒；同上）
+.venv\Scripts\python src\build_profile.py          # 一鄉鎮一份檔案、可下載的 CSV 與目錄（約 5 秒；最後跑）
 .venv\Scripts\python src\swing.py                  # 得票消長、波動指數、同日分裂投票
 .venv\Scripts\python src\cartogram.py              # 六角格、人口圓、全台鄉鎮底圖
 .venv\Scripts\python src\spatial_econ.py           # Moran's I、LISA（10 萬次置換＋多重比較校正，約 40 秒）、加權迴歸與殘差
@@ -213,6 +214,14 @@ node src\og_image.mjs
 - 23 案的主成分取兩個（占 74%）再轉軸：第一軸是藍綠（跟民進黨得票率相關 0.98），第二軸主要是同性婚姻與性平教育。只用 2018 年以後、或每個投票日一樣重，結果幾乎不變。
 - 鄉鎮的關係，不能推到個人，也看不出誰影響誰；題目每次不同，投票率的差別不全是有沒有綁大選造成的。
 
+## 鄉鎮檔案與開放資料目錄
+
+`src/build_profile.py` 把各頁算好的結果整理成一鄉鎮一份 → `site/profile.html#t=高雄市/鳳山`，可以印成 2 頁 A4，附 QR Code（在頁面裡產生，沒有用外部服務）。
+
+- 沒有另外做研究；百分位、章魚哥名次、外縣市雙胞胎在這裡算，算法同原本那一頁。
+- 縣市長、議員、區域立委：那個黨在當地沒有候選人時線會斷開，不是 0%。
+- `site/catalog.html`、線上的 `data/catalog.json`：13 個 CSV 的年份、欄位、SHA-256 與引用格式。檔案在 `site/download/`、`site/history/`；`.gitattributes` 讓換行不被改掉，不然 SHA-256 會對不上。
+
 ## 存圖與下載資料
 
 首頁、村里、雙胞胎的地圖下面可以存圖卡（2160px 寬的 PNG、SVG；村里地圖是畫布，只有 PNG）與下載目前畫面的表格（CSV、JSON）。程式在 `site/export.js`，按了才載入；內容由各頁的 `exportSpec()` 給。CSV 是 UTF-8 BOM、RFC 4180，文字開頭是 `=`、`+`、`-`、`@` 會加 `'`，避免試算表當成公式；欄位說明在 JSON 的 `fields`。
@@ -222,7 +231,7 @@ node src\og_image.mjs
 ```powershell
 .venv\Scripts\pip install -r requirements-e2e.txt
 .venv\Scripts\python -m pytest --ignore=tests/e2e   # 資料與發布檔
-$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 十個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
+$env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 十二個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
 ```
 
 推上 GitHub 時 CI 會自動跑這兩組。瀏覽器測試包含每個資料集 × 指標 × 地圖形式、每個縣市的村里地圖、亂寫的網址、320／375px 寬度與 WCAG 2.2 AA 掃描（axe-core）。

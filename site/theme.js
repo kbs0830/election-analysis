@@ -25,6 +25,8 @@ const P=window.PREF={dark:false,cvd:false,contrast,mix,
   /* 三色混合（OKLab）：w＝三個權重、加起來是 1；三個一樣多時是中間的灰 */
   blend:w=>{const c=P.trio.map(lab),g=lab(P.div[3]),t=Math.min(1,Math.hypot(...w.map(v=>v-1/3))*2.4);return unlab(g.map((v,i)=>v+(c.reduce((s,x,j)=>s+x[i]*w[j],0)-v)*t))},
   kind:name=>!P.cvd||name==null?"":KIND[name]??"grid",
+  /* 「看完整檔案」的連結：k＝縣市/鍵，沒有選鄉鎮就藏起來 */
+  file(k,name){const a=/** @type {any} */(document.querySelector("#file"));a.hidden=!k;a.href="profile.html#t="+k;a.textContent=`看${name}的完整檔案 →`},
   ink:c=>lum(c)>.18?"#000000":"#ffffff",
   /* 色塊的 style：顏色加網紋 */
   swatch(name,c){const k=P.kind(name),i=k&&P.ink(c)+"99",l=(a,w)=>`repeating-linear-gradient(${a}deg,#0000 0 ${w}px,${i} ${w}px ${w+1.3}px)`;

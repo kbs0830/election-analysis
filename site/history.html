@@ -63,6 +63,7 @@ details{margin:0 0 12px}summary{cursor:pointer;min-height:44px;display:flex;alig
     <select id="c" aria-label="縣市"></select><select id="u" aria-label="鄉鎮市區"></select>
   </div>
   <p class="ans" id="ans" aria-live="polite"></p>
+  <a id="file" hidden></a>
   <div class="grid">
     <div>
       <div class="card map"><svg id="svg" role="group" aria-label="全台鄉鎮市區走勢，方向鍵移動，Enter 選取"></svg></div>
@@ -111,7 +112,7 @@ const KIND=t=>t?(t[4]>0?(t[3]?6:4):(t[3]?0:2)):3,TLAB={6:"往上，比較穩固"
 const color=i=>S.m==="t"?(F.turn[i]?PREF.div[KIND(F.turn[i])]:PREF.none):PREF.div[STEP.filter(s=>CH[i]>=s).length];
 const turnText=t=>`${YS[t[0]]} 年起跟全國比${t[4]>0?"變高":"變低"}`,tell=i=>`${full(i)}：${S.m==="t"?(F.turn[i]?turnText(F.turn[i])+(F.turn[i][3]?"（比較穩固）":""):"看不出明顯轉向"):`跟全國比，後三屆比前三屆${CH[i]>=0?"高":"低"} ${f1(Math.abs(CH[i]))} 個百分點`}`;
 function read(){const h=location.hash.slice(1);const q=new URLSearchParams(h);S.m=q.get("m")==="t"?"t":"c";S.me=TI.get(q.get("t")||"")??null}
-function save(){const q=new URLSearchParams();if(S.m!=="c")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+function save(){PREF.file(S.me===null?"":F.towns[S.me][0],S.me===null?"":full(S.me));const q=new URLSearchParams();if(S.m!=="c")q.set("m",S.m);if(S.me!==null)q.set("t",F.towns[S.me][0]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
 const NS="http://www.w3.org/2000/svg",svg=$("#svg"),PATHS=[];svg.setAttribute("viewBox",F.vb.join(" "));
 F.shape.forEach((d,i)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.append(document.createElementNS(NS,"title"));p.setAttribute("role","button");PATHS.push(p);svg.append(p)});
 const FIRST=TI.get("嘉義縣/布袋")??0;   // 還沒選地方時，折線圖拿來當例子

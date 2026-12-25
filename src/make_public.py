@@ -24,7 +24,7 @@ from paths import ROOT
 SITE, DEPLOY = ROOT / "site", ROOT / "deploy"
 URL = "https://election.kbs0830.com/"
 NAME = "台灣選舉地圖"
-PAGES = {"index.html": "", "twins.html": "twins", "seats.html": "seats", "village.html": "village", "bellwether.html": "bellwether", "flow.html": "flow", "history.html": "history", "model.html": "model", "redraw.html": "redraw", "referendum.html": "referendum"}  # 檔名 → 網址路徑，也是 sitemap 的內容
+PAGES = {"index.html": "", "twins.html": "twins", "seats.html": "seats", "village.html": "village", "bellwether.html": "bellwether", "flow.html": "flow", "history.html": "history", "model.html": "model", "redraw.html": "redraw", "referendum.html": "referendum", "profile.html": "profile", "catalog.html": "catalog"}  # 檔名 → 網址路徑，也是 sitemap 的內容
 CREDIT = ('<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com）</a> · <a href="https://kbs0830.com/tools">其他工具</a> · <a href="https://kbs0830.com/privacy">隱私權</a>'
           # 下面這兩句要跟程式一致，tests/e2e 的 test_privacy_note_is_true 會實際檢查
           '<br>隱私：按過「深色模式」或「色盲友善」後，這兩個設定會記在你自己的瀏覽器裡，不會傳出去；除此之外不存東西，也不用 cookie。'
@@ -192,7 +192,7 @@ def updated(*names: str) -> str:
 
 
 def search_files() -> dict[str, bytes]:
-    src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "seats.html": ("seats.html", "seats-data.js"), "village.html": ("village.html", "village"), "bellwether.html": ("bellwether.html", "bellwether-data.js", "bellwether-village.js"), "flow.html": ("flow.html", "flow-data.js"), "history.html": ("history.html", "history-data.js", "history"), "model.html": ("model.html", "model-data.js"), "redraw.html": ("redraw.html", "redraw-data.js"), "referendum.html": ("referendum.html", "referendum-data.js")}
+    src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "seats.html": ("seats.html", "seats-data.js"), "village.html": ("village.html", "village"), "bellwether.html": ("bellwether.html", "bellwether-data.js", "bellwether-village.js"), "flow.html": ("flow.html", "flow-data.js"), "history.html": ("history.html", "history-data.js", "history"), "model.html": ("model.html", "model-data.js"), "redraw.html": ("redraw.html", "redraw-data.js"), "referendum.html": ("referendum.html", "referendum-data.js"), "profile.html": ("profile.html", "profile-data.js"), "catalog.html": ("catalog.html", "catalog-data.js")}
     urls = "".join(f"  <url><loc>{URL}{path}</loc>{f'<lastmod>{d}</lastmod>' if (d := updated(*src[n])) else ''}</url>\n" for n, path in PAGES.items())
     return {"robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {URL}sitemap.xml\n".encode(),
             "sitemap.xml": f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'.encode(),
@@ -234,6 +234,15 @@ def bellwether() -> dict[str, bytes]:
     return {**out, "bellwether.html": html.replace(mark, f's.src="{name}?v={quote(s[:8], safe="")}";s.integrity="sha256-{s}"').encode(), name: data}
 
 
+def catalog() -> dict[str, bytes]:
+    """開放資料目錄：頁面、給程式讀的 data/catalog.json、可下載的 CSV。每個檔的 SHA-256 要跟目錄寫的一樣。"""
+    c = read_js((SITE / "catalog-data.js").read_text(encoding="utf-8"))[1]
+    csv = {x["file"]: (SITE / x["file"]).read_bytes() for x in c["files"]}
+    if bad := [x["file"] for x in c["files"] if hashlib.sha256(csv[x["file"]]).hexdigest() != x["sha256"]]:
+        raise SystemExit(f"{bad} 跟目錄的 SHA-256 不符，先跑 build_profile.py")
+    return {**single("catalog"), **csv, "data/catalog.json": json.dumps(c, ensure_ascii=False, indent=1).encode()}
+
+
 def village() -> dict[str, bytes]:
     """村里地圖：獨立一頁，一個縣市三個資料檔，點了才載入。每個檔的雜湊寫進頁面。"""
     files = {f"village/{f.name}": f.read_bytes() for f in sorted((SITE / "village").glob("*.js"))}
@@ -269,14 +278,14 @@ def main() -> None:
         (public / "data" / f"{n}.js").write_bytes(b)
     sums = {n: sri(b) for n, b in raw.items()}
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
-    files = {"index.html": inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode(), **single("twins"), **single("seats", "redraw"), **bellwether(), **single("flow"), **single("history"), **single("model"), **single("redraw"), **single("referendum"), **{f"history/{f.name}": f.read_bytes() for f in sorted((SITE / "history").glob("*.csv"))}, **village(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}
+    files = {"index.html": inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode(), **single("twins"), **single("seats", "redraw"), **bellwether(), **single("flow"), **single("history"), **single("model"), **single("redraw"), **single("referendum"), **single("profile"), **catalog(), **{f"history/{f.name}": f.read_bytes() for f in sorted((SITE / "history").glob("*.csv"))}, **village(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}
     for n in [n for n in files if n.endswith(".html")]:
         files |= outside(n, files[n].decode())
     for n, b in files.items():
         (public / n).parent.mkdir(parents=True, exist_ok=True)
         (public / n).write_bytes(b)
     slices.dump(public / "data" / "meta.json", {**slices.source(), "sha256": {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in raw.items()}})
-    print(f"deploy/public：index.html、twins.html、seats.html、bellwether.html、flow.html、history.html、model.html、redraw.html、referendum.html、village.html、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
+    print(f"deploy/public：index.html、twins.html、seats.html、bellwether.html、flow.html、history.html、model.html、redraw.html、referendum.html、profile.html、catalog.html、village.html、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
 
 
 if __name__ == "__main__":

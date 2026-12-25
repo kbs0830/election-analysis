@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>開放資料目錄與引用格式</title>
+<meta name="description" content="下載整理好的台灣選舉資料：1994–2026 年總統、縣市長、立委、議員、公投的鄉鎮市區得票，2024 總統村里得票，附欄位說明、SHA-256 與引用格式。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:0 0 6px}
+h3{font-size:14.5px;font-weight:600;margin:14px 0 2px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.bar select,.bar input{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;max-width:100%}
+.bar input{flex:1 1 220px;min-width:0}
+.found button,.again{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+.ans{font-size:17px}b{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border-radius:10px;padding:10px}
+svg{display:block;width:100%}svg text{font:12.5px "Noto Sans TC","Microsoft JhengHei",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#luck{margin-bottom:8px}main>h2{margin-top:32px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid}
+.scroll{overflow-x:auto;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:4px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;white-space:nowrap}th{color:var(--muted);font-size:13px}td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal}
+td button{min-height:40px;border:0;background:none;padding:0;text-align:left;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+tr.me td{background:var(--surface);font-weight:600}tr.gap td{border-top:3px double var(--edge)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.map path{stroke:var(--card);stroke-width:.5px;vector-effect:non-scaling-stroke;cursor:pointer;fill-rule:evenodd}
+.map path.me{stroke:var(--text);stroke-width:2.6px}.map path:focus-visible{outline:none;stroke:var(--accent);stroke-width:4px}
+.map svg{height:auto;max-height:72svh}
+.legend i{border-radius:3px;border:0;width:14px;height:14px}
+.warn{border-left:4px solid var(--accent);background:var(--surface);padding:10px 14px;border-radius:0 8px 8px 0}
+details{margin:0 0 12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.scroll td:first-child,.scroll th:first-child{text-align:left}.scroll td:nth-child(2),.scroll th:nth-child(2){text-align:left}.scroll td{white-space:normal}
+article{border-top:1px solid var(--line);padding:14px 0 4px}article h3{margin:0;font-size:16px}article p{margin:0 0 4px}code{font:13px/1.6 Consolas,Menlo,monospace;overflow-wrap:anywhere}.dl{display:inline-block;padding:9px 0;margin-right:18px}
+pre{background:var(--surface);border-radius:8px;padding:12px 14px;margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;font:13.5px/1.7 Consolas,Menlo,"Noto Sans TC","Microsoft JhengHei",monospace}.copy{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>開放資料目錄</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。也可以直接下載 <a href="data/catalog.json">目錄 JSON</a>。</p></noscript>
+  <p class="sub">這個網站用的資料整理成 CSV，可以自由下載使用。</p>
+  <p class="ans" id="ans"></p>
+  <h2>怎麼引用</h2>
+  <div class="bar"><select id="what" aria-label="要引用哪一份"></select><select id="style" aria-label="引用格式"><option value="apa">APA</option><option value="bib">BibTeX</option><option value="news">媒體出處</option></select></div>
+  <pre id="cite" tabindex="0" role="region" aria-label="引用文字"></pre><button class="copy" id="copy">複製引用文字</button> <span id="done" role="status"></span>
+  <h2>檔案</h2><div id="list"></div>
+  <h2>授權</h2>
+  <p>資料依政府資料開放授權條款第 1 版提供，使用時要註明原始機關（中央選舉委員會、內政部、財政部）。網站的程式碼是 MIT 授權。標「推定」和「本站計算」的欄位是這個網站算的，不是官方資料。</p>
+  <footer>檔案都是 UTF-8（含 BOM）、逗號分隔。鄉鎮市區換成現在的名稱，升格、合併前的已對到現在的鄉鎮。SHA-256 可以用來確認下載的檔案沒有損壞。給程式讀的目錄：<a href="data/catalog.json">data/catalog.json</a>。<br>
+  資料：中央選舉委員會選舉資料庫；內政部戶政司；財政部財政資訊中心。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，非官方公告，以各機關公布的為準。</footer>
+</main>
+<script src="catalog-data.js"></script>
+<script>
+const $=s=>document.querySelector(s),F=window.CATALOG;
+if(!F){$("#ans").innerHTML='資料載入失敗。<button class="again" data-reload>重新整理</button>';throw new Error("catalog-data.js")}
+const kb=b=>b<1048576?Math.max(1,Math.round(b/1024))+" KB":(b/1048576).toFixed(1)+" MB",n0=x=>x.toLocaleString("en-US");
+$("#ans").innerHTML=`共 <b>${F.files.length}</b> 個檔案，${kb(F.files.reduce((a,f)=>a+f.bytes,0))}。`;
+$("#what").innerHTML='<option value="">整個網站</option>'+F.files.map((f,i)=>`<option value="${i}">${f.title}</option>`).join("");
+$("#list").innerHTML=F.files.map(f=>`<article><h3>${f.title}</h3><p class="note">${f.years} 年，${n0(f.rows)} 列，${kb(f.bytes)}。來源：${f.source}</p><a class="dl" href="${f.file}" download>下載 ${f.file.split("/").pop()}</a>
+<details><summary>欄位說明與 SHA-256</summary><div class="scroll" tabindex="0" role="region" aria-label="${f.title}的欄位"><table><tr><th>欄位</th><th>說明</th></tr>${f.fields.map(x=>`<tr><td>${x.name}</td><td>${x.description}</td></tr>`).join("")}</table></div><p><code>${f.sha256}</code></p></details></article>`).join("");
+function cite(){const f=F.files[$("#what").value],d=new Date(),y=d.getFullYear(),iso=`${y}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,title=f?`${f.title}（${f.years}）`:F.name,url=f?F.url+f.file:F.url,org="中央選舉委員會"+(f&&!/內政部/.test(f.source)?"":"、內政部、財政部");
+  $("#cite").textContent={apa:`PINGWEI LI. (${y}). ${title}${f?" [資料集]. "+F.name:" [網站]"}. ${y} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日讀取自 ${url}`,
+    bib:`@misc{election_tw_${f?f.file.split("/").pop().replace(".csv",""):"site"},\n  author       = {LI, PINGWEI},\n  title        = {${title}},\n  year         = {${y}},\n  howpublished = {${F.name}},\n  url          = {${url}},\n  urldate      = {${iso}}\n}`,
+    news:`資料來源：${org}；整理：${F.name}（election.kbs0830.com）`}[$("#style").value];$("#done").textContent=""}
+$("#what").onchange=$("#style").onchange=cite;$("#copy").onclick=async()=>{try{await navigator.clipboard.writeText($("#cite").textContent);$("#done").textContent="已複製"}catch{const r=document.createRange();r.selectNodeContents($("#cite"));getSelection().removeAllRanges();getSelection().addRange(r);$("#done").textContent="瀏覽器不讓網頁複製，已幫你選好文字，按 Ctrl+C（Mac 是 ⌘C）"}};cite();
+</script>
+</body>
+</html>
