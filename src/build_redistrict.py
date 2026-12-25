@@ -1,14 +1,15 @@
-"""高雄市 8 個立委選區換很多種畫法，看席次有多少來自票的分布、多少來自現在的界線 → site/redraw-data.js（席次頁用）
+"""六個直轄市的立委選區換很多種畫法，看席次有多少來自票的分布、多少來自現在的界線 → site/redraw-data.js（席次頁用）
 
 做法是 ReCom（重組式抽樣）：一次挑兩個相鄰選區合起來，隨機長一棵生成樹，再從人數平衡的地方剪成兩半，重複很多次。
 單位是村里（不切開村里）；合法的畫法要同時符合：
-  連通      每個選區自己連成一塊。沒有陸地鄰居的（旗津）接到最近的村里
+  連通      每個選區自己連成一塊。地圖上斷開但實際相通的另外接上，見 link()
   人數平衡  每區 2024 選舉人數跟平均差 ±15% 以內
-  行政區    被切開的行政區最多 SPLITS 刀（現行 1 刀：苓雅區）；生成樹先連完同一個行政區再往外連，所以會優先沿著行政區界剪
+  行政區    切開行政區的刀數最多比現在的選區多 EXTRA 刀；生成樹先連完同一個行政區再往外連，所以會優先沿著行政區界剪
+每個市跑三組條件（main、loose 切幾刀不限、wide 人數放寬到現在的選區也合格），看結論會不會變。每組 4 條鏈，跑到 R-hat ≤ 1.01、有效樣本 ≥ 1000 才停。
 得票用 2024 總統民進黨與國民黨的村里得票，不是立委選舉的得票：立委選舉的候選人每區不同，換了界線就不知道會是誰選。
-現行選區：苓雅區的里怎麼分到第 5、第 6 選區沒有下載資料，只知道第 5 選區分到多少票，所以算出最極端的兩種分法當範圍。
+現在的選區：2024 區域立委的村里得票檔（fetch_village_map.py），每個里在哪一區是確定的。
 抽樣偏好「形狀緊湊」的畫法（這是 ReCom 的性質），不是所有合法畫法機會均等。
-用法：python src/build_redistrict.py [每條鏈的步數，預設 60000；主要那組走得比較慢，跑 3 倍；全部約 25 分鐘]
+每個市算完就存到 dist/redistrict/，中斷了再跑會接著做。用法：python src/build_redistrict.py [--force] [縣市…，預設六都]；單核心共約 1 小時
 """
 import json
 import sys
@@ -16,19 +17,25 @@ from collections import defaultdict
 
 import numpy as np
 
+import slices
 from build_village_lisa import load
 from build_village_site import president
+from fetch_village_map import DISTRICT
 from paths import RAW, ROOT
 from prepare_town import norm, town_key
+from prepare_village import first
 from spatial_econ import PARTIES
 
 OUT = ROOT / "site" / "redraw-data.js"
-CITY, SEATS, SLACK, SPLITS = "高雄市", 8, 0.15, 3
-CHAINS, STEPS, BURN = 4, 60_000, 0.1
-WIDE = 0.22  # 現行第 1 選區的選舉人數比平均少 21%，放寬到這裡現行畫法才算合格
+PARTS = ROOT / "dist" / "redistrict"
+CITIES = {"台北市": "63_000", "新北市": "65_000", "桃園市": "68_000", "台中市": "66_000", "台南市": "67_000", "高雄市": "64_000"}
+SLACK, EXTRA = 0.15, 2
+CHAINS, BLOCK, MOST, BURN = 4, 10_000, 400_000, 0.1
 # 2024 之後改制的里：(行政區, 現在的里) → (2024 年的舊里, 節點名)。依里名與位置推定；宏南里、縣口里（共約一千票）併到哪裡沒有資料，不算
 AFTER = {("鼓山", "北美術館里"): (["龍水里"], "龍水里"), ("鼓山", "南美術館里"): (["龍水里"], "龍水里"), ("鹽埕", "北端里"): (["慈愛里", "博愛里"], "北端里"),
          ("左營", "崇聖里"): (["中南里", "祥和里", "聖西里", "聖南里"], "崇聖里"), ("左營", "廍後里"): (["廍北里", "廍南里"], "廍後里")}
+ROADS = {"高雄市": [("旗津", "前鎮"), ("旗津", "鼓山")]}  # 旗津沒有陸地相連：過港隧道到前鎮、渡輪到鼓山（接最近的兩個里當代表）
+LONG = {"新北市": (100_000, 3_000_000, 10)}  # 12 席、限制緊，走得慢：(每幾步檢查一次, 最多幾步, 每幾步記一次)
 SHIFT = range(-20, 11)  # 兩黨得票率一起移動幾個百分點
 
 
@@ -61,24 +68,35 @@ def parts(n: int, edges) -> list[set[int]]:
     return sorted(out, key=len, reverse=True)
 
 
-def link(rings: list[list[np.ndarray]], edges: set[tuple[int, int]]) -> list[tuple[int, int]]:
-    """把沒有連上的一塊一塊接到最近的村里，回傳加了哪些連線。"""
+def link(rings: list[list[np.ndarray]], edges: set[tuple[int, int]], town=None, roads=()) -> list[tuple[int, int]]:
+    """補上地圖看不出來的相連，回傳加了哪些：
+    同一個行政區斷成幾塊的（中間隔著沒編里的河床、山區），接最近的兩個里；roads＝(行政區, 行政區) 有橋或隧道的；最後還有沒連上的一塊，接到最近的村里。"""
     pts = [np.concatenate(r) for r in rings]
     added = []
-    while len(ps := parts(len(rings), edges)) > 1:
-        small = sorted(ps[-1])
-        own = {i for i in small}
-        best = min((float(((pts[i][:, None] - pts[j][None]) ** 2).sum(2).min()), i, j) for i in small for j in range(len(rings)) if j not in own)
-        e = (min(best[1:]), max(best[1:]))
+
+    def join(xs, ys) -> None:
+        _, i, j = min((float(((pts[i][:, None] - pts[j][None]) ** 2).sum(2).min()), i, j) for i in xs for j in ys)
+        e = (min(i, j), max(i, j))
         edges.add(e)
         added.append(e)
+
+    if town is not None:
+        town = np.asarray(town)
+        for t in np.unique(town):
+            n = np.flatnonzero(town == t).tolist()
+            while len(ps := parts(len(n), [(n.index(a), n.index(b)) for a, b in edges if town[a] == t == town[b]])) > 1:
+                join([n[i] for i in sorted(ps[-1])], [n[i] for s in ps[:-1] for i in s])
+        for a, b in roads:
+            join(np.flatnonzero(town == a).tolist(), np.flatnonzero(town == b).tolist())
+    while len(ps := parts(len(rings), edges)) > 1:
+        join(sorted(ps[-1]), [j for s in ps[:-1] for j in s])
     return added
 
 
 class Map:
     """村里圖：pop 選舉人數、town 行政區序號、edges 相鄰。"""
 
-    def __init__(self, pop, town, edges, seats, slack=SLACK, splits=SPLITS):
+    def __init__(self, pop, town, edges, seats, slack=SLACK, splits=99):
         self.pop, self.town = np.asarray(pop, float), np.asarray(town)
         e = np.array(sorted(edges))
         self.a, self.b = e[:, 0], e[:, 1]
@@ -212,25 +230,18 @@ def shares(plan: np.ndarray, g: np.ndarray, k: np.ndarray, seats: int) -> np.nda
     return np.sort(a / (a + b))
 
 
-def gap(plan: np.ndarray, g: np.ndarray, k: np.ndarray, seats: int) -> float:
-    """效率落差：（國民黨浪費的票 − 民進黨浪費的票）÷ 兩黨總票數。正的＝對民進黨有利。"""
-    a, b = np.bincount(plan, g, seats), np.bincount(plan, k, seats)
-    half = (a + b) / 2
-    return float((np.where(b > a, b - half, b) - np.where(a > b, a - half, a)).sum() / (a + b).sum())
-
-
-def city() -> dict:
-    """高雄的村里圖。合併計票的村里併成一個節點；2024 之後才改制、那年沒有票的里，照 AFTER 放回舊里的票，其他的併到隔壁人最多的里（大里分出來的，票還記在大里）。"""
+def city(name: str) -> dict:
+    """一個市的村里圖。合併計票的村里併成一個節點；2024 之後才改制、那年沒有票的里，照 AFTER 放回舊里的票，其他的併到隔壁人最多的里（大里分出來的，票還記在大里）。"""
     keys, rings, votes, parties = load(joined=True)
     old = president()[1]
     groups: dict = defaultdict(list)
     num: dict = {}
     for i, (c, t, n) in enumerate(keys):
-        if c == CITY:
+        if c == name:
             v = votes[i]
-            name = v[-1] if isinstance(v[-1], str) else AFTER.get((t, n), ([], n))[1]
-            groups[t, name].append(i)
-            num[t, name] = np.sum([old[CITY, t][x][:len(parties) + 3] for x in AFTER[t, n][0]], axis=0) if (t, n) in AFTER else np.array(v[:len(parties) + 3])
+            node = v[-1] if isinstance(v[-1], str) else AFTER.get((t, n), ([], n))[1]
+            groups[t, node].append(i)
+            num[t, node] = np.sum([old[name, t][x][:len(parties) + 3] for x in AFTER[t, n][0]], axis=0) if (t, n) in AFTER else np.array(v[:len(parties) + 3])
     shape = {n: [r for i in g for r in rings[i]] for n, g in groups.items()}
     names = sorted(groups)
     near = defaultdict(set)
@@ -246,90 +257,101 @@ def city() -> dict:
         del num[n]
     names = sorted(num)
     row = np.array([num[n] for n in names], float)
-    every = sum(v[-1] for (c, _), t in old.items() if c == CITY for v in t.values())
+    every = sum(v[-1] for (c, _), t in old.items() if c == name for v in t.values())
     towns = sorted({t for t, _ in names})
     return {"names": names, "rings": [shape[n] for n in names], "town": [towns.index(t) for t, _ in names], "towns": towns, "lost": int(every - row[:, -1].sum()),
             "g": row[:, parties.index(PARTIES[0])], "k": row[:, parties.index(PARTIES[1])], "pop": row[:, -1]}
 
 
-def today(c: dict) -> dict:
-    """現行選區。→ {plan: 整個行政區都在同一選區的先放好（苓雅先放 −1）, share: 第 5 選區分到苓雅區多少比例的票}"""
-    rows = [r for rs in json.loads((RAW / "legislator" / "L1_2024-01-13" / "tickets_D_64_000.json").read_text(encoding="utf-8")).values() for r in rs]
-    by: dict = defaultdict(lambda: defaultdict(int))
-    for r in rows:
-        by[town_key(CITY, norm(r["area_name"]))][int(r["area_code"]) - 1] += r["ticket_num"]
-    if set(by) != set(c["towns"]):
-        raise SystemExit(f"行政區對不上：{set(by) ^ set(c['towns'])}")
-    both = [t for t, d in by.items() if len(d) > 1]
-    if both != ["苓雅"] or set(by["苓雅"]) != {4, 5}:
-        raise SystemExit(f"跨選區的行政區跟預期不同：{both}")
-    plan = np.array([-1 if t in both else next(iter(by[t])) for t, _ in c["names"]])
-    return {"plan": plan, "part": by["苓雅"][4] / sum(by["苓雅"].values())}
+def tickets(name: str) -> list[dict]:
+    return [r for rs in json.loads((DISTRICT / f"tickets_{CITIES[name]}.json").read_text(encoding="utf-8")).values() for r in rs]
 
 
-def extremes(c: dict, now: dict) -> list[np.ndarray]:
-    """苓雅區給第 5 選區的里：從民進黨比例最高的開始挑、或從最低的開始挑，到第 5 選區該有的票數為止。真正的分法一定在這兩個中間。"""
-    free = np.flatnonzero(now["plan"] < 0)
-    both = c["g"] + c["k"]
-    rank = free[np.argsort(c["g"][free] / both[free])]
-    out = []
-    for order in (rank, rank[::-1]):
-        plan = now["plan"].copy()
-        take = np.cumsum(both[order]) <= both[free].sum() * now["part"]
-        plan[order] = np.where(take, 4, 5)
-        out.append(plan)
+def today(name: str, c: dict, seats: int) -> np.ndarray:
+    """現在的選區：每個節點在第幾區（從 0 開始）。"""
+    towns = {r["dept_code"]: norm(r["area_name"]) for r in first(RAW / "village" / "hist_2022-11-26" / f"profiles_{CITIES[name]}.json")}
+    at: dict = {}
+    for r in tickets(name):
+        for v in norm(r["area_name"]).replace("売", "壳").split("、"):
+            at.setdefault((town_key(name, towns[r["dept_code"]]), v), set()).add(int(r["area_code"]) - 1)
+    was = {(t, node): olds for (t, _), (olds, node) in AFTER.items()}
+    plan = []
+    for t, n in c["names"]:
+        got = set().union(*(at.get((t, v), set()) for v in was.get((t, n), n.split("、"))))
+        if len(got) != 1:
+            raise SystemExit(f"{name}{t}{n} 不知道在哪一個選區：{got}")
+        plan.append(got.pop())
+    if set(plan) != set(range(seats)):
+        raise SystemExit(f"{name} 的選區不是 {seats} 個")
+    return np.array(plan)
+
+
+def sample(m: Map, g: np.ndarray, k: np.ndarray, seed: int, block: int = BLOCK, most: int = MOST, thin: int = 1) -> dict:
+    """跑到收斂為止（每 block 步檢查一次，前 10% 不算）；跑了 most 步還沒收斂就停下來報錯。"""
+    rngs = [np.random.default_rng([seed, ch]) for ch in range(CHAINS)]
+    plans = [m.first(r) for r in rngs]
+    S, C, moved = np.empty((CHAINS, 0, m.seats)), np.empty((CHAINS, 0)), 0
+    while S.shape[1] * thin < most:
+        s, cuts = np.empty((CHAINS, block // thin, m.seats)), np.empty((CHAINS, block // thin))
+        for ch, rng in enumerate(rngs):
+            plan = plans[ch]
+            for t in range(block):
+                new = m.step(plan, rng)
+                moved += new is not plan
+                plan = new
+                if t % thin == thin - 1:
+                    s[ch, t // thin], cuts[ch, t // thin] = shares(plan, g, k, m.seats), m.cuts(plan)
+            if not m.fine(plan):
+                raise SystemExit("抽到不合法的畫法")
+            plans[ch] = plan
+        S, C = np.concatenate([S, s], axis=1), np.concatenate([C, cuts], axis=1)
+        rows, steps = S.shape[1], S.shape[1] * thin
+        out = {"S": S[:, rows // 10:], "cuts": C[:, rows // 10:], "moved": moved / CHAINS / steps, "steps": steps, "thin": thin}
+        out["rhat"] = max(rhat(out["S"][:, :, j]) for j in range(m.seats))
+        out["ess"] = min(ess(out["S"][:, :, j]) for j in range(m.seats))
+        if out["rhat"] <= 1.01 and out["ess"] >= 1000:
+            return out
+    raise SystemExit(f"跑了 {most} 步還沒收斂：R-hat {out['rhat']:.4f}、有效樣本 {out['ess']:.0f}")
+
+
+def summary(r: dict) -> dict:
+    flat = r["S"].reshape(-1, r["S"].shape[2])
+    n = flat.shape[1]
+    return {"steps": r["steps"], "n": len(flat) * r["thin"], "moved": round(r["moved"], 3), "rhat": round(r["rhat"], 4), "ess": int(r["ess"]), "cuts": round(float(r["cuts"].mean()), 2),
+            "band": [[round(float(q) * 100, 1) for q in np.quantile(flat[:, j], [.05, .5, .95])] for j in range(n)],
+            "seats": {str(s): (np.bincount((flat + s / 100 > .5).sum(1), minlength=n + 1) / len(flat)).round(4).tolist() for s in SHIFT}}
+
+
+def one(name: str) -> dict:
+    c = city(name)
+    edges = edges_of(c["rings"])
+    pieces = len(parts(len(c["names"]), edges))
+    added = [["".join(c["names"][i]) for i in e] for e in link(c["rings"], edges, c["town"], [(c["towns"].index(a), c["towns"].index(b)) for a, b in ROADS.get(name, [])])]
+    seats = len({r["area_code"] for r in tickets(name)})
+    m, plan = Map(c["pop"], c["town"], edges, seats), today(name, c, seats)
+    size, cuts = float(np.abs(np.bincount(plan, c["pop"], seats) / m.mean - 1).max()), m.cuts(plan)
+    broken = [d + 1 for d in range(seats) if len(parts_in(m, plan, d)) > 1]
+    base, mine = c["g"].sum() / (c["g"].sum() + c["k"].sum()), shares(plan, c["g"], c["k"], seats)
+    print(f"{name} {seats} 席：{len(c['names'])} 個節點、{len(edges)} 條相鄰、原本 {pieces} 塊，補 {added}；沒算進去的選舉人 {c['lost']}；現在的選區人數最多差 {size:.1%}、切 {cuts} 刀、沒連成一塊的 {broken}", flush=True)
+    wide = max(0.2, float(np.ceil(size * 100) / 100))
+    out = {"seats": seats, "slack": SLACK, "wide_slack": wide, "splits": cuts + EXTRA, "chains": CHAINS, "base": round(float(base) * 100, 2), "nodes": len(c["names"]), "link": added, "lost": c["lost"],
+           "now": {"share": [round(float(s) * 100, 1) for s in mine], "cuts": cuts, "size": round(size * 100, 1), "broken": broken, "seats": {str(s): int((mine + s / 100 > .5).sum()) for s in SHIFT}}}
+    for key, slack, splits, seed in (("main", SLACK, cuts + EXTRA, 1), ("loose", SLACK, 999, 2), ("wide", wide, cuts + EXTRA, 3)):
+        m.slack, m.splits = slack, splits
+        out[key] = summary(sample(m, c["g"], c["k"], seed, *LONG.get(name, ())))
+        print(" ", key, {k: v for k, v in out[key].items() if k not in ("seats", "band")}, flush=True)
     return out
 
 
-def sample(m: Map, g: np.ndarray, k: np.ndarray, steps: int, seed: int) -> dict:
-    keep = int(steps * BURN)
-    S, G, C, moved = np.empty((CHAINS, steps, m.seats)), np.empty((CHAINS, steps)), np.empty((CHAINS, steps)), 0
-    for ch in range(CHAINS):
-        rng = np.random.default_rng([seed, ch])
-        plan = m.first(rng)
-        for t in range(steps):
-            new = m.step(plan, rng)
-            moved += new is not plan
-            plan = new
-            S[ch, t], G[ch, t], C[ch, t] = shares(plan, g, k, m.seats), gap(plan, g, k, m.seats), m.cuts(plan)
-            if t % (steps // 4) == 0 and not m.fine(plan):
-                raise SystemExit("抽到不合法的畫法")
-    return {"S": S[:, keep:], "gap": G[:, keep:], "cuts": C[:, keep:], "moved": moved / CHAINS / steps}
-
-
-def summary(r: dict, base: float) -> dict:
-    S = r["S"]
-    flat = S.reshape(-1, S.shape[2])
-    wins = {s: (flat + s / 100 > .5).sum(1) for s in SHIFT}
-    return {"n": len(flat), "moved": round(r["moved"], 3), "rhat": round(max(rhat(S[:, :, j]) for j in range(S.shape[2])), 4), "ess": int(min(ess(S[:, :, j]) for j in range(S.shape[2]))),
-            "cuts": round(float(r["cuts"].mean()), 2), "gap": [round(float(q) * 100, 1) for q in np.quantile(r["gap"], [.05, .5, .95])],
-            "band": [[round(float(q) * 100, 1) for q in np.quantile(flat[:, j], [.05, .5, .95])] for j in range(S.shape[2])],
-            "seats": {str(s): (np.bincount(w, minlength=S.shape[2] + 1) / len(w)).round(4).tolist() for s, w in wins.items()}, "base": round(float(base) * 100, 2)}
-
-
 def main() -> None:
-    steps = int(sys.argv[1]) if len(sys.argv) > 1 else STEPS
-    c = city()
-    edges = edges_of(c["rings"])
-    pieces = len(parts(len(c["names"]), edges))
-    added = link(c["rings"], edges)
-    say = lambda i: "".join(c["names"][i])  # noqa: E731
-    print(f"{len(c['names'])} 個村里節點、{len(edges)} 條相鄰；原本 {pieces} 塊，補了 {[(say(a), say(b)) for a, b in added]}；沒算進去的選舉人 {c['lost']}")
-    m = Map(c["pop"], c["town"], edges, SEATS)
-    base = c["g"].sum() / (c["g"].sum() + c["k"].sum())
-    plans = extremes(c, now := today(c))
-    sizes = [(np.bincount(p, c["pop"], SEATS) / m.mean - 1).round(3).tolist() for p in plans]
-    print(f"兩黨得票率 {base:.4f}；苓雅給第 5 選區 {now['part']:.3f}；現行各區人數差 {sizes}")
-    mine = [shares(p, c["g"], c["k"], SEATS) for p in plans]
-    out = {"city": CITY, "seats": SEATS, "slack": SLACK, "wide_slack": WIDE, "splits": SPLITS, "chains": CHAINS, "date": "2024-01-13",
-           "now": {"share": [sorted(round(float(s[j]) * 100, 1) for s in mine) for j in range(SEATS)], "gap": sorted(round(gap(p, c["g"], c["k"], SEATS) * 100, 1) for p in plans), "cuts": 1,
-                   "size": round(max(abs(x) for s in sizes for x in s) * 100, 1), "seats": {str(s): sorted({int((v + s / 100 > .5).sum()) for v in mine}) for s in SHIFT}}}
-    for name, slack, splits, seed, n in (("main", SLACK, SPLITS, 1, steps * 3), ("loose", SLACK, 99, 2, steps), ("wide", WIDE, SPLITS, 3, steps)):  # 換限制條件再跑，看結論會不會變
-        m.slack, m.splits = slack, splits
-        out[name] = {"steps": n, **summary(sample(m, c["g"], c["k"], n, seed), base)}
-        print(name, {k: v for k, v in out[name].items() if k != "seats"})
-    print("現行", out["now"])
-    OUT.write_text("window.REDRAW=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8", newline="\n")
+    names = [a for a in sys.argv[1:] if a != "--force"] or list(CITIES)
+    for n in names:
+        f = PARTS / f"{CITIES[n]}.json"
+        if "--force" in sys.argv or not f.exists():
+            slices.dump(f, one(n))
+    done = {n: slices.read(PARTS / f"{c}.json") for n, c in CITIES.items() if (PARTS / f"{c}.json").exists()}
+    OUT.write_text("window.REDRAW=" + json.dumps(done, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8", newline="\n")
+    print("寫好", "、".join(done))
 
 
 if __name__ == "__main__":

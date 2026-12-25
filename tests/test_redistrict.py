@@ -49,10 +49,9 @@ def test_sampler_reaches_every_plan():
     assert seen == legal and len(legal) == 6
 
 
-def test_share_and_gap():
-    """兩區：60:40 與 20:80。民進黨浪費 (60−50)＋20＝30，國民黨浪費 40＋(80−50)＝70 → 效率落差 40/200。"""
+def test_shares():
     plan, g, k = np.array([0, 0, 1]), np.array([30., 30, 20]), np.array([10., 30, 80])
-    assert r.shares(plan, g, k, 2) == pytest.approx([.2, .6]) and r.gap(plan, g, k, 2) == pytest.approx(.2)
+    assert r.shares(plan, g, k, 2) == pytest.approx([.2, .6])
 
 
 def test_convergence_numbers():
@@ -66,14 +65,47 @@ def test_convergence_numbers():
     assert r.ess(slow) == pytest.approx(80000 / 19, rel=.2)
 
 
+def test_link_inside_a_town_and_by_road():
+    box = lambda x, y: [np.array([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]])]  # noqa: E731
+    rings = [box(0, 0), box(1, 0), box(2, 0), box(9, 0)]  # 0 與 2 同一個行政區，中間隔著 1；3 是有橋的島
+    e = r.edges_of(rings)
+    assert r.link(rings, e, [0, 1, 0, 2], [(2, 1)]) == [(0, 2), (1, 3)] and len(r.parts(4, e)) == 1
+
+
+def test_sampler_stops_when_converged():
+    m = grid(6, 6)
+    x = r.sample(m, np.arange(36.) + 40, 80 - np.arange(36.), 1, block=1000)
+    assert x["rhat"] <= 1.01 and x["ess"] >= 1000 and x["S"].shape == (r.CHAINS, x["steps"] * 9 // 10, 4)
+    with pytest.raises(SystemExit):
+        r.sample(m, np.arange(36.) + 40, 80 - np.arange(36.), 1, block=20, most=40)
+
+
 def test_result_file():
     t = (ROOT / "site" / "redraw-data.js").read_text(encoding="utf-8")
     d = json.loads(t[t.index("{"):-1])
-    for name in ("main", "loose", "wide"):
-        x = d[name]
-        assert x["rhat"] < 1.01 and x["ess"] > 1000 and x["n"] == d["chains"] * x["steps"] * .9
-        assert len(x["band"]) == 8 and all(a <= b <= c for a, b, c in x["band"])
-        mean = [sum(i * p for i, p in enumerate(h)) for h in x["seats"].values()]
-        assert all(sum(h) == pytest.approx(1, abs=.001) for h in x["seats"].values()) and mean == sorted(mean)
-    assert d["main"]["cuts"] <= d["splits"] < d["loose"]["cuts"] or d["loose"]["cuts"] > d["main"]["cuts"]
-    assert set(d["now"]["seats"]) == set(d["main"]["seats"]) and all(a <= b for a, b in d["now"]["share"])
+    assert {n: x["seats"] for n, x in d.items()} == {"台北市": 8, "新北市": 12, "桃園市": 6, "台中市": 8, "台南市": 6, "高雄市": 8}  # 2024 區域立委席次
+    for c in d.values():
+        n, now = c["seats"], c["now"]
+        assert not now["broken"] and now["size"] <= c["wide_slack"] * 100 and now["cuts"] + r.EXTRA == c["splits"]
+        assert len(now["share"]) == n and now["share"] == sorted(now["share"])
+        for name in ("main", "loose", "wide"):
+            x = c[name]
+            assert x["rhat"] <= 1.01 and x["ess"] >= 1000 and x["n"] == c["chains"] * x["steps"] * .9
+            assert len(x["band"]) == n and all(a <= b <= z for a, b, z in x["band"])
+            mean = [sum(i * p for i, p in enumerate(h)) for h in x["seats"].values()]
+            assert all(len(h) == n + 1 and sum(h) == pytest.approx(1, abs=.001) for h in x["seats"].values()) and mean == sorted(mean)
+            assert set(now["seats"]) == set(x["seats"])
+        assert c["main"]["cuts"] <= c["splits"]
+
+
+@pytest.mark.skipif(not r.DISTRICT.exists(), reason="沒有村里得票（不進 git）")
+def test_districts_match_official_totals():
+    """每個里歸到選區後加總，跟中選會鄉鎮檔的選區總票數一樣。"""
+    for name, code in r.CITIES.items():
+        town = json.loads((r.RAW / "legislator" / "L1_2024-01-13" / f"tickets_D_{code}.json").read_text(encoding="utf-8"))
+        want, got = {}, {}
+        for x in (x for v in town.values() for x in v):
+            want[x["area_code"], x["cand_no"]] = want.get((x["area_code"], x["cand_no"]), 0) + x["ticket_num"]
+        for x in r.tickets(name):
+            got[x["area_code"], x["cand_no"]] = got.get((x["area_code"], x["cand_no"]), 0) + x["ticket_num"]
+        assert got == want, name

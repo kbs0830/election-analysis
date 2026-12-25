@@ -802,18 +802,26 @@ def test_village_clusters(tab, base):
 
 @pytest.mark.parametrize("width", [390, 1280])
 def test_redraw(tab, base, width):
-    """選區畫法：滑桿從頭拉到尾都不能壞，現在的畫法與分布都要畫出來。"""
+    """選區畫法：六都 × 滑桿從頭拉到尾都不能壞，現在的畫法與分布都要畫出來。"""
     p = tab(width)
     p.goto(base + "seats.html")
-    until(p, "document.querySelectorAll('#rhist rect').length===9")
-    for v in (-20, -13, -10, -5, 0, 10):
+    until(p, "document.querySelectorAll('#rhist rect').length>0")
+    assert p.locator("#rc button").count() == 6
+    for city, v in [(c, v) for c in ("台北市", "新北市", "桃園市", "台中市", "台南市", "高雄市") for v in (-20, -12, -5, 0, 10)]:
+        p.click(f"#rc [data-v='{city}']")
+        n = p.evaluate("ALLR[S.c].seats")
+        assert p.evaluate("S.c") == city and p.locator("#rhist rect").count() == n + 1 and p.locator("#rband circle").count() == n
+        words = p.locator("#redraw").inner_text()
+        assert not any(x in words for x in ("NaN", "undefined", "null"))
         p.evaluate(f"()=>{{const r=document.querySelector('#r');r.value={v};r.dispatchEvent(new Event('input'))}}")
         assert p.evaluate("S.r") == v and "▲現在" in p.locator("#rhist").text_content()
-        clean(p, f"選區畫法 {v}")
-        fits(p, f"選區畫法 {v}")
+        clean(p, f"選區畫法 {city} {v}")
+        fits(p, f"選區畫法 {city} {v}")
         assert p.evaluate("[...document.querySelectorAll('#rband text,#rhist text')].every(t=>{const a=t.getBoundingClientRect(),b=t.ownerSVGElement.getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1})")
-    assert p.locator("#rband circle").count() == 8 and p.locator("#rtbl tr").count() == 5
+    assert p.locator("#rtbl tr").count() == 5
     scan(p, "選區畫法")
     p.goto("about:blank")
-    p.goto(base + "seats.html#y=2024&r=-12")
-    until(p, "S.r===-12")
+    p.goto(base + "seats.html#y=2024&r=-12&c=台中市")
+    until(p, "S.r===-12&&S.c==='台中市'")
+    p.evaluate("location.hash='c=__proto__'")
+    until(p, "S.c==='新北市'")

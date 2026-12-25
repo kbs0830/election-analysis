@@ -3,6 +3,7 @@
   data/raw/village_geo/village_1151130.zip   村里界圖(TWD97經緯度)，內政部國土測繪中心，data.gov.tw 資料集 7438（OGDL v1），2026-11-30 版
   data/raw/village_pres/<投票日>/{tickets,profiles}_<縣市>.json   2012 起總統各村里得票與投票率，中選會選舉資料庫
   data/raw/village_pv/2024-01-13/                                2024 立委不分區政黨票，同上
+  data/raw/village_district/2024-01-13/tickets_<縣市>.json       2024 區域立委，只抓六個直轄市（選區抽樣要知道哪個里屬於哪一區），同上
 
 村里界核對大小與 SHA-256；zip 不解壓縮，shp.py 直接從 zip 讀。中選會一次一個檔、間隔 1 秒以上。用法：python src/fetch_village_map.py
 """
@@ -21,6 +22,8 @@ DATE = "2024-01-13"
 PRES = RAW / "village_pres" / DATE
 PRES_DATES = ("2012-01-14", "2016-01-16", "2020-01-11", DATE)
 PV = RAW / "village_pv" / DATE
+DISTRICT = RAW / "village_district" / DATE
+METRO = ["63_000", "65_000", "66_000", "67_000", "68_000", "64_000"]
 
 
 def fetch_geo() -> None:
@@ -43,9 +46,9 @@ def codes_of(folder: str) -> list[str]:
     return got
 
 
-def fetch_race(out, path: str, theme: str, codes: list[str]) -> None:
+def fetch_race(out, path: str, theme: str, codes: list[str], kinds=("tickets", "profiles")) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    for kind in ("tickets", "profiles"):
+    for kind in kinds:
         for code in codes:
             dest = out / f"{kind}_{code}.json"
             if dest.exists():
@@ -66,6 +69,7 @@ def fetch_votes() -> None:
     for d in PRES_DATES:
         fetch_race(RAW / "village_pres" / d, "P0/00", theme["P0", d], codes_of(f"town/P0_{d}"))
     fetch_race(PV, "L0/L4", theme["L4", DATE], codes_of(f"legislator/L4_{DATE}"))
+    fetch_race(DISTRICT, "L0/L1", theme["L1", DATE], METRO, ("tickets",))
 
 
 if __name__ == "__main__":
