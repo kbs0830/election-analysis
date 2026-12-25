@@ -760,3 +760,20 @@ def test_bad_search_does_not_inject(tab, base, page):
     box.press("Enter")
     p.wait_for_timeout(300)
     assert p.evaluate("document.querySelectorAll('img[src=x],[onerror]').length") == 0
+
+
+def test_privacy_note_is_true(tab, base):
+    """頁尾寫的隱私說明要跟實際一致：只存兩個顏色設定、沒有 cookie、不連到別的網站；每一頁都有連結。"""
+    p, out = tab(), []
+    p.on("request", lambda r: r.url.startswith((base, "data:", "blob:")) or out.append(r.url))
+    stored = "[Object.keys(localStorage).sort(),Object.keys(sessionStorage),document.cookie]"
+    for page in ("index", "twins", "seats", "village", "bellwether", "flow"):
+        p.goto(base + page + ".html")
+        until(p, "document.readyState==='complete'")
+        p.wait_for_timeout(500)
+        assert p.locator("footer a[href='https://kbs0830.com/privacy']").count() == 1 and "不用 cookie" in p.inner_text("footer")
+        assert p.evaluate(stored) == [[], [], ""], page
+    for b in p.locator("[data-pref]").all():
+        b.click()
+    assert p.evaluate(stored) == [["cvd", "theme"], [], ""]
+    assert not p.context.cookies() and not out, out

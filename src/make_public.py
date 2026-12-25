@@ -25,7 +25,10 @@ SITE, DEPLOY = ROOT / "site", ROOT / "deploy"
 URL = "https://election.kbs0830.com/"
 NAME = "台灣選舉地圖"
 PAGES = {"index.html": "", "twins.html": "twins", "seats.html": "seats", "village.html": "village", "bellwether.html": "bellwether", "flow.html": "flow"}  # 檔名 → 網址路徑，也是 sitemap 的內容
-CREDIT = '<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com）</a> · <a href="https://kbs0830.com/tools">其他工具</a>'
+CREDIT = ('<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com）</a> · <a href="https://kbs0830.com/tools">其他工具</a> · <a href="https://kbs0830.com/privacy">隱私權</a>'
+          # 下面這兩句要跟程式一致，tests/e2e 的 test_privacy_note_is_true 會實際檢查
+          '<br>隱私：按過「深色模式」或「色盲友善」後，這兩個設定會記在你自己的瀏覽器裡，不會傳出去；除此之外不存東西，也不用 cookie。'
+          '這個網站沒有自己的訪客統計，也不載入別人的統計程式；網站放在 Cloudflare，它會像一般主機一樣處理連線紀錄（例如 IP 位址）。')
 OGDL = "https://data.gov.tw/license"
 AUTHOR = {"@type": "Person", "name": "PINGWEI LI", "url": "https://kbs0830.com"}
 SOURCES = [("中央選舉委員會", "選舉資料庫(含選舉區資料)", 13119), ("內政部", "鄉鎮市區界線(TWD97經緯度)", 7441), ("內政部國土測繪中心", "村里界圖(TWD97經緯度)", 7438)]
