@@ -403,7 +403,7 @@ function fix(){   // 把不合法的組合改成最接近的合法組合
   tidy(S);
   if(S.county&&S.county!=="*"&&!(isR()?window.REF:D[S.ds]).town[S.county])S.county=null;
   if(S.metric==="split"&&!pairs()[S.pair])S.pair=0;
-  const sb=subs();if(sb.length&&!sb.some(x=>x[0]===S.sub))S.sub=sb[0][0];
+  const sb=subs();if(sb.length&&!sb.some(x=>x[0]===S.sub))S.sub=String(sb[0][0]);
   const a=avail();if(!a.includes(S.cyc))S.cyc=a[a.length-1];
   if(isR()){const cs=EV.find(e=>e.k===S.cyc).cases;if(!cs.some(c=>c.k===S.kase))S.kase=cs[0].k;S.flip=false}
   if(!units().includes(S.sel))S.sel=S.county?null:"台北市";
@@ -439,7 +439,7 @@ const xCol=v=>isTri()?triCol(v):isBi()?biCol(v.cell):S.metric==="lisa"?LISA[v][0
 const hasData=k=>isR()?!!rr(k):!!rec(S.ds,S.cyc,k);
 const changedFlag=k=>{if(isR()||isX()||!S.flip)return false;const pc=prevCyc(S.ds,S.cyc);if(!pc)return false;const a=topOf(rec(S.ds,S.cyc,k)),b=topOf(rec(S.ds,pc,k));return a&&b&&a[1]!==b[1]};
 const dateOf=(ds,c)=>D[ds].dates[c];
-const yf=d=>{const t=new Date(d);return t.getFullYear()+(t-new Date(t.getFullYear(),0,1))/31557600000};
+const yf=d=>{const t=new Date(d);return t.getFullYear()+(+t-+new Date(t.getFullYear(),0,1))/31557600000};
 const metricVal=k=>{const r=rr(k);return r&&(S.metric==="agree"?r.ag:S.metric==="turnout"?r.to:r.th)};
 
 const VLAB={affil:"政黨籍里長占比",female:"女性里長占比",unopp:"無競爭（只有 1 人參選）村里占比"}, VHI={affil:60,female:60,unopp:100};
@@ -479,7 +479,7 @@ function drawCrumb(){
 }
 
 /* ---- 地圖 ---- */
-const circ=([x,y,r])=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+const circ=(/** @type {number[]} */[x,y,r])=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
 const hexa=([x,y],r)=>"M"+[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i-Math.PI/2;return`${(x+r*Math.cos(a)).toFixed(4)} ${(y+r*Math.sin(a)).toFixed(4)}`}).join("L")+"Z";
 function shapes(){   // {vb, items:{鍵:{d,a,big}}, fs}
   const v=viewOf(), C=window.CARTO, out={};
@@ -622,7 +622,7 @@ function historyBlock(k){
   let i=hs.length-1;while(i>0&&hs[i-1].p===hs[i].p)i--;
   const br=D.breaks[S.ds],cut=br&&hs[hs.length-1].c>=br.from?hs.findIndex(x=>x.c>=br.from):0;   // 選制改變前後不接在一起算
   if(cut>i)i=cut;
-  const terms=hs.length-i, years=(new Date(hs[hs.length-1].d)-new Date(hs[i].d))/31557600000;
+  const terms=hs.length-i, years=(+new Date(hs[hs.length-1].d)-+new Date(hs[i].d))/31557600000;
   let flips=0,runs=1;for(let j=cut+1;j<hs.length;j++)if(hs[j].p!==hs[j-1].p){flips++;runs++}
   let sum;
   if(terms>1)sum=`${esc(pname(hs[hs.length-1].p))} ${S.ds==="C"?"連續為最大政黨":S.ds==="L"?"連續為區域得票最多的政黨":S.ds==="V"?"連續為里長最多的政黨":"已連續當選"} <b>${terms} 屆</b>（約 ${Math.round(years)} 年，自 ${hs[i].c.slice(0,4)}）`;
@@ -768,13 +768,13 @@ function fromQuery(){   // 從 kbs0830.com/tools/election-map?ds=P&y=2024… 轉
   if(u)q.set("u",c&&has(G.town,c)&&!has(G.town[c].t,u)?u.replace(/[區鄉鎮市]$/,""):u);
   if(k){q.set("k",k);q.set("y",k.split("#")[0])}
   if(q.get("g")==="hex")q.set("view","hex");
-  const i=["民主進步黨","中國國民黨","台灣民眾黨"].indexOf(q.get("p"));if(i>=0)q.set("s",i);
+  const i=["民主進步黨","中國國民黨","台灣民眾黨"].indexOf(q.get("p"));if(i>=0)q.set("s",String(i));
   return q;
 }
 function read(){   // 只收得懂的值，其他一律用預設
   const q=location.hash.length>1?new URLSearchParams(location.hash.slice(1)):fromQuery(),o={...BASE},town=x=>{const [c,t]=x.split("/");return has(G.town,c)&&has(G.town[c].t,t)};
   for(const [a,b] of Object.entries(KEYS))if(q.has(a))o[b]=q.get(a);
-  o.pair=[0,1].includes(+o.pair)?+o.pair:0;o.flip=o.flip==="1";
+  o.pair=[0,1].includes(+o.pair)?+o.pair:0;o.flip=String(o.flip)==="1";
   if(!has(METRICS,o.ds))o.ds="M";
   if(o.county&&o.county!=="*"&&!has(G.town,o.county))o.county=null;
   if(!["geo","hex","pop"].includes(o.view))o.view="geo";
@@ -793,8 +793,9 @@ addEventListener("hashchange",()=>{if(location.hash.slice(1)!==saved)openUrl()})
 
 /* ---- 下載目前畫面（site/export.js） ---- */
 const r2=v=>v==null?null:Math.round(v*100)/100;
-function fields(){   // 目前指標的欄位：[[欄名, 說明, k=>值]]
-  if(isR())return[["同意票","同意票數",r=>r.a],["不同意票","不同意票數",r=>r.d],["選舉人數","選舉人數",r=>r.e],["投票數","投票人數",r=>r.b],["同意率(%)","同意票÷（同意＋不同意）",r=>r2(r.ag)],["投票率(%)","投票數÷選舉人數",r=>r2(r.to)],["同意票占選舉人(%)","同意票÷選舉人數",r=>r2(r.th)]].map(([a,b,f])=>[a,b,k=>{const r=rr(k);return r&&f(r)}]);
+/** 目前指標的欄位：[[欄名, 說明, k=>值]] @returns {any[][]} */
+function fields(){
+  if(isR())return[["同意票","同意票數",r=>r.a],["不同意票","不同意票數",r=>r.d],["選舉人數","選舉人數",r=>r.e],["投票數","投票人數",r=>r.b],["同意率(%)","同意票÷（同意＋不同意）",r=>r2(r.ag)],["投票率(%)","投票數÷選舉人數",r=>r2(r.to)],["同意票占選舉人(%)","同意票÷選舉人數",r=>r2(r.th)]].map((/** @type {any[]} */[a,b,f])=>[a,b,k=>{const r=rr(k);return r&&f(r)}]);
   const at=f=>k=>{const r=rec(S.ds,S.cyc,k);return r?f(r):null},pv=isPV(),out=[];
   if(isTri())TN.forEach((t,i)=>out.push([`${t}(%)`,`${t}得票率，占全部有效票`,k=>xval(k)?.[i]??null]));
   else if(isBi())out.push(["兩大黨差距(百分點)","民進黨得票率減國民黨得票率",k=>r2(xval(k)?.d)],[`${BI[S.sub][0]}(${BI[S.sub][1].trim()})`,S.sub==="t"?"投票數÷選舉人數":"民國 112 年",k=>r2(xval(k)?.x)],["分類","色塊的分類",k=>{const v=xval(k);return v&&`${SIDE[v.cell[0]]}、${BI[S.sub][0]}${LEVEL[v.cell[1]]}`}]);
@@ -811,7 +812,7 @@ function peaks(){   // 圖卡上的摘要：最高與最低的三個地方
   const top=isX()?S.metric==="lisa"||isBi()?null:isTri()?["民眾黨比例最高","最低",k=>xval(k)?.[2],pc1]:[S.metric.startsWith("swing")?S.sub==="v"?"波動最大":"增減最高":"最高",S.metric.startsWith("swing")&&S.sub==="v"?"最小":"最低",xval,xText]:isR()?[METRICS.R.find(m=>m[0]===S.metric)[1]+"最高","最低",metricVal,pc1]:
     S.metric==="turnout"?["投票率最高","最低",k=>rec(S.ds,S.cyc,k)?.[2],pc1]:S.metric==="indep"?["無黨籍占比最高","最低",k=>rec(S.ds,S.cyc,k)?.[6],pc1]:VLAB[S.metric]?[VLAB[S.metric]+"最高","最低",k=>{const r=rec(S.ds,S.cyc,k);return r&&vVal(r)},pc1]:
     ["領先最多","差距最小",k=>{const r=rec(S.ds,S.cyc,k);return S.metric==="pv"?r?.[7]?.[1]:r?.[1]},v=>v.toFixed(1)+" 點",true];
-  if(!top)return[];const [hi,lo,f,say,who]=top,all=units().map(k=>[k,f(k)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);if(all.length<4)return[];
+  if(!top)return[];const [hi,lo,f,say,who]=/** @type {any[]} */(top),all=units().map(k=>[k,f(k)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);if(all.length<4)return[];
   const line=(t,l)=>`${t}：`+l.map(([k,v])=>{const w=who&&topOf(rec(S.ds,S.cyc,k));return unitName(k)+(w?`（${pname(w[1])}）`:"")+" "+say(v)}).join("、");
   return[line(hi,all.slice(0,3)),line(lo,all.slice(-3).reverse())]}
 function exportSpec(){

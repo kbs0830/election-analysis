@@ -25,6 +25,39 @@ def public(tmp_path_factory):
     return tmp / "public"
 
 
+def code(public, name):
+    """一頁自己的程式：線上版搬到 js/ 裡，照載入順序接起來。"""
+    html = (public / name).read_text(encoding="utf-8")
+    return "\n".join((public / f).read_text(encoding="utf-8") for f in re.findall(r'<script[^>]* src="(js/[^"]+)"', html))
+
+
+def test_no_code_inside_pages(public):
+    """線上版的網頁裡沒有任何程式，安全規則也不准有；每個程式檔都核對雜湊，沒有多出來的檔。"""
+    csp = re.search(r"Content-Security-Policy: (.+)", (ROOT / "deploy" / "_headers").read_text(encoding="utf-8"))[1]
+    rule = dict(x.strip().split(" ", 1) for x in csp.split(";"))
+    assert rule["script-src"] == "'self'" and rule["object-src"] == "'none'" and rule["default-src"] == "'self'"
+    used = set()
+    for name in make_public.PAGES:
+        html = (public / name).read_text(encoding="utf-8")
+        for attr, body in re.findall(r"<script([^>]*)>(.*?)</script>", html, re.S):
+            assert "ld+json" in attr or (not body and "src=" in attr and "integrity=" in attr), (name, attr)
+        assert not re.search(r"<[a-z][^>]*\son[a-z]+=", html.split("<body>")[1]), name
+        for f, sri in re.findall(r'<script[^>]* src="(js/[^"]+)" integrity="sha256-([^"]+)"', html):
+            assert make_public.sri((public / f).read_bytes()) == sri
+            used.add(f)
+    assert used == {f"js/{p.name}" for p in (public / "js").iterdir()}
+
+
+def test_code_inside_page_is_refused():
+    page = "<html><head></head><body><button {}>x</button><script>let a=1</script></body></html>"
+    out = make_public.outside("x.html", page.format("data-reload"))
+    assert len(out) == 2 and b"let a=1" not in out["x.html"] and b"let a=1" in out.values()
+    with pytest.raises(SystemExit):
+        make_public.outside("x.html", page.format('onclick="go()"'))
+    with pytest.raises(SystemExit):
+        make_public.outside("x.html", page.format("").replace("let a=1", "x.innerHTML='<b onclick=\"go()\">'"))
+
+
 def test_public_page(public):
     html = (public / "index.html").read_text(encoding="utf-8")
     assert html.count('rel="canonical"') == 1 and 'href="https://kbs0830.com"' in html and "tools/election-map\"" not in html
@@ -55,8 +88,7 @@ def test_search_and_share(public):
 
 def test_every_file_has_matching_hash(public):
     """頁面與 meta.json 裡的雜湊，跟實際的檔案一個不多一個不少。"""
-    html = (public / "index.html").read_text(encoding="utf-8")
-    sha = json.loads(re.search(r"window\.CUT=(.*?)</script>", html)[1])["sha"]
+    sha = json.loads(re.search(r"window\.CUT=(.*)", code(public, "index.html"))[1])["sha"]
     real = {p.relative_to(public / "data").as_posix().removesuffix(".js"): p.read_bytes() for p in (public / "data").rglob("*.js")}
     assert sha == {n: make_public.sri(b) for n, b in real.items()}
     assert slices.read(public / "data" / "meta.json")["sha256"] == {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in real.items()}
@@ -73,15 +105,16 @@ def test_single_pages(public, name):
 def test_bellwether_villages_load_later(public):
     html = (public / "bellwether.html").read_text(encoding="utf-8")
     s = make_public.sri((public / "bellwether-village.js").read_bytes())
-    assert f's.integrity="sha256-{s}"' in html and '<script src="bellwether-village' not in html
+    assert f's.integrity="sha256-{s}"' in code(public, "bellwether.html") and '<script src="bellwether-village' not in html
 
 
 def test_village_page(public):
     html = (public / "village.html").read_text(encoding="utf-8")
-    sha = json.loads(re.search(r"window\.SHA=(.*?)</script>", html)[1])
+    js = code(public, "village.html")
+    sha = json.loads(re.search(r"window\.SHA=(.*)", js)[1])
     assert sha == {f.stem: make_public.sri(f.read_bytes()) for f in (public / "village").glob("*.js")} and len(sha) == 67
-    code = dict(re.findall(r'"(.{3})":"(\d{5})"', html))
-    assert code == slices.COUNTY_CODE  # 頁面裡的縣市代碼表
+    assert "window.SHA" not in html
+    assert dict(re.findall(r'"(.{3})":"(\d{5})"', js)) == slices.COUNTY_CODE  # 頁面裡的縣市代碼表
 
 
 def test_slices_rebuild_the_whole(files):
@@ -99,9 +132,9 @@ def test_first_load_is_small(public):
     assert max(p.stat().st_size for p in (public / "data").glob("*/[0-9]*.js")) < 100_000
 
 
-def test_theme_is_inlined(public):
-    """深淺色的程式寫在每一頁的樣式之前，不另外下載。"""
+def test_theme_comes_first(public):
+    """深淺色的程式在每一頁的樣式之前執行，畫面不會先閃一下淺色。"""
     for name in make_public.PAGES:
         html = (public / name).read_text(encoding="utf-8")
-        assert html.count('<script id="theme-script">') == html.count('<style id="theme-style">') == 1, name
+        assert html.count('<script id="theme-script" src="js/theme-') == html.count('<style id="theme-style">') == 1, name
         assert html.index("theme-script") < html.index("<style>") < html.index("<body>") and 'src="theme.js"' not in html and 'href="theme.css"' not in html

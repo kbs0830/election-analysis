@@ -154,6 +154,24 @@ def inline(html: str) -> str:
     return html
 
 
+def outside(name: str, html: str) -> dict[str, bytes]:
+    """頁面裡的程式搬成 js/ 裡的獨立檔（檔名帶雜湊），安全規則才能禁止任何寫在網頁裡的程式。順序不變；site/ 的離線版不受影響。"""
+    out, stem = {}, name.removesuffix(".html")
+
+    def move(m: re.Match) -> str:
+        b = m[2].strip("\n").encode()
+        path = f"js/{'theme' if 'theme-script' in m[1] else stem}-{hashlib.sha256(b).hexdigest()[:10]}.js"
+        out[path] = b
+        return f'<script{m[1]} src="{path}" integrity="sha256-{sri(b)}"></script>'
+
+    html = re.sub(r'<script((?: id="[^"]+")?)>(.*?)</script>', move, html, flags=re.S)
+    if re.search(r"<script(?![^>]*(?: src=| type=\"application/ld\+json\"))", html) or re.search(r"<[a-z][^>]*\son[a-z]+=", html.split("<body>")[1]):
+        raise SystemExit(f"{name} 還有寫在網頁裡的程式")
+    if any(re.search(rb"<[a-z][^>]*\son[a-z]+=\\?[\"']", b) for b in out.values()):
+        raise SystemExit(f"{name} 的程式會產生 on…= 屬性，線上版會被安全規則擋掉")
+    return {name: html.encode(), **out}
+
+
 def head(name: str, html: str) -> str:
     """canonical、社群分享與結構化資料。標題與說明取自頁面自己的 <title> 與 description，不另外寫一份。"""
     title, desc = (htmllib.unescape(re.search(p, html)[1]) for p in (r"<title>([^<$]+)</title>", r'<meta name="description" content="([^"]+)">'))
@@ -249,9 +267,11 @@ def main() -> None:
         (public / "data" / n).parent.mkdir(parents=True, exist_ok=True)
         (public / "data" / f"{n}.js").write_bytes(b)
     sums = {n: sri(b) for n, b in raw.items()}
-    (public / "index.html").write_bytes(inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode())
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
-    for n, b in {**single("twins"), **single("seats"), **bellwether(), **single("flow"), **village(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}.items():
+    files = {"index.html": inline(page((SITE / "index.html").read_text(encoding="utf-8"), sums)).encode(), **single("twins"), **single("seats"), **bellwether(), **single("flow"), **village(), **search_files(), "export.js": (SITE / "export.js").read_bytes()}
+    for n in [n for n in files if n.endswith(".html")]:
+        files |= outside(n, files[n].decode())
+    for n, b in files.items():
         (public / n).parent.mkdir(parents=True, exist_ok=True)
         (public / n).write_bytes(b)
     slices.dump(public / "data" / "meta.json", {**slices.source(), "sha256": {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in raw.items()}})

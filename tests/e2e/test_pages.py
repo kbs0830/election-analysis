@@ -719,3 +719,44 @@ def test_lisa_correction(tab, base):
     until(p, "document.querySelectorAll('#svg path').length===368&&S.sub==='1r'")
     p.evaluate("go({metric:'resid'})")
     until(p, "S.metric==='resid'&&S.sub==='0'")
+
+
+# ---------- 安全規則 ----------
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow"])
+def test_injected_code_is_blocked(tab, base, page):
+    """就算有人把程式塞進網頁，也不會執行：<script>、onerror=、javascript: 連結三種都試。"""
+    p = tab()
+    p.allow = "Content Security Policy|violates|404"
+    p.goto(base + page + ".html")
+    until(p, "document.readyState==='complete'")
+    p.evaluate("""()=>{const s=document.createElement('script');s.textContent='window.HIT=1';document.body.append(s);
+      const d=document.createElement('div');d.innerHTML='<img src="nothing.png" onerror="window.HIT=2"><a id="bad" href="javascript:window.HIT=3">x</a>';document.body.append(d);document.querySelector('#bad').click()}""")
+    p.wait_for_timeout(400)
+    assert p.evaluate("window.HIT") is None
+
+
+BAD = quote('"><img src=x onerror=alert(1)><svg/onload=alert(1)>')
+
+
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow"])
+def test_bad_links_do_not_inject(tab, base, page):
+    """網址裡每個參數都塞 HTML：不能變成元素，頁面照常開。"""
+    p = tab()
+    p.goto(base + page + ".html#" + "&".join(f"{k}={BAD}" for k in ("ds", "y", "m", "c", "t", "f", "l", "s", "w", "v", "p", "u", "sel", "q", "a", "b", "r", "x")))
+    until(p, "document.readyState==='complete'")
+    p.wait_for_timeout(600)
+    assert p.evaluate("document.querySelectorAll('img[src=x],[onerror],[onload]').length") == 0
+    assert "onerror" not in p.evaluate("document.body.innerText")
+
+
+@pytest.mark.parametrize("page", ["index", "village", "bellwether"])  # 有搜尋框的頁
+def test_bad_search_does_not_inject(tab, base, page):
+    p = tab()
+    p.goto(base + page + ".html")
+    until(p, "document.readyState==='complete'")
+    box = p.locator("input:not([type=checkbox]):not([type=range]):visible").first
+    box.fill('"><img src=x onerror=alert(1)>')
+    p.wait_for_timeout(500)
+    box.press("Enter")
+    p.wait_for_timeout(300)
+    assert p.evaluate("document.querySelectorAll('img[src=x],[onerror]').length") == 0

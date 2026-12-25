@@ -286,6 +286,7 @@ function exportSpec(){const list=mine();if(!cells.length||cv.hidden||late||list.
     row=c=>{const r=votes(c,at);return r?[r[0],r[1],r[2],r[3],r[4],r[5],p2(r[4]/r[5]*100),r[6]||null]:cols.map(()=>null)};
     if(cmp()){const base=row,n=cols.length;cols=[[`${who}${S.m==="swing"?"得票率增減":"政黨票減總統票"}(百分點)`,"空白＝沒得比，或界線可能調整過"],["備註","沒有數字的原因"],...cols];row=c=>{const d=diff(c);return[p2(d),d==="cut"?"界線可能調整過":d===null?"沒得比":null,...base(c).slice(0,n)]}}}
   else{cols=[["當選人政黨","登記政黨"],["當選人得票率(%)","空白＝官方檔沒有"],["候選人數","里長候選人數"],["差幾票","第一名減第二名；一人參選時空白"],["備註",""]];row=c=>{const r=rec(c);return!r?[null,null,null,null,"沒有資料"]:r===1?[null,null,null,0,"同票，官方檔沒有註記誰當選"]:[c.x.party[r[0]][0],p2(r[1]),r[2],r[4],r[2]===1?"一人參選":null]}}
+  /** @type {any[]} */
   const val=S.m==="turn"?["投票率最高","最低",c=>{const r=rec(c);return r?r[4]/r[5]*100:null},v=>v.toFixed(1)+"%"]:cmp()?["最高","最低",c=>{const d=diff(c);return typeof d==="number"?d:null},v=>signed(v)+" 點"]:S.m==="lead"?["領先最多","差距最小",c=>{const r=rec(c);if(!r)return null;const [a,b]=order(r);return(r[a]-r[b])/r[3]*100},v=>v.toFixed(1)+" 點"]:null,lines=[];
   if(val){const o=list.map(c=>[c,val[2](c)]).filter(x=>x[1]!==null).sort((a,b)=>b[1]-a[1]),line=(t,l)=>t+"："+l.map(([c,v])=>(S.c===ALL?c.x.n:"")+(S.t?"":c.t.n)+c.n+" "+val[3](v)).join("、");if(o.length>5)lines.push(line(val[0],o.slice(0,3)),line(val[1],o.slice(-3).reverse()))}
   const W0=W(),H0=H();

@@ -94,7 +94,7 @@ const villageRows=v=>[...VY.map((d,j)=>({k:"P",d,t:d.slice(0,4)+" 總統",e:v[1+
 </script>
 <script>
 const $=s=>document.querySelector(s),B=window.BELL;
-if(!B){$("#ans").innerHTML='資料載入失敗。<button class="again" onclick="location.reload()">重新整理</button>';throw new Error("bellwether-data.js")}
+if(!B){$("#ans").innerHTML='資料載入失敗。<button class="again" data-reload>重新整理</button>';throw new Error("bellwether-data.js")}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),f1=x=>x.toFixed(1),f2=x=>x.toFixed(2),pp=x=>(x>0?"+":x<0?"−":"")+f1(Math.abs(x));
 const TI=new Map(B.towns.map((t,i)=>[t[0],i])),town=k=>k.split("/")[0]+B.towns[TI.get(k)][1],KIND={P:"歷屆總統",L:"立委政黨票",R:"公投",PLR:"三類綜合"},ORDER={e:"平均誤差",x:"最大誤差",s:"同步"};
 const FAMOUS={t:"台北市/士林",v:"台北市/士林/天玉里"};
@@ -106,7 +106,7 @@ const kinds=()=>S.l==="v"?"P":S.k,sortBy=()=>S.o==="s"&&kinds()==="R"?"e":S.o;
 function ranking(){const ks=S.l==="v"?[...V].filter(([,v])=>v.length>2&&!v[11]).map(([k])=>k):B.towns.map(t=>t[0]),o=sortBy();
   list=ks.map(k=>({key:k,...stat(rowsOf(k),kinds())})).sort((a,b)=>a[o]-b[o]);where=new Map(list.map((r,i)=>[r.key,i]))}
 function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h),pick=(x,y,z)=>y.includes(x)?x:z;S.l=pick(q.get("l"),["t","v"],"t");S.k=pick(q.get("k"),Object.keys(KIND),"P");S.o=pick(q.get("o"),Object.keys(ORDER),"e");S.me=q.get("t")||FAMOUS[S.l];if(cut(S.me).length===3)S.l="v"}
-function save(){const q=new URLSearchParams();if(S.l!=="t")q.set("l",S.l);if(S.k!=="P")q.set("k",S.k);if(S.o!=="e")q.set("o",S.o);if(S.me!==FAMOUS[S.l])q.set("t",S.me);const h=decodeURIComponent(q);history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+function save(){const q=new URLSearchParams();if(S.l!=="t")q.set("l",S.l);if(S.k!=="P")q.set("k",S.k);if(S.o!=="e")q.set("o",S.o);if(S.me!==FAMOUS[S.l])q.set("t",S.me);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
 const HEAD=()=>`<tr><th>名次</th><th>${S.l==="v"?"村里":"鄉鎮市區"}</th><th>平均誤差</th><th>最大</th><th>第一名相同</th>${kinds()==="R"?"":"<th>同步</th>"}</tr>`;
 const line=(r,i,c="")=>`<tr class="${c}${r.key===S.me?" me":""}"><td>${i+1}</td><td><button data-t="${esc(r.key)}">${esc(label(r.key))}</button></td><td>${f2(r.e)}</td><td>${f1(r.x)}</td><td>${r.hit}/${r.n}</td>${kinds()==="R"?"":`<td>±${f1(r.s)}</td>`}</tr>`;
 function chart(svg,series,signed,name){const W=Math.max(260,svg.clientWidth),H=190,L=30,R=12,all=series.flatMap(s=>s.p);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.style.height=H+"px";

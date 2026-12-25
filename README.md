@@ -110,6 +110,7 @@ node src\og_image.mjs
 ```powershell
 .venv\Scripts\pip install -r requirements-dev.txt
 .venv\Scripts\python -m ruff check src tests
+.venv\Scripts\python src/check_js.py         # 網頁程式的型別檢查（TypeScript，要有 Node；約 8 秒）
 .venv\Scripts\python -m pytest -q
 ```
 
@@ -151,7 +152,7 @@ node src\og_image.mjs
 
 ## 深淺色與色盲友善
 
-四頁共用 `site/theme.js`、`site/theme.css`，`make_public.py` 發布時直接寫進頁面。預設跟系統，右上角可以切換並記住。頁面裡不要寫死顏色：樣式用 CSS 變數，政黨色過 `PREF.party()`、色塊用 `PREF.swatch()`、色階用 `PREF.seq`／`PREF.div`，改變時會送出 `prefs` 事件。
+四頁共用 `site/theme.js`、`site/theme.css`，`make_public.py` 發布時處理：樣式寫進頁面，所有程式（含各頁自己的）搬到 `js/` 裡的獨立檔。線上版的安全規則不准網頁裡有任何程式，所以不要用 `onclick="…"` 這種寫法，要用 `addEventListener`；寫了打包會失敗。預設跟系統，右上角可以切換並記住。頁面裡不要寫死顏色：樣式用 CSS 變數，政黨色過 `PREF.party()`、色塊用 `PREF.swatch()`、色階用 `PREF.seq`／`PREF.div`，改變時會送出 `prefs` 事件。
 色盲模式換成藍、橘等色盲模擬下分得開的顏色，國民黨、民進黨以外的黨另外加網紋（民眾黨斜線、無黨籍圓點）。對比與色盲距離由 `tests/test_theme.py` 檢查。
 
 ## 三黨比例與兩個指標

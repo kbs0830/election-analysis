@@ -90,14 +90,14 @@ function gap(r,a,b){let s=0;for(const v of r.v)s+=Math.abs(v[a]-v[b]);return s/2
 function average(races,kinds,a,b){let t=0,n=0;for(const k of kinds){const own=races.filter(r=>r.k===k);if(!own.length)continue;t+=own.reduce((s,r)=>s+gap(r,a,b),0)/own.length;n++}return t/n}
 </script>
 <script>
-if(!window.TWINS){document.getElementById("ans").innerHTML='資料載入失敗。<button onclick="location.reload()">重新整理</button>';throw new Error("twins-data.js")}
+if(!window.TWINS){document.getElementById("ans").innerHTML='資料載入失敗。<button data-reload>重新整理</button>';throw new Error("twins-data.js")}
 const $=s=>document.querySelector(s),T=window.TWINS,N=T.towns.length,county=i=>T.towns[i][0].split("/")[0],full=i=>county(i)+T.towns[i][1];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let STEPS;const steps=()=>STEPS=[3,6,10,15,1e9].map((v,i)=>[v,PREF.seq[4-i]]),color=d=>STEPS.find(s=>d<s[0])[1];
 const S={me:0,vs:null,kinds:"PLR",out:false,far:false,from:""};let dist=[],rank=[],order=[];
 const at=k=>T.towns.findIndex(t=>t[0]===k);
 function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{}const q=new URLSearchParams(h),i=at(q.get("t"));S.me=i<0?at("台北市/大安"):i;const k=[..."PLR"].filter(x=>(q.get("k")||"PLR").includes(x)).join("");S.kinds=k||"PLR";S.out=q.get("x")==="1";const v=at(q.get("v"));S.vs=v<0||v===S.me||(S.out&&county(v)===county(S.me))?null:v;S.far=q.get("o")==="1";S.from=q.get("f")==="2016"?"2016":""}
-function save(){const q=new URLSearchParams({t:T.towns[S.me][0]});if(S.vs!==null&&S.vs!==order[0])q.set("v",T.towns[S.vs][0]);if(S.kinds!=="PLR")q.set("k",S.kinds);if(S.out)q.set("x","1");if(S.far)q.set("o","1");if(S.from)q.set("f",S.from);history.replaceState(null,"","#"+decodeURIComponent(q))}
+function save(){const q=new URLSearchParams({t:T.towns[S.me][0]});if(S.vs!==null&&S.vs!==order[0])q.set("v",T.towns[S.vs][0]);if(S.kinds!=="PLR")q.set("k",S.kinds);if(S.out)q.set("x","1");if(S.far)q.set("o","1");if(S.from)q.set("f",S.from);history.replaceState(null,"","#"+decodeURIComponent(String(q)))}
 function draw(){
   const races=T.races.filter(r=>r.d>=S.from);dist=T.towns.map((_,i)=>average(races,S.kinds,S.me,i));
   rank=T.towns.map((_,i)=>i).filter(i=>i!==S.me&&!(S.out&&county(i)===county(S.me))).sort((a,b)=>dist[a]-dist[b]);

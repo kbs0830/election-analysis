@@ -9,7 +9,7 @@ const contrast=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.m
 const mix=(a,b,t)=>{const x=nums(a),y=nums(b);return hex(x.map((v,i)=>v+(y[i]-v)*t))};
 const cbrt=Math.cbrt,lab=h=>{const [r,g,b]=nums(h).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4),p=cbrt(.4122214708*r+.5363325363*g+.0514459929*b),q=cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
   return[.2104542553*p+.793617785*q-.0040720468*s,1.9779984951*p-2.428592205*q+.4505937099*s,.0259040371*p+.7827717662*q-.808675766*s]};
-const unlab=([L,a,b])=>{const p=(L+.3963377774*a+.2158037573*b)**3,q=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;
+const unlab=(/** @type {number[]} */[L,a,b])=>{const p=(L+.3963377774*a+.2158037573*b)**3,q=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;
   return hex([4.0767416621*p-3.3077115913*q+.2309699292*s,-1.2684380046*p+2.6097574011*q-.3413193965*s,-.0041960863*p-.7034186147*q+1.707614701*s].map(v=>Math.min(255,Math.max(0,255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)))))};
 const DARK="#201e1b";   // 深色模式的地圖底色，跟 theme.css 的 --surface 相同
 const lift=h=>{let c=h;for(let t=.05;contrast(c,DARK)<4&&t<1;t+=.05)c=mix(h,"#ffffff",t);return c};   // 深色底上看不清楚的顏色調亮
@@ -18,6 +18,7 @@ const KIND={"中國國民黨":"","民主進步黨":"","台灣民眾黨":"diag","
 const SETS={   // yes／no：公投同意／不同意；seq：弱到強；div：減少到增加；tie：同票；none：沒有資料
   light:{yes:"#2f7d6d",no:"#a5632b",seq:["#dde6ef","#aec5de","#6f96c0","#2d5a8e","#16365c"],div:["#a8560f","#cd8c50","#e8c7a5","#dcd9d2","#c9b8dd","#9673bd","#5f3596"],tie:"#e8d9b0",none:"#d8d5cf",nocmp:"#aaa69d",wait:"#e4e0d8",flat:"#f3f1ed"},
   dark:{yes:"#57b5a1",no:"#dc9a5e",seq:["#2b3747","#3f5a7d","#5681b4","#88b0e0","#d3e5fa"],div:["#f0a35c","#b97636","#6f4c2a","#3f3b36","#544570","#8468b5","#b79bee"],tie:"#6b5a2c","none":"#35322d",nocmp:"#807a70",wait:"#2a2724",flat:"#4a463f"}};
+/** @type {any} */
 const P=window.PREF={dark:false,cvd:false,contrast,mix,
   party:(name,c)=>{const h=P.cvd&&SAFE[name]||c;return P.dark?lift(h):h},
   tint:(h,s)=>mix(P.dark?DARK:"#ffffff",h,s),   // s 越小越接近底色
@@ -50,6 +51,9 @@ apply();document.addEventListener("DOMContentLoaded",buttons);sys.addEventListen
 addEventListener("storage",e=>{if(e.key==="theme"||e.key==="cvd"||e.key===null)change()});   // 別的分頁改了
 document.addEventListener("click",e=>{const k=e.target.closest?.("[data-pref]")?.dataset.pref;if(!k)return;if(k==="cvd")put(k,P.cvd?"0":"1");else put(k,P.dark?"light":"dark");change()});
 })();
+/* 「重新整理」按鈕：線上版的安全規則不准把程式寫在 onclick="…" 裡 */
+addEventListener("click",e=>{if(e.target.closest?.("[data-reload]"))location.reload()});
+
 /* 存圖、下載資料：<div class="save" data-save="png svg csv json">。按了才載入 export.js，內容由各頁的 exportSpec() 給；還沒準備好就回傳 null */
 (()=>{
 const TEXT={png:"存成圖片",svg:"SVG 向量圖",csv:"表格 CSV",json:"JSON"};let got;
