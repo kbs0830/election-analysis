@@ -18,7 +18,7 @@ const srv = http.createServer((q, r) => {
 }).listen(0, "127.0.0.1");
 await new Promise(r => srv.on("listening", r));
 const base = `http://127.0.0.1:${srv.address().port}/`;
-const b = await pp.launch({ executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+const b = await pp.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), headless: true });
 let bad = 0;
 const check = (name, ok, more = "") => { if (!ok) bad++; console.log(ok ? "過  " : "沒過", name, more); };
 const ready = p => p.waitForFunction(() => document.querySelector("#msg").hidden && cells.length, { timeout: 15000 });

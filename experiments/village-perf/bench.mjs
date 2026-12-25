@@ -4,7 +4,7 @@ import http from "node:http";import fs from "node:fs";import path from "node:pat
 const root=path.resolve(import.meta.dirname,"../..");const puppeteer=createRequire(path.join(execSync("npm root -g").toString().trim(),"x.js"))("puppeteer-core");
 const srv=http.createServer((q,s)=>{const u=q.url.split("?")[0],f=u=="/"?path.join(import.meta.dirname,"bench.html"):path.join(root,"dist/village-perf",path.basename(u));fs.existsSync(f)?s.end(fs.readFileSync(f)):(s.statusCode=404,s.end())}).listen(0,"127.0.0.1");
 await new Promise(r=>srv.on("listening",r));
-const b=await puppeteer.launch({executablePath:process.env.CHROME||"C:/Program Files/Google/Chrome/Application/chrome.exe",headless:true,args:process.argv.includes("--soft")?["--disable-gpu"]:[]});
+const b=await puppeteer.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{channel:"chrome"}),headless:true,args:process.argv.includes("--soft")?["--disable-gpu"]:[]});
 try{const p=await b.newPage();p.on("pageerror",e=>console.log("頁面錯誤",e.message));await p.setViewport({width:390,height:844,deviceScaleFactor:3,isMobile:true,hasTouch:true});await p.goto(`http://127.0.0.1:${srv.address().port}/`);
  console.log("繪圖",await p.evaluate(()=>{const g=document.createElement("canvas").getContext("webgl"),e=g&&g.getExtension("WEBGL_debug_renderer_info");return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):"無"}));
  const c=await p.createCDPSession();await c.send("Emulation.setCPUThrottlingRate",{rate:4});const out=[];
