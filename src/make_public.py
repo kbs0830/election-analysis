@@ -193,8 +193,8 @@ def twins() -> dict[str, bytes]:
 def village() -> dict[str, bytes]:
     """村里地圖：獨立一頁，一個縣市兩個資料檔，點了才載入。每個檔的雜湊寫進頁面。"""
     files = {f"village/{f.name}": f.read_bytes() for f in sorted((SITE / "village").glob("*.js"))}
-    if set(files) != {f"village/{c}{r}.js" for c in slices.COUNTY_CODE.values() for r in ("", "-r")}:
-        raise SystemExit(f"村里資料應該是 {len(slices.COUNTY_CODE)} 個縣市各兩個檔，實際 {len(files)} 個，先跑 build_village_site.py")
+    if set(files) != {f"village/{c}{r}.js" for c in slices.COUNTY_CODE.values() for r in ("", "-r")} | {"village/names.js"}:
+        raise SystemExit(f"村里資料應該是 {len(slices.COUNTY_CODE)} 個縣市各兩個檔加一個名單，實際 {len(files)} 個，先跑 build_village_site.py")
     html = (SITE / "village.html").read_text(encoding="utf-8")
     sha = "<script>window.SHA=" + dump({n[8:-3]: sri(b) for n, b in files.items()}) + "</script>\n"
     for mark, new in (("<style>", head("village.html", html) + "<style>"), ("</footer>", CREDIT + "</footer>"), ("<script>\nconst $=", sha + "<script>\nconst $=")):

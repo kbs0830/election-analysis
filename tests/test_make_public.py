@@ -72,7 +72,7 @@ def test_twins_page(public):
 def test_village_page(public):
     html = (public / "village.html").read_text(encoding="utf-8")
     sha = json.loads(re.search(r"window\.SHA=(.*?)</script>", html)[1])
-    assert sha == {f.stem: make_public.sri(f.read_bytes()) for f in (public / "village").glob("*.js")} and len(sha) == 44
+    assert sha == {f.stem: make_public.sri(f.read_bytes()) for f in (public / "village").glob("*.js")} and len(sha) == 45
     code = dict(re.findall(r'"(.{3})":"(\d{5})"', html))
     assert code == slices.COUNTY_CODE  # 頁面裡的縣市代碼表
 

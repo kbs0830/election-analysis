@@ -94,6 +94,7 @@ def test_borders_survive_packing(data):
     """拆成共用邊再拼回來，跟取整後的界線逐點相同（起點可以不同）。"""
     for county, x in data.items():
         src = slices.read(build_village_geo.OUT / f"{slices.COUNTY_CODE[county]}.json")["towns"]
+        src = {k: b.moved(county, k, x) for k, x in src.items()}
         want = [[p for p in map(b.snap, src[k][n]) if len(p) > 2] for k, t in x["towns"].items() for n in t["v"]]
         got = unpack(x["arcs"], x["rings"])
         assert [[turn(p) for p in s] for s in got] == [[turn(p) for p in s] for s in want], county

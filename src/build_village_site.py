@@ -12,6 +12,7 @@ VILLAGES_R("63000", {
   towns: {鄉鎮鍵: {p: [2024 總統：[三人得票, 有效票, 投票數, 選舉人數] 或 0（沒有資料）；合併計票的多一項：合併的村里名], r: {其他輪次}}},
   left: {"P": [[鄉鎮全名, 名稱, 有效票]], 輪次: [[鄉鎮全名, 村里名]]}   有開票但現在的村里界畫不出來的
 })
+names.js 是搜尋用的全台名單，點進搜尋框才載入：VILLAGE_NAMES({縣市代碼: {鄉鎮鍵: [全名, "村里,村里"]}})
 """
 import json
 from collections import defaultdict
@@ -29,6 +30,7 @@ from prepare_village_detail import pack, private
 GEO, OUT = ROOT / "dist" / "village-geo", ROOT / "site" / "village"
 OTHER = "#b9a98a"  # 沒有專屬顏色的政黨與無黨籍，同首頁
 JOIN = "、"
+MOVE = {("金門縣", "烏坵"): (-117_180, 46_960), ("連江縣", "東引"): (-39_400, 14_500), ("連江縣", "莒光"): (0, -12_700)}  # 離本島太遠的鄉移到旁邊的空白海面（示意位置），單位同界線；要是 GRID 的倍數
 GRID = 5  # 界線座標再取整到幾格（build_village_geo.py 的 1 格約 1 公尺；界線本來就簡化到約 20 公尺）
 
 
@@ -42,6 +44,12 @@ def chars(values: list[int]) -> str:
             v >>= 5
         out.append(chr(63 + v))
     return "".join(out)
+
+
+def moved(county: str, tk: str, shapes: dict[str, list[list[int]]]) -> dict[str, list[list[int]]]:
+    """離島的鄉整個平移。環是差分的，只要改第一點。"""
+    dx, dy = MOVE.get((county, tk), (0, 0))
+    return {v: [[r[0] + dx, r[1] + dy, *r[2:]] for r in rs] for v, rs in shapes.items()}
 
 
 def snap(ring: list[int]) -> list[tuple[int, int]]:
@@ -160,6 +168,7 @@ def build() -> dict[str, tuple[dict, dict]]:
         towns, more, left, shapes_all = {}, {}, {"P": []}, []
         last = src["cycles"][-1]
         for tk, shapes in slices.read(GEO / f"{code}.json")["towns"].items():
+            shapes = moved(county, tk, shapes)
             v = sorted(shapes)
             label = full[f"{county}/{tk}"]["n"]
             p, miss = place(pres.pop((county, tk)), v)
@@ -188,6 +197,8 @@ def main() -> None:
         code = slices.COUNTY_CODE[county]
         for name, call, x in zip((code, f"{code}-r"), ("VILLAGES", "VILLAGES_R"), two):
             (OUT / f"{name}.js").write_text(f'{call}("{code}",{json.dumps(x, ensure_ascii=False, separators=(",", ":"))});', encoding="utf-8")
+    names = {slices.COUNTY_CODE[c]: {k: [t["n"], ",".join(t["v"])] for k, t in x["towns"].items()} for c, (x, _) in out.items()}
+    (OUT / "names.js").write_text(f"VILLAGE_NAMES({json.dumps(names, ensure_ascii=False, separators=(',', ':'))});", encoding="utf-8")
     size = sum(f.stat().st_size for f in OUT.glob("*.js"))
     print(f"村里地圖 {len(out)} 個縣市、{sum(len(t['v']) for x, _ in out.values() for t in x['towns'].values())} 個村里，{size / 1e6:.1f} MB；總統票畫不出來的 {sum(m[2] for _, x in out.values() for m in x['left']['P']):,} 張")
 
