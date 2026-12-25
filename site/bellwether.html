@@ -109,7 +109,7 @@ function read(){let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch{
 function save(){const q=new URLSearchParams();if(S.l!=="t")q.set("l",S.l);if(S.k!=="P")q.set("k",S.k);if(S.o!=="e")q.set("o",S.o);if(S.me!==FAMOUS[S.l])q.set("t",S.me);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
 const HEAD=()=>`<tr><th>名次</th><th>${S.l==="v"?"村里":"鄉鎮市區"}</th><th>平均誤差</th><th>最大</th><th>第一名相同</th>${kinds()==="R"?"":"<th>同步</th>"}</tr>`;
 const line=(r,i,c="")=>`<tr class="${c}${r.key===S.me?" me":""}"><td>${i+1}</td><td><button data-t="${esc(r.key)}">${esc(label(r.key))}</button></td><td>${f2(r.e)}</td><td>${f1(r.x)}</td><td>${r.hit}/${r.n}</td>${kinds()==="R"?"":`<td>±${f1(r.s)}</td>`}</tr>`;
-function chart(svg,series,signed,name){const W=Math.max(260,svg.clientWidth),H=190,L=30,R=12,all=series.flatMap(s=>s.p);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.style.height=H+"px";
+function chart(svg,series,signed,name){const W=Math.max(260,svg.clientWidth),H=190,L=36,R=12,all=series.flatMap(s=>s.p);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.style.height=H+"px";
   if(!all.length){svg.innerHTML=`<text class="m" x="${W/2}" y="${H/2}" text-anchor="middle">公投沒有兩黨差距</text>`;svg.setAttribute("aria-label","沒有資料");return}
   const t=d=>+new Date(d),x0=Math.min(...all.map(p=>t(p.d))),x1=Math.max(...all.map(p=>t(p.d))),step=Math.max(...all.map(p=>Math.abs(p.v)))>20?10:Math.max(...all.map(p=>Math.abs(p.v)))>6?5:2,hi=Math.max(step,Math.ceil(Math.max(0,...all.map(p=>p.v))/step)*step),lo=signed?Math.min(-step,Math.floor(Math.min(0,...all.map(p=>p.v))/step)*step):0;
   const x=d=>x1===x0?(L+W-R)/2:L+8+(t(d)-x0)/(x1-x0)*(W-L-R-16),y=v=>12+(hi-v)/(hi-lo)*(H-40);let o="";

@@ -124,7 +124,7 @@ def main() -> int:
         if not a.skip_fetch:
             run("fetch_demographics")
         run("prepare_demographics")
-    for s in ("swing", "cartogram", "build_twins", "spatial_econ"):
+    for s in ("swing", "cartogram", "build_twins", "spatial_econ", "build_seats"):
         run(s)
     if (PROCESSED.parent / "raw" / "village_geo").exists():  # 村里界約 50 MB，要先手動跑 fetch_village_map.py
         run("build_village_geo")

@@ -97,11 +97,13 @@ footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid 
 <script>
 // 制度換算（tests/test_seats.py 會直接拿這一段跟中選會公布的席次核對）
 const KMT=0,DPP=1,sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+function next(votes,out,method){   // 除數法的下一席給誰
+  const div=method==="dhondt"?s=>s+1:s=>2*s+1,ps=Object.keys(out);let best=ps[0];for(const p of ps)if(votes[p]/div(out[p])>votes[best]/div(out[best]))best=p;return best}
 function share(votes,n,method){   // n 席照票數分給各黨 → {黨: 席}
   const ps=Object.keys(votes).filter(p=>votes[p]>0),all=ps.reduce((a,p)=>a+votes[p],0),out=Object.fromEntries(ps.map(p=>[p,0]));if(!ps.length||n<=0)return out;
   if(method==="hare"){const q=/** @type {any[][]} */(ps.map(p=>[p,votes[p]*n/all]));let left=n;for(const [p,x] of q){out[p]=Math.floor(x);left-=out[p]}
     q.sort((a,b)=>(b[1]%1)-(a[1]%1)||votes[b[0]]-votes[a[0]]);for(let i=0;i<left;i++)out[q[i][0]]++;return out}
-  const div=method==="dhondt"?s=>s+1:s=>2*s+1;for(let i=0;i<n;i++){let best=ps[0];for(const p of ps)if(votes[p]/div(out[p])>votes[best]/div(out[best]))best=p;out[best]++}return out}
+  for(let i=0;i<n;i++)out[next(votes,out,method)]++;return out}
 function move(list,x){   // 一張選票裡把 x 個百分點從國民黨移到民進黨（負數相反）
   const all=list.reduce((a,c)=>a+c[1],0),d=all*x/100;return list.map(([p,v])=>[p,p===DPP?Math.max(0,v+d):p===KMT?Math.max(0,v-d):v])}
 function simulate(Y,{sys="now",pct=5,method="hare",swing=0,level=false}={}){
@@ -110,7 +112,10 @@ function simulate(Y,{sys="now",pct=5,method="hare",swing=0,level=false}={}){
   if(sys==="now")Object.assign(list,share(ok,34,method));
   else if(sys==="pr")Object.assign(list,share(ok,113,method));
   else{const out=Object.keys(direct).filter(p=>!(p in ok)).reduce((a,p)=>a+direct[p],0);let n=113-out,want=share(ok,n,method);
-    if(level)while(Object.keys(ok).some(p=>want[p]<(direct[p]||0))&&n<900)want=share(ok,++n,method);
+    const short=()=>Object.keys(ok).some(p=>want[p]<(direct[p]||0));
+    if(level&&short()){   // 加平衡席次，加到每個黨都夠。除數法多一席不會動到前面的，逐席加；最大餘數法每次重算，先跳過一定不夠的（席次最多比配額多不到 1 席）
+      if(method==="hare"){const v=sum(ok);n=Math.min(899,Math.max(n,...Object.keys(ok).map(p=>Math.floor(((direct[p]||0)-1)*v/ok[p])-2)));do want=share(ok,++n,method);while(short()&&n<900)}
+      else for(;short()&&n<900;n++)want[next(ok,want,method)]++}
     for(const p in ok)list[p]=Math.max(0,want[p]-(direct[p]||0))}
   const total={};for(const o of [direct,list])for(const p in o)total[p]=(total[p]||0)+o[p];for(const p in total)if(!total[p])delete total[p];
   return{direct,list,total,house:sum(total),votes:Object.fromEntries(pv)}}
@@ -138,7 +143,8 @@ function arc(order,r){   // 半圓席次圖：每排人數照半徑分，再依�
   h+=`<text x="200" y="176" text-anchor="middle" style="font-size:26px;font-weight:600">${n}</text><text x="200" y="196" text-anchor="middle" class="m">席，過半要 ${need} 席</text>`;
   order.forEach((p,j)=>{const x=16+j%3*130,y=232+Math.floor(j/3)*22;h+=`<circle cx="${x}" cy="${y-4}" r="5.5" fill="${ink(p)}"/><text x="${x+10}" y="${y}">${nm(p).slice(0,6)} ${r.total[p]}</text>`});
   $("#arc").innerHTML=pats.defs()+h;$("#arc").setAttribute("aria-label",`席次圖，共 ${n} 席：`+order.map(p=>`${D.party[p][1]} ${r.total[p]} 席`).join("、"))}
-function curve(){const xs=Array.from({length:41},(_,i)=>i/2-10),rs=xs.map(w=>simulate(D.years[S.y],cfg({swing:w}))),wide=innerWidth>=600,W=wide?760:360,H=250,L=34,Rr=wide?84:66,top=Math.ceil(Math.max(...rs.map(r=>Math.max(r.total[0]||0,r.total[1]||0,r.house/2)))/20)*20;
+let memo={key:"",rs:[]};   // 曲線的 41 個點跟「現在換邊多少」無關，拖那個滑桿時不用重算
+function curve(){const xs=Array.from({length:41},(_,i)=>i/2-10),key=[S.y,S.s,S.t,S.m,S.l].join();if(memo.key!==key)memo={key,rs:xs.map(w=>simulate(D.years[S.y],cfg({swing:w})))};const rs=memo.rs,wide=innerWidth>=600,W=wide?760:360,H=250,L=34,Rr=wide?84:66,top=Math.ceil(Math.max(...rs.map(r=>Math.max(r.total[0]||0,r.total[1]||0,r.house/2)))/20)*20;
   const X=w=>L+(w+10)/20*(W-L-Rr),Y=v=>H-28-v/top*(H-44);let h="";
   for(let v=0;v<=top;v+=20)h+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" class="m">${v}</text>`;
   for(const w of [-10,-5,0,5,10])h+=`<text x="${X(w)}" y="${H-8}" text-anchor="middle" class="m">${w?(w<0?"國":"民")+"+"+Math.abs(w):"0"}</text>`;
