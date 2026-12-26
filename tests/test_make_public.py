@@ -78,6 +78,9 @@ def test_search_and_share(public):
             assert html.count(f'"{tag}"') == 1
         assert json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html)[1])["@context"] == "https://schema.org"
         assert "<noscript>" in html and "noindex" not in html
+    for site, up in (("台灣選舉地圖", ""), ("taiwan election map", "en/")):  # 單看標題就知道是哪個站的什麼，而且每頁不同
+        titles = [re.search(r"<title>(.*?)</title>", pages[up + n])[1] for n in make_public.PAGES]
+        assert len(set(titles)) == len(titles) and all(t.lower().count(site) == 1 for t in titles), titles
     kinds = [x["@type"] for x in json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', pages["index.html"])[1])["@graph"]]
     assert kinds == ["WebApplication", "Dataset"]
     assert f"Sitemap: {make_public.URL}sitemap.xml" in (public / "robots.txt").read_text(encoding="utf-8")

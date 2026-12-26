@@ -848,6 +848,16 @@ def test_profile_every_town(tab, base):
     assert bad == []
 
 
+def test_profile_title(tab, base):
+    """沒指定地方時標題是這一頁的（搜尋引擎看到的就是這個），選了地方才換成那個地方。"""
+    p = tab()
+    p.goto(base + "profile.html")
+    until(p, PAGES["profile.html"])
+    assert p.title() == "鄉鎮選舉檔案：一頁看完一個地方｜台灣選舉地圖"
+    p.evaluate("location.hash='t='+encodeURIComponent('高雄市/鳳山')")
+    until(p, "document.title==='高雄市鳳山區選舉檔案'")
+
+
 def test_profile_prints_on_white_a4(tab, base):
     p = tab()
     p.emulate_media(color_scheme="dark")

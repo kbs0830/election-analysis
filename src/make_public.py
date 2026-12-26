@@ -190,7 +190,13 @@ def inline(html: str) -> str:
         if html.count(mark) != 1 or f"</{tag}" in body:
             raise SystemExit(f"{f}：頁面裡的 {mark} 應該剛好 1 個，檔案裡不能有 </{tag}")
         html = html.replace(mark, f'<{tag} id="theme-{tag}">\n{body}</{tag}>')
-    return html
+    return titled(html)
+
+
+def titled(html: str) -> str:
+    """搜尋結果只看得到標題，所以子頁的標題後面補上站名；首頁的標題本來就有站名。分享用的 og:title 不補，旁邊已經有站名。"""
+    site = NAME_EN if LANG == "en" else NAME
+    return re.sub(r"<title>([^<]+)</title>", lambda m: m[0] if site.lower() in m[1].lower() else f"<title>{m[1]}｜{site}</title>" if LANG == "zh" else f"<title>{m[1]} | {site}</title>", html, count=1)
 
 
 def switch(name: str, html: str) -> str:
