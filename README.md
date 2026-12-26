@@ -16,7 +16,7 @@
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外十四頁：情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外十五頁：開票之夜重播（`needle.html`，用 2024 年結果重播、修正開票順序，不是即時開票）、情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -91,6 +91,7 @@ python -m venv .venv
 .venv\Scripts\python src\fetch_station.py           # 2024 每個投開票所的總統票與政黨票（88 個檔、約 194 MB，已有就跳過）
 .venv\Scripts\python src\build_station.py           # 投開票所頁的資料 → site/stations-data.js、site/station/*.js（約 15 秒）
 .venv\Scripts\python src\build_scenario.py          # 情境沙盤的模型與回測 → site/scenario-data.js（要在 build_seats.py、cartogram.py 之後；約 5 秒）
+.venv\Scripts\python src\build_needle.py            # 開票之夜重播的資料與 500 種順序的檢查 → site/needle-data.js（要在 fetch_station.py、fetch_village_map.py 之後，要有 node；約 1 分鐘；--fit 重估變異）
 .venv\Scripts\python src\build_redistrict.py          # 六都選區抽樣 → site/redraw-data.js（席次頁用；單核心約 1 小時，資料固定是 2024，不用每次跑；中斷了再跑會接著做）
 # 4f. 立委（約 660 個檔案）
 .venv\Scripts\python src\fetch_legislator.py
@@ -212,6 +213,14 @@ node src\og_image.mjs
 - 回測：每一屆只用以前的資料、給定當年實際的全國變化。2012、2016、2024 的席次落在 90% 範圍，**2020 超出**（實際 51 區，範圍 41–49）；四屆都不在 50% 範圍，所以席次範圍可能偏窄。單看選區，91% 落在 90% 範圍。
 - 年齡層投給誰沒有資料，頁面要使用者自己假設，不從鄉鎮資料反推。
 - 瀏覽器先抽好 5,000 次偏離（約 50 毫秒，只做一次），之後調滑桿每次約 25 毫秒。
+
+`src/build_needle.py` → `site/needle.html`，開票之夜重播（**不是即時開票**，開票順序是假設的）：
+
+- 得票率 = 2020 同村里 + 人口條件與所大小 + 縣市 + 鄉鎮 + 村里 + 這個所自己的偶然；投票率另外用同樣結構推。每一項都是常態，逐層消去就有精確答案（`tests/test_needle.py` 跟直接解整個矩陣核對），一次約 10 毫秒。
+- 17,795 個所有 17,690 個（99.4%）對得到 2020 同村里。沒有用 2020 的投開票所資料，所號能不能對上沒有量。
+- 500 種順序（小所先、隨機各半），95% 範圍在開到 5／10／20／50% 時，總統票包住 98／98／97／95%，政黨票 96／96／93／90%。單看小所先，政黨票開到 50% 只有 82%，範圍偏窄。
+- 變異用 2016、2020 總統的村里資料估，兩次取較大。2024 總統票第一次檢查沒過（小所先開到 50% 只包住 66%），加了「所大小」與「同里差異現場估」才過，所以不算完全沒看過的考題；政黨票沒有拿來調過。所有順序都是同一場選舉，換一場不保證一樣準。
+- 開票資料的 JSON 格式 `needle-1`：`{format, race: "P"|"L", boxes: [[縣市, 鄉鎮, 村里, 所號, 民進黨, 國民黨, 民眾黨, 其他, 無效], …]}`，照開出來的順序。
 
 `src/build_local.py` → `site/local-power.html`，縣市議員 1998–2026 與村里長 2010–2026：
 

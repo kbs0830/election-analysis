@@ -356,7 +356,7 @@ def test_width_and_accessibility(tab, base, width):
 
 
 # ---------- 深色、色盲友善 ----------
-PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "stations.html": "document.querySelectorAll('#top tr').length===101&&document.querySelectorAll('#svg path').length===368", "local-power.html": "document.querySelectorAll('#v tr').length===6&&document.querySelectorAll('#svg path').length===368", "scenario.html": "document.querySelectorAll('#tip tr').length===21", "profile.html": "document.querySelectorAll('#trend svg path').length>7", "catalog.html": "document.querySelectorAll('#list article').length===13", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
+PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "stations.html": "document.querySelectorAll('#top tr').length===101&&document.querySelectorAll('#svg path').length===368", "local-power.html": "document.querySelectorAll('#v tr').length===6&&document.querySelectorAll('#svg path').length===368", "scenario.html": "document.querySelectorAll('#tip tr').length===21", "needle.html": "!!RUN&&RUN.done&&document.querySelectorAll('#ctbl tr').length===23", "profile.html": "document.querySelectorAll('#trend svg path').length>7", "catalog.html": "document.querySelectorAll('#list article').length===13", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
          "village.html#c=" + quote("新竹市"): "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full"}
 
 
@@ -965,7 +965,7 @@ def test_lisa_correction(tab, base):
 
 
 # ---------- 安全規則 ----------
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle"])
 def test_injected_code_is_blocked(tab, base, page):
     """就算有人把程式塞進網頁，也不會執行：<script>、onerror=、javascript: 連結三種都試。"""
     p = tab()
@@ -981,7 +981,7 @@ def test_injected_code_is_blocked(tab, base, page):
 BAD = quote('"><img src=x onerror=alert(1)><svg/onload=alert(1)>')
 
 
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle"])
 def test_bad_links_do_not_inject(tab, base, page):
     """網址裡每個參數都塞 HTML：不能變成元素，頁面照常開。"""
     p = tab()
@@ -1010,7 +1010,7 @@ def test_privacy_note_is_true(tab, base):
     p, out = tab(), []
     p.on("request", lambda r: r.url.startswith((base, "data:", "blob:")) or out.append(r.url))
     stored = "[Object.keys(localStorage).sort(),Object.keys(sessionStorage),document.cookie]"
-    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario"):
+    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle"):
         p.goto(base + page + ".html")
         until(p, "document.readyState==='complete'")
         p.wait_for_timeout(500)
@@ -1077,7 +1077,7 @@ def test_home_links_to_other_pages(tab, base, width):
     p.goto(base + "index.html")
     until(p, PAGES["index.html"])
     links = p.locator("footer nav a")
-    assert links.count() == 14 and all(links.nth(i).is_visible() for i in range(14))
+    assert links.count() == 15 and all(links.nth(i).is_visible() for i in range(15))
     assert p.evaluate("getComputedStyle(document.querySelector('footer nav')).borderRadius") == "0px"
 
 
@@ -1133,7 +1133,7 @@ def test_redraw_share_is_one_outcome(tab, base):
 
 
 PLAIN = {u.split("#")[0]: js for u, js in PAGES.items()}
-CARRY = {"index.html": "c=高雄市&u=左營", "village.html": "c=高雄市&t=左營", "redraw.html": "c=高雄市&at=高雄市/左營", "scenario.html": "at=高雄市/左營", "seats.html": "at=高雄市/左營", "catalog.html": "at=高雄市/左營"}
+CARRY = {"index.html": "c=高雄市&u=左營", "village.html": "c=高雄市&t=左營", "redraw.html": "c=高雄市&at=高雄市/左營", "scenario.html": "at=高雄市/左營", "needle.html": "at=高雄市/左營", "seats.html": "at=高雄市/左營", "catalog.html": "at=高雄市/左營"}
 
 
 def nav_hashes(p) -> dict[str, str]:
@@ -1255,4 +1255,85 @@ def test_scenario_bad_url(tab, base, h):
     p.goto(base + "scenario.html" + h)
     until(p, PAGES["scenario.html"])
     assert p.evaluate("['b','g','w','n','y','o','e'].every(k=>S[k]===0)&&S.d===-1")
+    clean(p, h)
+
+
+def test_needle(tab, base, tmp_path):
+    p = tab()
+    p.goto(base + "needle.html")
+    until(p, PAGES["needle.html"])
+    assert "不是即時開票" in p.inner_text("#warn") and "不等於有問題或舞弊" in p.inner_text("main")
+    assert p.evaluate("S.k") == 10 and p.locator("#rtbl a").count() > 0 and p.evaluate("location.hash") == ""
+    p.focus("#k")
+    p.keyboard.press("ArrowRight")
+    assert p.evaluate("location.hash") == "#k=11" and "11%" in p.inner_text("#live")
+    p.click("#call")
+    k = p.evaluate("S.k")
+    assert p.evaluate("Math.max(...RUN.step[S.k-1].p)>.99") and p.evaluate(f"RUN.step.slice(0,{k - 1}).every(s=>Math.max(...s.p)<=.99)")
+    p.click("#flip")
+    assert p.evaluate("topOf(RUN.step[S.k-1].naive)===topOf(RUN.step[99].naive)&&(S.k===1||topOf(RUN.step[S.k-2].naive)!==topOf(RUN.step[99].naive))")
+    p.select_option("#speed", "60")
+    p.click("#go")
+    until(p, "S.k===100&&!playing")
+    assert p.inner_text("#go") == "從頭播放" and p.evaluate("RUN.step[99].all.cov.every(x=>Math.abs(x)<1e-15)")
+    cells = p.locator("#tbl tr").nth(1).locator("td").all_inner_texts()
+    assert cells[0].strip() == "賴清德" and cells[2] == "40.1%" and cells[5] == "40.05%"  # 開完就是官方結果
+    p.click("#go")
+    until(p, "S.k>5")
+    p.click("#go")
+    assert p.inner_text("#go") == "播放"
+    link = base + "needle.html#r=L&o=K&k=5"
+    p.goto(link)
+    until(p, "RUN.key==='LK'&&RUN.done")
+    said = p.inner_text("#ans")
+    q = tab(390)
+    q.goto(link)
+    until(q, PAGES["needle.html"])
+    assert q.inner_text("#ans") == said
+    fits(q, "開票之夜 390px")
+    rows = rows_of(save(p, "csv", tmp_path))
+    assert len(rows) == 24 and rows[1][0] == "全國"
+    svg = save(p, "svg", tmp_path).read_text(encoding="utf-8")
+    assert "不是即時開票" in svg and svg.count("<path") >= 12
+    save(p, "png", tmp_path)
+
+
+def test_needle_feed(tab, base, tmp_path):
+    """下載的進度檔讀回來，推估要跟重播同一個進度完全一樣；壞檔案不會弄壞畫面。"""
+    p = tab()
+    p.goto(base + "needle.html#k=5")
+    until(p, PAGES["needle.html"])
+    want = p.evaluate("RUN.step[4].all")
+    with p.expect_download() as d:
+        p.click("#out")
+    f = tmp_path / "feed.json"
+    d.value.save_as(f)
+    data = json.loads(f.read_text(encoding="utf-8"))
+    assert data["format"] == "needle-1" and len(data["boxes"]) == 890
+    said = p.inner_text("#ans")
+    for bad in ("不是 JSON", "null", "[]", '{"format":"needle-1","race":"__proto__","boxes":[]}', json.dumps({**data, "boxes": data["boxes"][:20]}), json.dumps({**data, "boxes": [[*data["boxes"][0][:4], -1, 0, 0, 0, 0], *data["boxes"][1:]]})):
+        b = tmp_path / "bad.json"
+        b.write_text(bad, encoding="utf-8")
+        p.set_input_files("#file", b)
+        until(p, "document.querySelector('#feed').textContent.startsWith('讀不進去')")
+        assert p.inner_text("#ans") == said
+        p.evaluate("document.querySelector('#feed').textContent=''")
+    f.write_text(json.dumps({**data, "boxes": [*data["boxes"], ["沒有", "這個", "<img src=x>", 1, 1, 1, 1, 1, 1]]}, ensure_ascii=False), encoding="utf-8")
+    p.set_input_files("#file", f)
+    until(p, "RUN.key.startsWith('feed')&&RUN.done")
+    got = p.evaluate("RUN.step[RUN.step.length-1].all")
+    assert all(abs(a - b) < 1e-12 for a, b in zip(got["share"] + got["cov"], want["share"] + want["cov"]))
+    assert "讀進 890 個投開票所，另外 1 筆" in p.inner_text("#feed") and p.locator("#warn").is_hidden() and "最後結果" not in p.inner_text("#tbl")
+    p.click("#back")
+    until(p, "RUN.key==='Psize'&&RUN.done")
+    assert p.locator("#warn").is_visible() and p.evaluate("S.k") == 10
+    clean(p, "讀進開票檔")
+
+
+@pytest.mark.parametrize("h", ["#r=__proto__&o=constructor&v=9&k=999", "#k=0", "#k=-3&r=<b>", "#%"])
+def test_needle_bad_url(tab, base, h):
+    p = tab()
+    p.goto(base + "needle.html" + h)
+    until(p, PAGES["needle.html"])
+    assert p.evaluate("[S.r,S.o,S.v,S.k].join()") == "P,size,1,10"
     clean(p, h)

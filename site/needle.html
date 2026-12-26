@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>開票之夜重播 · 只開 5% 的票，看得出誰會贏嗎</title>
+<meta name="description" content="用 2024 年 17,795 個投開票所的真實結果重播開票之夜，不是即時開票。小的投開票所先開完，電視上的累計得票率會偏；這裡用 2020 年同一個村里的結果修正，並公開 500 種開票順序的檢查結果。資料：中央選舉委員會。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:28px 0 6px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{min-height:44px;border:1px solid var(--edge);border-radius:999px;background:var(--card);padding:0 14px;font-size:14.5px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px 24px}
+.sets label{display:grid;gap:2px;font-size:14px}.sets b{font-variant-numeric:tabular-nums}
+.sets input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--accent)}
+.sets select{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;width:100%}
+.sets .check{display:flex;gap:8px;align-items:center;min-height:44px}.check input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px}
+.ans{font-size:17px;min-height:3.4em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}svg text{font:13px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.card{background:var(--surface);border-radius:10px;padding:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-size:13px}tr:first-child th{border-top:0}td.big{font-weight:600}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.reset{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.warn{border:2px solid var(--accent);border-radius:10px;padding:10px 14px;background:var(--card);margin:0 0 14px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+h3{font-size:15px;margin:18px 0 4px}
+.play{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.play button{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);color:var(--text);padding:4px 14px;font-size:15px;cursor:pointer}.play .go{background:var(--accent);color:var(--card);border-color:var(--accent);min-width:6em}
+.play button:disabled{opacity:.55;cursor:default}
+td.w{white-space:normal;min-width:9em}td.w a{display:inline-block;min-height:24px}
+#file{max-width:100%}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <nav class="nav" aria-label="全站"><button aria-expanded="false" aria-controls="nav-all"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.2h12v1.6H2zM2 7.2h12v1.6H2zM2 11.2h12v1.6H2z"/></svg>選單</button><div id="nav-all"><div><button aria-expanded="false" aria-controls="nav-0">地圖</button><b>地圖</b><ul id="nav-0"><li><a href="index.html">全台與鄉鎮<small>縣市長、總統、立委、公投、議員</small></a></li><li><a href="village.html">村里地圖<small>里長選舉與 2012–2024 總統</small></a></li><li><a href="stations.html">投開票所<small>同一個里，隔壁投票所差多少</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-1">地方</button><b>地方</b><ul id="nav-1"><li><a href="profile.html">鄉鎮選舉檔案<small>一頁看完一個地方，可以列印</small></a></li><li><a href="history.html">三十年走勢<small>哪一屆開始轉向</small></a></li><li><a href="flow.html">票去哪了<small>沒出來投，還是改投別人</small></a></li><li><a href="twins.html">投票雙胞胎<small>跟你家投票最像的鄉鎮</small></a></li><li><a href="bellwether.html">選舉章魚哥<small>哪裡最像全國</small></a></li><li><a href="local-power.html">地方政治<small>議員配票、婦女名額、里長對手</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-2">選制</button><b>選制</b><ul id="nav-2"><li><a href="seats.html">國會席次模擬<small>換選舉制度，席次差多少</small></a></li><li><a href="scenario.html">情境沙盤<small>支持度變幾個百分點，誰會過半</small></a></li><li><a href="needle.html" aria-current="page">開票之夜重播<small>只開 5% 的票，看得出誰會贏嗎</small></a></li><li><a href="redraw.html">六都 48 席重畫<small>現在的選區跟隨機畫的比</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-3">議題與資料</button><b>議題與資料</b><ul id="nav-3"><li><a href="referendum.html">23 案公投<small>哪些只是藍綠對決</small></a></li><li><a href="model.html">社經條件能解釋多少<small>人口條件與鄰居的影響</small></a></li><li><a href="catalog.html">開放資料目錄<small>下載 CSV 與引用格式</small></a></li></ul></div></div></nav>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>開票之夜重播</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">票才開一點點，看得出最後誰會贏嗎？</p>
+  <p class="warn" id="warn"><b>這是歷史重播，不是即時開票。</b>用的是 2024 年 1 月 13 日的真實結果；中選會沒有公布每個投開票所幾點開完，所以開票順序是假設的。</p>
+  <div class="bar">
+    <div class="sets">
+      <label>哪一張票<select id="race"><option value="P">2024 總統</option><option value="L">2024 不分區政黨票</option></select></label>
+      <label>誰先開完<select id="order"><option value="size">小的投開票所先（比較像真的）</option><option value="K">2020 國民黨得票率高的縣市先</option><option value="D">2020 民進黨得票率高的縣市先</option><option value="random">完全隨機</option></select></label>
+      <label>播放速度<select id="speed"><option value="1">1×（一秒開 1%）</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
+      <label><span>已開 <b id="kv"></b></span><input type="range" id="k" min="1" max="100" step="1"></label>
+    </div>
+    <div class="play"><button class="go" id="go">播放</button><button id="call">跳到勝負確定</button><button id="flip">跳到累計的領先者不再變</button></div>
+    <p class="note" id="wait" style="margin:0"></p>
+  </div>
+  <p class="ans" id="ans"></p>
+  <p class="sr" id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+  <div class="grid">
+    <section>
+      <h2 style="margin-top:0">推估最後誰領先</h2>
+      <div class="card"><svg id="dial" role="img"></svg></div>
+      <p class="note" id="dialnote"></p>
+      <div class="scroll" tabindex="0" role="region" aria-label="各候選人推估表"><table id="tbl"></table></div>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
+    </section>
+    <section>
+      <h2 style="margin-top:0">直接累計跟修正後差多少</h2>
+      <div class="card"><svg id="curve" role="img"></svg></div>
+      <div class="legend" id="legend"></div>
+      <p class="note">實線和色帶是修正後的推估與 95% 範圍，虛線是電視上常看到的「目前累計」。最右邊是最後的結果。</p>
+    </section>
+  </div>
+  <h2>各縣市</h2>
+  <p class="note" id="csay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="各縣市推估表"><table id="ctbl"></table></div>
+  <h2>跟附近差很多的投開票所</h2>
+  <p class="note"><b>統計上不尋常，不等於有問題或舞弊。</b>住的人不同、所很小，都可能讓一個投開票所跟附近不一樣；資料沒有寫原因，這裡也不猜。</p>
+  <p id="rsay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="跟附近差很多的投開票所"><table id="rtbl"></table></div>
+  <h2>這個推估準不準？</h2>
+  <p id="oksay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="檢查結果表"><table id="oktbl"></table></div>
+  <p class="note" id="oknote"></p>
+  <h2>這些數字是怎麼算的</h2>
+  <p class="note"><b>拿什麼比</b>：每個已開的投開票所，跟 2020 年總統大選<b>同一個村里</b>比，看變了多少，而不是直接看得票率。<span id="base"></span><br>
+  <b>怎麼推到還沒開的</b>：變化拆成全國、縣市、鄉鎮、村里和這個所自己的偶然，再考慮大專與 65 歲以上人口比例、投開票所大小，以及 1996 到 2020 年總統選舉裡常一起變的地區。附近開得越多，推得越準；完全沒開的縣市，只能靠別的地方推，範圍就比較寬。<br>
+  <b>投票率</b>也用同樣方法推，因為各地最後有多少票，會影響全國比例。<br>
+  <b>勝負確定</b>：推估某人得票最高的機率第一次超過 99%。這是模型的判斷，不是官方宣布。</p>
+  <h2>接上別的開票資料</h2>
+  <p class="note">可以讀進一個 JSON 檔，格式跟下面按鈕下載的一樣：每個投開票所一行，寫縣市、鄉鎮、村里、所號和各組票數。檔案只在你的瀏覽器裡處理，不會上傳。基準仍是 2020 年的村里，拿來看 2028 年的選舉前要先換成新的基準資料。</p>
+  <div class="play"><button id="out">下載目前進度的 JSON</button><button id="in">讀進開票 JSON</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="開票 JSON 檔"><button id="back" hidden>回到 2024 年重播</button></div>
+  <p class="note" id="feed" role="status"></p>
+  <footer>資料：中央選舉委員會選舉資料庫（1996–2024 總統、2024 不分區政黨票；2024 到投開票所，2020 到村里）；人口：內政部戶政司（民國 112 年）。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，只呈現資料，不是即時開票，非官方公告；結果以中央選舉委員會公告為準。</footer>
+</main>
+<script src="needle-data.js"></script>
+<script>
+// 推估（src/needle_check.mjs 的校準、tests/test_needle.py 的核對都直接拿這一段來跑）
+// 一個所的得票率 = 2020 同村里 + 人口條件·β + 縣市 + 鄉鎮 + 村里 + 這個所自己的偶然；每一項都是常態，所以一層一層消掉就有精確答案，不必抽樣。
+const FROM=/** @type {const} */(["D","K"]);
+/** @param {any} F */
+function unpack(F){   // 資料檔 → 陣列（切村里名單的頓號寫成字碼，不然做英文版時會被翻成逗號）；人口條件：基準得票率兩個、所的平均大小（含平方）、大專、65 歲以上、三個地區因子，都換成平均 0、標準差 1
+  const u16=s=>{const b=atob(s),a=new Uint16Array(b.length/2);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i*2)|b.charCodeAt(i*2+1)<<8;return a};
+  const el=u16(F.el),no=u16(F.no),base=F.base.map(u16),nv=F.count.length,n=el.length,v=new Int32Array(n),vt=new Int32Array(nv),names=[];
+  let i=0;F.count.forEach((c,j)=>{for(let k=0;k<c;k++)v[i++]=j});F.names.forEach((s,t)=>{for(const x of typeof s==="string"?s.split("\u3001"):s){vt[names.length]=t;names.push(x)}});
+  const b=new Float64Array(nv*4),logs=new Float64Array(nv),each=new Float64Array(nv),dz=new Float64Array(n);
+  for(let j=0;j<nv;j++){const d=base[0][j]/6e4,k=base[1][j]/6e4;b.set([d,k,1-d-k,base[2][j]/6e4],j*4)}
+  for(let j=0;j<n;j++){logs[v[j]]+=Math.log(el[j])/F.count[v[j]];each[v[j]]+=el[j]*b[v[j]*4+3]/F.count[v[j]]}for(let j=0;j<n;j++)dz[j]=(Math.log(el[j])-logs[v[j]])/.13;
+  const cols=[j=>b[j*4],j=>b[j*4+1],j=>logs[j],...F.towns[0][2].map((_,k)=>j=>F.towns[vt[j]][2][k])].map(f=>{const a=Float64Array.from({length:nv},(_,j)=>f(j)),m=a.reduce((s,x)=>s+x,0)/nv,sd=Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/nv);return a.map(x=>(x-m)/sd)});
+  const sq=cols[2].map(x=>x*x-1),q=Math.sqrt(sq.reduce((s,x)=>s+x*x,0)/nv);cols.push(sq.map(x=>x/q));
+  const p=cols.length+2,X=new Float64Array(nv*p);for(let j=0;j<nv;j++){X[j*p]=1;cols.forEach((c,k)=>X[j*p+1+k]=c[j])}   // 最後一欄留給「同里裡比較大或比較小的所」
+  return{n,nv,nt:F.towns.length,nc:F.counties.length,p,el,no,v,vt,tc:Int32Array.from(F.towns,t=>t[0]),names,b,each,dz,X,H:F.H,widen:F.widen,races:Object.fromEntries(Object.entries(F.race).map(([k,r])=>[k,r.votes.map(u16)]))}}
+/** @param {any} D @param {ArrayLike<number>[]} votes 民進黨、國民黨、民眾黨、（其他）、無效票，每個所一格 */
+function makeNeedle(D,votes){
+  const{n,nv,nt,nc,p,X,H,b:B0}=D,last=p-1,bad=votes[votes.length-1],three=votes.slice(0,3),valid=i=>{let s=0;for(let j=0;j<votes.length-1;j++)s+=votes[j][i];return s};
+  const open=new Uint8Array(n),got=new Float64Array((nc+1)*4),left=new Float64Array(nv),zl=new Float64Array(nv),zu=new Float64Array(nv),want=new Float64Array(n);
+  const At=new Int32Array(n),YS=new Float64Array(n*3),YU=new Float64Array(n),VV=new Float64Array(n);let m=0,count=0;
+  for(let i=0;i<n;i++){const v=D.v[i];want[i]=D.el[i]*B0[v*4+3];left[v]+=want[i];zl[v]+=want[i]*D.dz[i]}
+  function report(i){if(open[i])return;open[i]=1;count++;const v=D.v[i],V=valid(i),c=D.tc[D.vt[v]];left[v]-=want[i];zl[v]-=want[i]*D.dz[i];
+    for(const g of [c,nc]){for(let a=0;a<3;a++)got[g*4+a]+=three[a][i];got[g*4+3]+=V}if(!V)return;
+    At[m]=i;VV[m]=V;YU[m]=Math.log(V/want[i]);for(let a=0;a<3;a++)YS[m*3+a]=three[a][i]/V-B0[v*4+a];m++}
+  /* 同一個里各所的差異，扣掉純偶然還剩多少，用已開、同里兩所以上的現場估。起點 .001 只有 20 個所的分量 */
+  function excess(Y,q,chance){const w=new Float64Array(nv),w2=new Float64Array(nv),s=new Float64Array(nv*q),c=new Int32Array(nv);let Q=0,K=0,df=0;
+    for(let j=0;j<m;j++){const v=D.v[At[j]],V=VV[j];w[v]+=V;w2[v]+=V*V;c[v]++;for(let a=0;a<q;a++)s[v*q+a]+=V*Y[j*q+a]}
+    for(let j=0;j<m;j++){const v=D.v[At[j]];if(c[v]>1)for(let a=0;a<q;a++)Q+=VV[j]*(Y[j*q+a]-s[v*q+a]/w[v])**2}
+    for(let v=0;v<nv;v++)if(c[v]>1){df+=c[v]-1;K+=w[v]-w2[v]/w[v]}return Math.max(0,(Q/chance-df+.001*16e3)/(K+16e3))}
+  /* 每個村里已開的所合成一筆：L＝精度和，其餘是精度加權和；e、n＝一個所的變異 e+n/V */
+  function gather(Y,q,h,e){const s={q,e,L:new Float64Array(nv),Y:new Float64Array(nv*q),Z:new Float64Array(nv),yy:new Float64Array(q*q),zy:new Float64Array(q),zz:0};
+    for(let j=0;j<m;j++){const i=At[j],v=D.v[i],w=1/(e+h.n/VV[j]),z=D.dz[i];s.L[v]+=w;s.Z[v]+=w*z;s.zz+=w*z*z;
+      for(let a=0;a<q;a++){const y=w*Y[j*q+a];s.Y[v*q+a]+=y;s.zy[a]+=y*z;for(let c=0;c<=a;c++)s.yy[a*q+c]+=y*Y[j*q+c]}}return s}
+  function inverse(M,k){const A=Float64Array.from(M),I=new Float64Array(k*k);for(let i=0;i<k;i++)I[i*k+i]=1;   // 對稱正定，不用換列
+    for(let c=0;c<k;c++){const d=1/A[c*k+c];for(let j=0;j<k;j++){A[c*k+j]*=d;I[c*k+j]*=d}
+      for(let i=0;i<k;i++)if(i!==c){const f=A[i*k+c];for(let j=0;j<k;j++){A[i*k+j]-=f*A[c*k+j];I[i*k+j]-=f*I[c*k+j]}}}return I}
+  /* 由下往上消掉村里、鄉鎮、縣市，解出 β 與整體尺度 S。G 是 [人口條件, 結果] 的叉積 */
+  function fit(s,h){const q=s.q,k=p+q,G=new Float64Array(k*k),T={A:new Float64Array(nt),x:new Float64Array(nt*k)},C={A:new Float64Array(nc),x:new Float64Array(nc*k)},z=new Float64Array(k);
+    G[last*k+last]=s.zz;for(let a=0;a<q;a++){G[(p+a)*k+last]=s.zy[a];for(let c=0;c<=a;c++)G[(p+a)*k+p+c]=s.yy[a*q+c]}
+    for(let v=0;v<nv;v++){const L=s.L[v];if(!L)continue;const a=L/(1+h.v*L),t=D.vt[v];for(let j=0;j<last;j++)z[j]=X[v*p+j];z[last]=s.Z[v]/L;for(let j=0;j<q;j++)z[p+j]=s.Y[v*q+j]/L;
+      for(let i=last;i<k;i++)for(let j=last;j<=i;j++)G[i*k+j]-=L*z[i]*z[j];
+      T.A[t]+=a;for(let i=0;i<k;i++){const g=a*z[i];T.x[t*k+i]+=g;for(let j=0;j<=i;j++)G[i*k+j]+=g*z[j]}}
+    const up=(M,tau,to)=>{for(let t=0;t<M.A.length;t++){const A=M.A[t];if(!A)continue;const f=tau/(1+tau*A),r=1-f*A;for(let i=0;i<k;i++){const g=f*M.x[t*k+i];for(let j=0;j<=i;j++)G[i*k+j]-=g*M.x[t*k+j]}
+      if(to){const c=D.tc[t];C.A[c]+=A*r;for(let i=0;i<k;i++)C.x[c*k+i]+=M.x[t*k+i]*r}}};up(T,h.t,true);up(C,h.c,false);
+    const P=new Float64Array(p*p);for(let i=0;i<p;i++)for(let j=0;j<=i;j++)P[i*p+j]=P[j*p+i]=G[i*k+j]+(i===j?1/(i?h.b:100):0);
+    const I=inverse(P,p),B=new Float64Array(p*q),S=new Float64Array(q*q);
+    for(let i=0;i<p;i++)for(let a=0;a<q;a++)for(let j=0;j<p;j++)B[i*q+a]+=I[i*p+j]*G[(p+a)*k+j];
+    for(let a=0;a<q;a++)for(let c=0;c<=a;c++){let u=G[(p+a)*k+p+c];for(let i=0;i<p;i++)u-=G[(p+a)*k+i]*B[i*q+c];S[a*q+c]=S[c*q+a]=((a===c?5:0)+u)/(5+m)}
+    return{q,k,s,h,T,C,P,I,B,S}}
+  function predict(f){const{q,k,s,h,T,C,B}=f,out=new Float64Array(nv*q),te=new Float64Array(nt*q),ce=new Float64Array(nc*q);   // 每個村里還沒開的所，變化的期望值
+    const level=(M,t,a)=>{let u=M.x[t*k+p+a];for(let j=0;j<p;j++)u-=M.x[t*k+j]*B[j*q+a];return u};
+    for(let a=0;a<q;a++){for(let c=0;c<nc;c++)ce[c*q+a]=h.c/(1+h.c*C.A[c])*level(C,c,a);
+      for(let t=0;t<nt;t++){const x=ce[D.tc[t]*q+a];te[t*q+a]=x+h.t/(1+h.t*T.A[t])*(level(T,t,a)-T.A[t]*x)}
+      for(let v=0;v<nv;v++){const L=s.L[v];let u=te[D.vt[v]*q+a];for(let j=0;j<last;j++)u+=X[v*p+j]*B[j*q+a];const z=B[last*q+a];if(L)u+=h.v*L/(1+h.v*L)*(s.Y[v*q+a]/L-u-z*s.Z[v]/L);out[v*q+a]=u+z*zu[v]}}return out}
+  /* Σ w·(村里的值) 還有多不確定：w 每個村里 r 個權重，noise 是所自己的部分；回傳每個縣市與全國（最後）的 r×r，單位是 S */
+  function spread(f,w,r,noise){const{k,s,h,T,C,I}=f,d=p+1,rr=r*r,tv=new Float64Array(nt*r*d),cv=new Float64Array(nc*r*d),V=new Float64Array((nc+1)*rr);
+    for(let v=0;v<nv;v++){if(!w[v*r+r-1])continue;const L=s.L[v],e=1/(1+h.v*L),t=D.vt[v],o=D.tc[t]*rr,u=h.v*e,zz=zu[v]-(L?(1-e)*s.Z[v]/L:0);
+      for(let a=0;a<r;a++){const x=w[v*r+a],g=x*e,at=(t*r+a)*d;for(let j=0;j<last;j++)tv[at+j]+=g*X[v*p+j];tv[at+last]+=x*zz;tv[at+p]+=g;for(let c=0;c<r;c++)V[o+a*r+c]+=x*w[v*r+c]*u+noise[v]*x*w[v*r+c]}}
+    const down=(M,x,tau,to)=>{for(let t=0;t<M.A.length;t++){const e=1/(1+tau*M.A[t]),u=tau*e,o=(to?D.tc[t]:t)*rr;for(let a=0;a<r;a++)for(let c=0;c<r;c++)V[o+a*r+c]+=x[(t*r+a)*d+p]*x[(t*r+c)*d+p]*u;
+      for(let a=0;a<r;a++){const at=(t*r+a)*d,R=x[at+p];for(let j=0;j<p;j++)x[at+j]-=R*u*M.x[t*k+j];if(to){const y=(D.tc[t]*r+a)*d;for(let j=0;j<p;j++)to[y+j]+=x[at+j];to[y+p]+=R*e}}}};down(T,tv,h.t,cv);down(C,cv,h.c,null);
+    const all=new Float64Array(r*d);for(let c=0;c<nc;c++){for(let j=0;j<rr;j++)V[nc*rr+j]+=V[c*rr+j];for(let j=0;j<r*d;j++)all[j]+=cv[c*r*d+j]}
+    const quad=(o,x,at)=>{for(let c=0;c<r;c++){const y=new Float64Array(p);for(let i=0;i<p;i++)for(let j=0;j<p;j++)y[i]+=I[i*p+j]*x[at+c*d+j];for(let a=0;a<r;a++)for(let i=0;i<p;i++)V[o+a*r+c]+=x[at+a*d+i]*y[i]}};
+    for(let c=0;c<nc;c++)quad(c*rr,cv,c*r*d);quad(nc*rr,all,0);return V}
+  let S=null,U=null;
+  function estimate(){   // → {all, county:[…]}，每個是 {share:[三個得票率], cov:[3×3 變異], done:已開的票占多少}
+    let ch=0;for(let a=0;a<3;a++){const x=got[nc*4+a]/(got[nc*4+3]||1);ch+=x*(1-x)}
+    S=fit(gather(YS,3,H.s,H.s.n*excess(YS,3,ch||.6)),H.s);U=fit(gather(YU,1,H.u,H.u.n*excess(YU,1,.28)),H.u);
+    for(let v=0;v<nv;v++)zu[v]=left[v]>1e-6?zl[v]/left[v]:0;
+    const ys=predict(S),yu=predict(U),E=Float64Array.from(got),W=new Float64Array(nv),W4=new Float64Array(nv*4),ns=new Float64Array(nv),nu=new Float64Array(nv);
+    for(let v=0;v<nv;v++){if(left[v]<1e-6)continue;const V=W[v]=W4[v*4+3]=left[v]*Math.exp(yu[v]);ns[v]=(D.each[v]*S.s.e+H.s.n)/V;nu[v]=(D.each[v]*U.s.e+H.u.n)/V;for(let a=0;a<3;a++)W4[v*4+a]=V*(B0[v*4+a]+ys[v*3+a]);for(const g of [D.tc[D.vt[v]],nc])for(let a=0;a<4;a++)E[g*4+a]+=W4[v*4+a]}
+    const Vs=spread(S,W,1,ns),Vu=spread(U,W4,4,nu),k2=D.widen**2;   // 得票率的不確定，加上投票率的不確定（各地票數多寡會改變全國比例）
+    const out=Array.from({length:nc+1},(_,g)=>{const T=E[g*4+3],y=[0,1,2].map(a=>E[g*4+a]/T),o=g*16,cov=[];
+      for(let a=0;a<3;a++)for(let c=0;c<3;c++)cov.push(k2*(S.S[a*3+c]*Vs[g]+U.S[0]*(Vu[o+a*4+c]-y[a]*Vu[o+12+c]-y[c]*Vu[o+a*4+3]+y[a]*y[c]*Vu[o+15]))/T/T);return{share:y,cov,done:got[g*4+3]/T}});
+    return{all:out[nc],county:out.slice(0,nc)}}
+  /* 跟附近比差很多的所：同里其他已開的所比得票率，同鄉鎮其他已開的所比無效票率與投票率。差異的正常幅度也用已開的票現場估 */
+  function radar(limit=4,min=200){if(!S||m<50)return[];const out=[],push=(j,kind,who,z,x,ref)=>{if(Math.abs(z)>limit&&VV[j]>=min)out.push({i:At[j],kind,who,z,x,ref})},e=S.s.e,n0=H.s.n;
+    for(let j=0;j<m;j++){const v=D.v[At[j]],w=1/(e+n0/VV[j]),L=S.s.L[v]-w;if(L<1e-9)continue;let top=null;
+      for(let a=0;a<3;a++){const y=YS[j*3+a],r=(S.s.Y[v*3+a]-w*y)/L,z=(y-r)/Math.sqrt(S.S[a*4]*(1/w+1/L));if(!top||Math.abs(z)>Math.abs(top[0]))top=[z,a,y+B0[v*4+a],r+B0[v*4+a]]}push(j,"share",top[1],top[0],top[2],top[3])}
+    const town=(kind,x,w,chance)=>{const A=new Float64Array(nt),R=new Float64Array(nt);for(let j=0;j<m;j++){const t=D.vt[D.v[At[j]]];A[t]+=w[j];R[t]+=w[j]*x[j]}
+      const d=[];let Q=0,K=0;for(let j=0;j<m;j++){const t=D.vt[D.v[At[j]]],o=A[t]-w[j];if(o<=0)continue;const ref=(R[t]-w[j]*x[j])/o;d.push([j,x[j]-ref,1/w[j]+1/o,ref])}
+      for(const [,g,c,ref]of d){Q+=g*g-c*chance(ref);K++}const extra=Math.max(0,Q/K);for(const [j,g,c,ref]of d)push(j,kind,-1,g/Math.sqrt(c*chance(ref)+extra),x[j],ref)};
+    const all=new Float64Array(m),r=new Float64Array(m),ex=new Float64Array(m),tu=new Float64Array(m);for(let j=0;j<m;j++){const i=At[j];all[j]=VV[j]+bad[i];r[j]=bad[i]/all[j];ex[j]=D.el[i];tu[j]=Math.min(1,all[j]/ex[j])}
+    town("invalid",r,all,x=>Math.max(x,.001));town("turnout",tu,ex,x=>x*(1-x));return out.sort((a,b)=>Math.abs(b.z)-Math.abs(a.z)||a.i-b.i)}
+  return{report,estimate,radar,valid,got,get count(){return count},get parts(){return{S,U,At,VV,YS,YU,m,left,zu}}}}
+/** @returns {()=>number} */
+function dice(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296||1e-9}}
+const bell=u=>Math.sqrt(-2*Math.log(u()))*Math.cos(2*Math.PI*u());
+/** @param {any} D @param {string} kind size＝小所先、D／K＝2020 民進黨／國民黨得票率高的縣市先、random */
+function sequence(D,kind,seed=61){const u=dice(seed),lean=new Float64Array(D.nc);if(kind==="D"||kind==="K"){const w=new Float64Array(D.nc),a=FROM.indexOf(kind);for(let i=0;i<D.n;i++){const v=D.v[i],c=D.tc[D.vt[v]];w[c]+=D.el[i];lean[c]+=D.el[i]*D.b[v*4+a]}for(let c=0;c<D.nc;c++)lean[c]=-lean[c]/w[c]*25+bell(u)}
+  const key=Float64Array.from({length:D.n},(_,i)=>kind==="size"?Math.log(D.el[i])+.35*bell(u):kind==="random"?u():lean[D.tc[D.vt[D.v[i]]]]+.8*bell(u));return Int32Array.from({length:D.n},(_,i)=>i).sort((a,b)=>key[a]-key[b])}
+/* 三人誰最高的機率：同一組亂數，所以同樣的進度就有同樣的答案 */
+const DRAW=(u=>Float64Array.from({length:4000*3},()=>bell(u)))(dice(2024));
+function chances({share:y,cov:c},draws=4000){const a=Math.sqrt(Math.max(c[0],0)),b=a?c[1]/a:0,d=Math.sqrt(Math.max(c[4]-b*b,0)),e=a?c[2]/a:0,f=d>1e-9?(c[5]-e*b)/d:0,g=Math.sqrt(Math.max(c[8]-e*e-f*f,0)),w=[0,0,0];
+  for(let i=0;i<draws;i++){const p=DRAW[i*3],q=DRAW[i*3+1],r=DRAW[i*3+2],x=y[0]+a*p,z=y[1]+b*p+d*q,t=y[2]+e*p+f*q+g*r;w[x>=z&&x>=t?0:z>=t?1:2]++}return w.map(x=>x/draws)}
+</script>
+<script>
+if(!window.NEEDLE){document.getElementById("ans").innerHTML='資料載入失敗。<button class="reset" data-reload>重新整理</button>';throw new Error("needle-data.js")}
+const $=s=>document.querySelector(s),F=window.NEEDLE,D=unpack(F),SHORT=["民進黨","國民黨","民眾黨"];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),num=x=>x.toLocaleString("en-US"),pc=(x,k=1)=>(x*100).toFixed(k)+"%",sure=x=>x>.99?"超過 99%":x<.01?"不到 1%":Math.round(x*100)+"%";
+const RACE={P:"2024 總統",L:"2024 不分區政黨票"},ORD={size:"小的投開票所先開",K:"2020 國民黨得票率高的縣市先開",D:"2020 民進黨得票率高的縣市先開",random:"隨機順序"},BASE={r:"P",o:"size",v:1,k:10},S={...BASE};
+const who=()=>F.race[S.r].who,label=a=>esc(who()[a][1]),col=a=>PREF.party(who()[a][3],who()[a][2]),dot=a=>`<span class="dot" style="${PREF.swatch(who()[a][3],col(a))}"></span>`;
+/** @type {any} */let feed=null;
+/** @type {any} */let RUN=null;
+let playing=false,job=0;
+const votes=()=>feed?feed.votes:D.races[S.r],vkey=()=>feed?"feed"+feed.id:S.r+S.o,marks=()=>feed?feed.marks:Array.from({length:100},(_,i)=>Math.round(D.n*(i+1)/100));
+/* 一種順序從 1% 推到 100%，每一步都存起來；分成小段做，畫面不會卡住 */
+function start(){const key=vkey();if(RUN?.key===key)return;job++;const mine=job,M=marks(),o=feed?feed.order:sequence(D,S.o),N=makeNeedle(D,votes());RUN={key,M,o,N,at:0,step:[],ms:0};const run=RUN;
+  const work=()=>{if(mine!==job)return;const t0=performance.now();do{const k=run.step.length;if(k>=M.length)break;for(;run.at<M[k];run.at++)N.report(o[run.at]);const t=performance.now(),e=N.estimate();run.ms=Math.max(run.ms*(k>5?1:0),performance.now()-t);
+      run.step.push({...e,p:chances(e.all),cp:e.county.map(c=>c.done>0||c.cov[0]?chances(c,1000):[0,0,0]),naive:[0,1,2].map(a=>N.got[D.nc*4+a]/N.got[D.nc*4+3])})}while(performance.now()-t0<24);
+    document.body.dataset.ms=run.ms.toFixed(1);if(run.step.length>=S.k&&!run.shown){run.shown=true;draw()}if(run.step.length<M.length)setTimeout(work);else{run.done=true;draw()}progress()};work()}
+const progress=()=>{$("#wait").textContent=RUN.done?"":`正在算每一步：${RUN.step.length} / ${RUN.M.length}`;for(const id of ["call","flip"])$("#"+id).disabled=!RUN.done||find(id)<0};
+const topOf=x=>x.indexOf(Math.max(...x));
+function find(id){if(!RUN.done)return-1;if(id==="call")return RUN.step.findIndex(s=>Math.max(...s.p)>.99);if(feed)return-1;const end=topOf(RUN.step[RUN.step.length-1].naive);let k=RUN.step.length-1;while(k>0&&topOf(RUN.step[k-1].naive)===end)k--;return k}
+const share=()=>RUN.M[S.k-1]/D.n,ci=(s,a)=>{const h=1.96*Math.sqrt(s.cov[a*4]);return[Math.max(0,s.share[a]-h),Math.min(1,s.share[a]+h)]};
+function say(){const s=RUN.step[S.k-1],n=topOf(s.naive),e=topOf(s.p);return`開了 ${num(RUN.M[S.k-1])} 個投開票所（${pc(share(),0)}）：目前累計${label(n)}領先，${pc(s.naive[n])}；修正後，${label(e)}最後得票最高的機率${sure(s.p[e])}，得票率大約 ${pc(ci(s.all,e)[0])} 到 ${pc(ci(s.all,e)[1])}。`}
+function dial(){const s=RUN.step[S.k-1].all,L=(s.share[0]-s.share[1])*100,sd=100*Math.sqrt(Math.max(0,s.cov[0]+s.cov[4]-2*s.cov[1])),R=150,X=180,Y=172,MAX=20,ang=v=>Math.PI*(1-(Math.max(-MAX,Math.min(MAX,v))+MAX)/(2*MAX)),pt=(v,r)=>[X+r*Math.cos(ang(v)),Y-r*Math.sin(ang(v))].map(x=>x.toFixed(1)).join(" ");
+  const arc=(a,b,r,w,c,o=1)=>Math.abs(ang(a)-ang(b))<.002?"":`<path d="M${pt(a,r)}A${r} ${r} 0 0 1 ${pt(b,r)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}"/>`,n=(RUN.step[S.k-1].naive[0]-RUN.step[S.k-1].naive[1])*100;let h=arc(-MAX,0,R-8,14,col(1))+arc(0,MAX,R-8,14,col(0))+arc(L-1.96*sd,L+1.96*sd,R-34,16,"var(--text)",.28)+arc(L-1.2816*sd,L+1.2816*sd,R-34,16,"var(--text)",.45);
+  for(const v of [-20,-10,0,10,20]){const [x,y]=pt(v,R+12).split(" ");h+=`<text class="m" x="${x}" y="${y}" text-anchor="middle">${Math.abs(v)}</text>`}
+  const [nx,ny]=pt(n,R-34).split(" ");h+=`<circle cx="${nx}" cy="${ny}" r="6" fill="var(--surface)" stroke="var(--text)" stroke-width="2.5"/><path d="M${pt(L,R-18)}L${X-5} ${Y}L${X+5} ${Y}Z" fill="var(--text)"/><circle cx="${X}" cy="${Y}" r="9" fill="var(--text)"/><text x="${X-60}" y="${Y+30}" text-anchor="middle">← ${label(1)}領先</text><text x="${X+60}" y="${Y+30}" text-anchor="middle">${label(0)}領先 →</text>`;
+  const g=$("#dial"),lead=`${label(L>0?0:1)}領先 ${Math.abs(L).toFixed(1)} 點`;g.setAttribute("viewBox","0 0 360 212");g.innerHTML=h;g.setAttribute("aria-label",`指針：推估最後${lead}，95% 範圍上下 ${(1.96*sd).toFixed(1)} 點`);
+  $("#dialnote").innerHTML=`指針是${label(0)}跟${label(1)}的差距，現在推估${lead}（上下 ${(1.96*sd).toFixed(1)} 點）。灰色深淺是 80% 和 95% 範圍，空心圓是直接累計的差距。`}
+function curve(){const g=$("#curve"),W=Math.max(280,g.clientWidth||360),H=300,L=40,B=30,N=RUN.step.length,T=RUN.M.length,all=RUN.step.slice(1).flatMap(s=>[0,1,2].flatMap(a=>[s.naive[a],...ci(s.all,a)])),lo=Math.floor(Math.min(.2,...all)*20)/20,hi=Math.ceil(Math.max(.45,...all)*20)/20,X=k=>L+(T>1?(k-1)/(T-1):1)*(W-L-10),Y=v=>10+(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo)*(H-10-B);let h="";
+  for(let v=Math.round(lo*20);v<=Math.round(hi*20);v++)if(v%2===0)h+=`<line x1="${L}" x2="${W-10}" y1="${Y(v/20).toFixed(1)}" y2="${Y(v/20).toFixed(1)}" stroke="var(--line)"/><text class="m" x="${L-6}" y="${(Y(v/20)+4).toFixed(1)}" text-anchor="end">${v*5}%</text>`;
+  for(const f of [0,.25,.5,.75,1]){const k=Math.max(1,Math.round(f*T));h+=`<text class="m" x="${X(k).toFixed(1)}" y="${H-8}" text-anchor="${f===1?"end":f?"middle":"start"}">${pc(RUN.M[k-1]/D.n,0)}</text>`}
+  const line=f=>RUN.step.map((s,i)=>`${i?"L":"M"}${X(i+1).toFixed(1)} ${Y(f(s)).toFixed(1)}`).join("");
+  [2,1,0].forEach(a=>{const up=RUN.step.map((s,i)=>`${X(i+1).toFixed(1)} ${Y(ci(s.all,a)[1]).toFixed(1)}`),dn=RUN.step.map((s,i)=>`${X(i+1).toFixed(1)} ${Y(ci(s.all,a)[0]).toFixed(1)}`).reverse();h+=`<path d="M${up.concat(dn).join("L")}Z" fill="${col(a)}" fill-opacity=".22"/><path d="${line(s=>s.all.share[a])}" fill="none" stroke="${col(a)}" stroke-width="2.4"/><path d="${line(s=>s.naive[a])}" fill="none" stroke="${col(a)}" stroke-width="1.8" stroke-dasharray="4 4"/>`});
+  h+=`<line x1="${X(S.k).toFixed(1)}" x2="${X(S.k).toFixed(1)}" y1="8" y2="${H-B}" stroke="var(--text)"/>`;g.setAttribute("viewBox",`0 0 ${W} ${H}`);g.style.height=H+"px";g.innerHTML=h;
+  const at=k=>RUN.step[Math.min(N,k)-1],k5=Math.max(1,Math.round(T*.05));g.setAttribute("aria-label",`開到 ${pc(RUN.M[Math.min(N,k5)-1]/D.n,0)} 時：`+[0,1,2].map(a=>`${label(a)}直接累計 ${pc(at(k5).naive[a])}、修正後 ${pc(at(k5).all.share[a])}`).join("；"));
+  $("#legend").innerHTML=[0,1,2].map(a=>`<span><i style="background:${col(a)}"></i>${label(a)}</span>`).join("")}
+const final=()=>feed||!RUN.done?null:RUN.step[RUN.step.length-1].naive;
+function table(){const s=RUN.step[S.k-1],f=final();$("#tbl").innerHTML=`<tr><th>${S.r==="P"?"候選人":"政黨"}</th><th>最高的機率</th><th>推估</th><th>95% 範圍</th><th>直接累計</th>${feed?"":"<th>最後結果</th>"}</tr>`+[0,1,2].map(a=>`<tr><td>${dot(a)}${label(a)}</td><td>${sure(s.p[a])}</td><td class="big">${pc(s.all.share[a])}</td><td>${ci(s.all,a).map(x=>(x*100).toFixed(1)).join("–")}%</td><td>${pc(s.naive[a])}</td>${feed?"":`<td>${f?pc(f[a],2):"…"}</td>`}</tr>`).join("");
+  const rows=F.counties.map((c,j)=>({c,j,s:s.county[j],p:s.cp[j]})),ok=rows.filter(r=>Math.max(...r.p)>.99).length;$("#csay").textContent=`22 個縣市裡，有 ${ok} 個的第一名已經超過 99% 確定。還沒開票的縣市也有推估，但範圍很寬。`;
+  $("#ctbl").innerHTML=`<tr><th>縣市</th><th>已開的票</th><th>最可能第一</th><th>機率</th>${[0,1,2].map(a=>`<th>${label(a)}</th>`).join("")}</tr>`+rows.map(({c,s,p})=>{const e=topOf(p);return`<tr><td>${esc(c)}</td><td>${pc(s.done,0)}</td><td>${dot(e)}${label(e)}</td><td>${sure(p[e])}</td>${[0,1,2].map(a=>`<td>${(s.share[a]*100).toFixed(1)} ± ${(196*Math.sqrt(s.cov[a*4])).toFixed(1)}</td>`).join("")}</tr>`}).join("")}
+const place=i=>{const v=D.v[i],t=F.towns[D.vt[v]];return{c:F.counties[t[0]],t:t[1],v:D.names[v],no:D.no[i]}};
+let rad=null,later=0;
+/* 名單要把已開的所全部重算一次，播放時每秒更新一次就好 */
+function radar(){const key=RUN.key+S.k;if(rad===key)return;rad=key;const N=makeNeedle(D,votes());for(let j=0;j<RUN.M[S.k-1];j++)N.report(RUN.o[j]);N.estimate();const all=N.radar(),L=all.slice(0,12);
+  $("#rsay").textContent=all.length?`已開的 ${num(RUN.M[S.k-1])} 個裡，有 ${num(all.length)} 個跟附近差很多（z 值超過 4，有效票 200 以上），列出差最多的 ${L.length} 個。`:"目前沒有跟附近差很多的投開票所，或是已開的還太少，沒得比。";
+  $("#rtbl").innerHTML=L.length?"<tr><th>投開票所</th><th>哪裡不一樣</th><th>這個所</th><th>附近</th><th>z 值</th></tr>"+L.map(r=>{const p=place(r.i);return`<tr><td class="w"><a href="stations.html#t=${encodeURIComponent(p.c+"/"+p.t)}&v=${encodeURIComponent(p.v)}">${esc(p.c)}${esc(p.t+(p.t.length<2?"\u5340":""))}${esc(p.v)} 第 ${p.no} 所</a></td><td>${r.kind==="share"?`${label(r.who)}得票率，跟同里比`:r.kind==="invalid"?"無效票率，跟同鄉鎮比":"投票率，跟同鄉鎮比"}</td><td>${pc(r.x)}</td><td>${pc(r.ref)}</td><td>${r.z>0?"+":"−"}${Math.abs(r.z).toFixed(1)}</td></tr>`}).join(""):""}
+let told="";
+function draw(){if(!RUN||RUN.step.length<S.k)return;const T=RUN.M.length;$("#race").value=S.r;$("#order").value=S.o;$("#speed").value=S.v;$("#k").max=T;$("#k").value=S.k;$("#kv").textContent=pc(share(),0);$("#k").setAttribute("aria-valuetext",`已開 ${pc(share(),0)}`);
+  $("#go").textContent=playing?"暫停":S.k>=T?"從頭播放":"播放";$("#ans").innerHTML=esc(say()).replace(/(機率)(超過 99%|不到 1%|\d+%)/,"$1 <b>$2</b>");
+  dial();curve();table();if(!playing)radar();else if(!later)later=setTimeout(()=>{later=0;radar()},1000);progress();
+  const now=playing?Math.floor(S.k/T*10):S.k+RUN.key;if(String(now)!==told){told=String(now);$("#live").textContent=say()}if(!playing)save()}
+function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}const g=k=>q.get(k)||"";S.r=Object.hasOwn(RACE,g("r"))?g("r"):"P";S.o=Object.hasOwn(ORD,g("o"))?g("o"):"size";S.v=["5","20","60"].includes(g("v"))?+g("v"):1;const k=/^\d{1,3}$/.test(g("k"))?+g("k"):BASE.k;S.k=k>=1&&k<=100?k:BASE.k}
+function save(){if(feed)return;const q=new URLSearchParams();for(const k in BASE)if(S[k]!==BASE[k])q.set(k,S[k]);history.replaceState(null,"",q.size?"#"+q:location.pathname+location.search)}
+let clock=0,from=0;
+function tick(t){if(!playing)return;const T=RUN.M.length;if(!clock){clock=t;from=S.k}const k=Math.min(T,RUN.step.length,from+Math.floor((t-clock)/1000*S.v));if(k!==S.k){S.k=k;draw()}if(S.k>=T)stop();else requestAnimationFrame(tick)}
+function stop(){playing=false;draw()}
+function go(k){playing=false;S.k=k;draw()}
+$("#go").onclick=()=>{if(playing){stop();return}if(S.k>=RUN.M.length)S.k=1;playing=true;clock=0;draw();requestAnimationFrame(tick)};
+$("#k").oninput=e=>{const k=+e.target.value;S.k=Math.min(k,Math.max(1,RUN.step.length));playing=false;draw()};
+$("#speed").onchange=e=>{S.v=+e.target.value;clock=0;if(!playing)save()};
+$("#race").onchange=e=>{S.r=e.target.value;playing=false;leave();start();draw();check()};$("#order").onchange=e=>{S.o=e.target.value;playing=false;leave();start();draw()};
+for(const id of ["call","flip"])$("#"+id).onclick=()=>{const k=find(id);if(k>=0)go(k+1)};
+/* 開票資料的格式：{format:"needle-1", race:"P", boxes:[[縣市, 鄉鎮, 村里, 所號, 民進黨, 國民黨, 民眾黨, 其他, 無效], …]}，照開出來的順序 */
+const boxes=()=>{const V=votes(),five=V.length===5;return Array.from(RUN.o.slice(0,RUN.M[S.k-1]),i=>{const p=place(i);return[p.c,p.t,p.v,p.no,V[0][i],V[1][i],V[2][i],five?V[3][i]:0,V[V.length-1][i]]})};
+$("#out").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({format:"needle-1",race:S.r,note:"2024 年結果的重播，順序是假設的，不是即時開票",boxes:boxes()})],{type:"application/json"}));a.download="開票進度.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
+$("#in").onclick=()=>$("#file").click();$("#back").onclick=()=>{leave();S.k=BASE.k;start();draw();$("#in").focus()};
+function leave(){if(!feed)return;feed=null;$("#back").hidden=true;$("#feed").textContent="";$("#order").disabled=false;$("#warn").hidden=false;S.k=Math.min(S.k,100)}
+let index=null;
+function take(j){if(j?.format!=="needle-1"||!Object.hasOwn(RACE,j.race)||!Array.isArray(j.boxes))throw new Error("格式不對，要跟「下載目前進度的 JSON」一樣");
+  index??=new Map(Array.from({length:D.n},(_,i)=>{const p=place(i);return[[p.c,p.t,p.v,p.no].join("/"),i]}));const V=Array.from({length:5},()=>new Float64Array(D.n)),order=[],seen=new Set();let lost=0;
+  for(const b of j.boxes){const i=Array.isArray(b)?index.get(b.slice(0,4).join("/")):undefined,x=Array.isArray(b)?b.slice(4,9):[];if(i===undefined||seen.has(i)){lost++;continue}if(x.length!==5||!x.every(v=>Number.isInteger(v)&&v>=0&&v<1e5))throw new Error(`第 ${order.length+lost+1} 筆的票數不對`);seen.add(i);order.push(i);x.forEach((v,a)=>V[a][i]=v)}
+  if(order.length<100)throw new Error(`對得上的投開票所只有 ${order.length} 個，至少要 100 個`);
+  const step=Math.max(100,Math.ceil(D.n/100)),M=[];for(let m=step;m<order.length;m+=step)M.push(m);M.push(order.length);leave();feed={votes:V,order,marks:M,id:Date.now()};S.r=j.race;S.k=M.length;playing=false;
+  $("#feed").textContent=`讀進 ${num(order.length)} 個投開票所${lost?`，另外 ${num(lost)} 筆對不到或重複，沒有用`:""}。現在畫面上是這個檔案的資料。`;$("#back").hidden=false;$("#order").disabled=true;$("#warn").hidden=true;start();draw()}
+$("#file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{take(JSON.parse(await f.text()))}catch(x){$("#feed").textContent=`讀不進去：${x instanceof SyntaxError?"不是 JSON 檔":x.message}。畫面沒有改變。`}};
+const GROUP={size:"小的投開票所先開",random:"隨機順序",region:"某一黨高的縣市先開"};
+function check(){const C=F.check.filter(c=>c.race===S.r),at=[...new Set(C.map(c=>c.at))],two=f=>at.map(p=>{const L=C.filter(c=>c.at===p&&c.order!=="region");return L.reduce((s,c)=>s+c[f]*c.tracks,0)/L.reduce((s,c)=>s+c.tracks,0)}),x=two("c95").map(v=>Math.round(v*100)),low=C.reduce((a,b)=>b.c95<a.c95?b:a),five=C.find(c=>c.order==="size"&&c.at===.05);
+  $("#oksay").innerHTML=`換 500 種開票順序各播一次（一半小所先開、一半隨機），95% 範圍在開到 ${at.map(p=>pc(p,0)).join("、")} 時，分別有 <b>${x.map(v=>v+"%").join("、")}</b> 包住最後結果。小所先開到 5% 時，直接累計平均差 ${five.naive.toFixed(1)} 點，修正後差 ${five.rmse.toFixed(1)} 點。`;
+  $("#oktbl").innerHTML="<tr><th>開票順序</th><th>已開</th><th>95% 範圍包住</th><th>80% 範圍包住</th><th>修正後誤差</th><th>直接累計誤差</th><th>判定勝負</th><th>判錯</th></tr>"+C.map(c=>`<tr><td>${GROUP[c.order]}</td><td>${pc(c.at,0)}</td><td>${pc(c.c95,0)}</td><td>${pc(c.c80,0)}</td><td>${c.rmse.toFixed(2)}</td><td>${c.naive.toFixed(2)}</td><td>${c.called} / ${c.tracks}</td><td>${c.wrong}</td></tr>`).join("");
+  $("#oknote").textContent=`誤差是三組得票率跟最後結果差幾個百分點（均方根）。最弱的是${GROUP[low.order]}、開到 ${pc(low.at,0)} 的時候，95% 範圍只包住 ${pc(low.c95,0)}。這些順序都是同一場選舉的重播，不是 500 場選舉，換一場選舉不保證一樣準。單看各縣市，95% 範圍包住 ${pc(Math.min(...C.map(c=>c.county)),0)} 到 ${pc(Math.max(...C.map(c=>c.county)),0)}；說縣市「超過 99%」的 ${num(C.reduce((s,c)=>s+c.ccalled,0))} 次裡，判錯 ${C.reduce((s,c)=>s+c.cwrong,0)} 次。方法先用 2016 和 2020 年調，但 2024 總統票第一次檢查沒過（小所先開到 50% 時只包住 66%），改了方法再檢查才過，所以總統票不算完全沒看過的考題；政黨票沒有拿來調過。`}
+function exportSpec(){if(!RUN||RUN.step.length<S.k)return null;const s=RUN.step[S.k-1];return{file:"開票之夜重播",title:feed?"開票推估（讀進的檔案）":"開票之夜重播（不是即時開票）",maps:[{title:"推估最後誰領先",svg:$("#dial"),whole:true},{title:"直接累計跟修正後",svg:$("#curve"),whole:true}],lines:[say(),`${RACE[S.r]}，${feed?"讀進的檔案":ORD[S.o]}`],note:"用 2020 年同一個村里的結果修正開票順序。實線是推估，虛線是直接累計。",source:"中央選舉委員會；內政部。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+  table:{cols:[["地區","全國與 22 縣市"],["已開的票(%)","推估"],...[0,1,2].flatMap(a=>[[`${who()[a][1]}推估(%)`,"得票率"],[`${who()[a][1]}上下(%)`,"95% 範圍"],[`${who()[a][1]}最高的機率(%)`,"推估"]])],rows:[["全國",s.all,s.p],...F.counties.map((c,j)=>[c,s.county[j],s.cp[j]])].map(([c,x,p])=>[c,+(x.done*100).toFixed(1),...[0,1,2].flatMap(a=>[+(x.share[a]*100).toFixed(2),+(196*Math.sqrt(x.cov[a*4])).toFixed(2),+(p[a]*100).toFixed(1)])])}}}
+$("#base").textContent=`${num(F.phase0.boxes)} 個投開票所裡有 ${num(F.phase0.same)} 個（${pc(F.phase0.same/F.phase0.boxes)}）直接對得到，其餘是新設或改名的里，用同鄉鎮的平均。投開票所的編號每屆可能不同，所以不用編號對。`;
+let width=innerWidth;addEventListener("resize",()=>{if(width!==innerWidth){width=innerWidth;if(RUN?.step.length>=S.k)curve()}});
+document.addEventListener("prefs",()=>{draw()});
+addEventListener("hashchange",()=>{if(feed)leave();playing=false;read();start();draw();check()});read();start();check();
+</script>
+</body>
+</html>

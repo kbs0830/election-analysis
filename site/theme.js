@@ -22,7 +22,7 @@ const SETS={   // yes／no：公投同意／不同意；seq：弱到強；div：
    頁面一打開自己挑的預設地方（例如雙胞胎的大安區）不算選過，不帶走。 */
 const from=(()=>{try{return decodeURIComponent(location.search+location.hash)}catch{return""}})();
 let here=from.match(/[#&]at=([^&]+)/)?.[1]??"",preset;
-const TO={index:(c,t)=>`c=${c}`+(t?`&u=${t}`:""),village:(c,t)=>`c=${c}`+(t?`&t=${t}`:""),redraw:(c,t)=>`c=${c}`+(t?`&at=${c}/${t}`:""),seats:()=>"at="+here,catalog:()=>"at="+here,scenario:()=>"at="+here};
+const TO={index:(c,t)=>`c=${c}`+(t?`&u=${t}`:""),village:(c,t)=>`c=${c}`+(t?`&t=${t}`:""),redraw:(c,t)=>`c=${c}`+(t?`&at=${c}/${t}`:""),seats:()=>"at="+here,catalog:()=>"at="+here,scenario:()=>"at="+here,needle:()=>"at="+here};
 const carry=()=>document.querySelectorAll(".nav a").forEach(a=>{const f=a.getAttribute("href").split("#")[0],[c,t]=here.split("/");
   a.href=f+(here?"#"+(TO[f.replace(".html","")]??(()=>(t?"t=":"at=")+here))(c,t):"")});
 /** @type {any} */
