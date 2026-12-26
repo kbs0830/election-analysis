@@ -151,6 +151,7 @@ def main() -> int:
         run("build_station")
         run("build_scenario")
         run("build_needle")
+        run("build_cliffs")
         run("build_profile")
     run("export_json")
     if not a.no_validate:

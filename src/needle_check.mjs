@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 
 const page = readFileSync(new URL("../site/needle.html", import.meta.url), "utf8");
-const core = page.match(/<script>\n(\/\/ 推估（[\s\S]*?)<\/script>/)[1];
+const core = page.match(/<script>\r?\n(\/\/ 推估（[\s\S]*?)<\/script>/)[1];
 const { unpack, makeNeedle, sequence, chances } = new Function(core + ";return{unpack,makeNeedle,sequence,chances}")();
 const input = JSON.parse(readFileSync(0, "utf8"));
 const round = (x, k = 4) => +x.toFixed(k);

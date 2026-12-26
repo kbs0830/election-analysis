@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>政治斷崖 · 只隔一條村里界，選舉結果差很多的地方</title>
+<meta name="description" content="從 7,781 個村里的 21,245 條共用邊界，找出三次總統選舉都差很多的 200 條；再讓電腦只看選舉結果，不看縣市名，把 348 個鄉鎮市區重新分成 4 到 22 區。資料：中央選舉委員會、內政部、財政部。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:28px 0 6px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{min-height:44px;border:1px solid var(--edge);border-radius:999px;background:var(--card);padding:0 14px;font-size:14.5px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px 24px}
+.sets label{display:grid;gap:2px;font-size:14px}.sets b{font-variant-numeric:tabular-nums}
+.sets input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--accent)}
+.sets select{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;width:100%}
+.sets .check{display:flex;gap:8px;align-items:center;min-height:44px}.check input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px}
+.ans{font-size:17px;min-height:3.4em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}svg text{font:13px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.card{background:var(--surface);border-radius:10px;padding:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-size:13px}tr:first-child th{border-top:0}td.big{font-weight:600}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.reset{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.tabs button{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);color:var(--text);padding:4px 16px;font-size:15px;cursor:pointer}.tabs [aria-pressed=true]{background:var(--accent);color:var(--card);border-color:var(--accent)}
+#map{height:min(76vh,680px)}#map .cut{cursor:pointer;outline:none}#map .cut:focus-visible .hit{stroke:var(--accent);stroke-opacity:.45}
+h3{font-size:15px;margin:18px 0 4px}td.w{white-space:normal;min-width:10em}
+td button{border:0;background:none;color:var(--accent);font:inherit;text-align:left;text-decoration:underline;padding:4px 0;min-height:28px;cursor:pointer}
+tr.me td{background:var(--card);font-weight:600}
+.key{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px;border:1px solid var(--edge)}
+#t1 th,#t1 td{white-space:normal}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <nav class="nav" aria-label="全站"><button aria-expanded="false" aria-controls="nav-all"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.2h12v1.6H2zM2 7.2h12v1.6H2zM2 11.2h12v1.6H2z"/></svg>選單</button><div id="nav-all"><div><button aria-expanded="false" aria-controls="nav-0">地圖</button><b>地圖</b><ul id="nav-0"><li><a href="index.html">全台與鄉鎮<small>縣市長、總統、立委、公投、議員</small></a></li><li><a href="village.html">村里地圖<small>里長選舉與 2012–2024 總統</small></a></li><li><a href="stations.html">投開票所<small>同一個里，隔壁投票所差多少</small></a></li><li><a href="cliffs.html" aria-current="page">政治斷崖<small>只隔一條村里界，選舉結果差很多的地方</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-1">地方</button><b>地方</b><ul id="nav-1"><li><a href="profile.html">鄉鎮選舉檔案<small>一頁看完一個地方，可以列印</small></a></li><li><a href="history.html">三十年走勢<small>哪一屆開始轉向</small></a></li><li><a href="flow.html">票去哪了<small>沒出來投，還是改投別人</small></a></li><li><a href="twins.html">投票雙胞胎<small>跟你家投票最像的鄉鎮</small></a></li><li><a href="bellwether.html">選舉章魚哥<small>哪裡最像全國</small></a></li><li><a href="local-power.html">地方政治<small>議員配票、婦女名額、里長對手</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-2">選制</button><b>選制</b><ul id="nav-2"><li><a href="seats.html">國會席次模擬<small>換選舉制度，席次差多少</small></a></li><li><a href="scenario.html">情境沙盤<small>支持度變幾個百分點，誰會過半</small></a></li><li><a href="needle.html">開票之夜重播<small>只開 5% 的票，看得出誰會贏嗎</small></a></li><li><a href="redraw.html">六都 48 席重畫<small>現在的選區跟隨機畫的比</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-3">議題與資料</button><b>議題與資料</b><ul id="nav-3"><li><a href="referendum.html">23 案公投<small>哪些只是藍綠對決</small></a></li><li><a href="model.html">社經條件能解釋多少<small>人口條件與鄰居的影響</small></a></li><li><a href="catalog.html">開放資料目錄<small>下載 CSV 與引用格式</small></a></li></ul></div></div></nav>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>政治斷崖</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">哪些地方只隔一條村里界，選舉結果卻差很多？如果忘掉縣市界，台灣會怎麼分？</p>
+  <div class="tabs" role="group" aria-label="看什麼"><button data-mode="cut">斷崖地圖</button><button data-mode="zone">忘掉縣市界，重新分區</button></div>
+  <div class="bar">
+    <div class="sets" id="setcut">
+      <label>用哪些選舉比<select id="x"><option value="three">2016、2020、2024 總統</option><option value="four">2012 到 2024 四次總統</option><option value="mix">2024 總統，三黨一起看</option></select></label>
+      <label>只看哪一種<select id="f"><option value="">全部 200 條</option><option value="0">原住民比例差很多</option><option value="1">年齡、學歷或所得差很多</option><option value="2">這些條件都沒有差很多</option></select></label>
+      <label>縣市<select id="c"></select></label>
+    </div>
+    <div class="sets" id="setzone">
+      <label>用什麼分<select id="b"><option value="long">1996–2024 八次總統</option><option value="mix">2024 總統，三黨一起看</option><option value="same">2018 同性婚姻公投</option></select></label>
+      <label><span>分成 <b id="kv"></b> 區</span><input type="range" id="k" min="4" max="22" step="1"></label>
+    </div>
+  </div>
+  <p class="ans" id="ans" aria-live="polite"></p>
+  <div class="grid">
+    <section>
+      <div class="card"><svg id="map" role="group"></svg></div>
+      <div class="legend" id="legend"></div>
+      <p class="note" id="mapnote"></p>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
+      <div class="tabs" style="margin:8px 0 0"><button id="geo">下載 GeoJSON</button></div>
+    </section>
+    <section id="side">
+      <h2 style="margin-top:0" id="h"></h2>
+      <div id="one"><div class="card"><svg id="near" role="img" style="height:240px"></svg></div>
+      <p class="note" id="nearnote"></p></div>
+      <div class="scroll" tabindex="0" role="region" aria-label="詳細數字"><table id="t1"></table></div>
+      <p class="note" id="t1note"></p>
+    </section>
+  </div>
+  <div id="cutmore">
+    <h2 id="lh"></h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="斷崖清單"><table id="list"></table></div>
+    <div class="tabs" style="margin:10px 0 0"><button id="more"></button></div>
+    <h2>這算不尋常嗎？</h2>
+    <p id="test"></p>
+  </div>
+  <div id="zonemore">
+    <h2>哪些縣市被切開</h2>
+    <p class="note" id="splitsay"></p>
+    <div class="scroll" tabindex="0" role="region" aria-label="縣市被切開的程度"><table id="split"></table></div>
+    <h2>濁水溪是最強的分界線嗎？</h2>
+    <p id="river"></p>
+    <div class="card"><svg id="halves" role="img"></svg></div>
+    <p class="note">從北到南，在每個縣市界試切一刀，看切完之後南北兩邊的差異占全部的幾成（不含花東與離島）。濁水溪大致在彰化、南投跟雲林之間，南投南端有幾個鄉鎮在溪的南邊，這裡沒有細分。</p>
+    <h2>最常被劃去跟別的縣市一起的鄉鎮</h2>
+    <p class="note">從 4 區到 22 區共 19 種分法，數一數它有幾次不在自己縣市的主要那一區，而且那一區最多的是別的縣市。<span id="often"></span></p>
+    <div class="scroll" tabindex="0" role="region" aria-label="最常被劃出去的鄉鎮"><table id="move"></table></div>
+  </div>
+  <h2>這些數字是怎麼算的</h2>
+  <p class="note"><b>相鄰</b>：兩個村里的界線真的共用一段、加起來 50 公尺以上才算，只碰到一個點的不算。<span id="p0"></span>山區的村里很大，共用一條界線不代表兩邊的房子很近。<br>
+  <b>斷崖有多陡</b>：先算每個村里民進黨減國民黨的得票率，再算兩邊差幾點（最多可以差 200 點）。每次選舉都要同一邊比較高，然後取<b>差最少的那一次</b>，所以只有一次差很多的不會上榜。三黨一起看時，改算每 100 人要有幾人改投別黨，兩邊才會一樣。<br>
+  <b>不列入的</b>：任一次有效票不到 50 票、跟別的村里合併計票，或界線可能調整過的村里。<br>
+  <b>條件差很多</b>：<span id="rule"></span>這只說明兩邊住的人不一樣，不能證明是票差的原因。<br>
+  <b>重新分區</b>：一開始 348 個本島鄉鎮市區各自一區，每次把相鄰而且最像的兩區合併（REDCAP 的 Ward 法），電腦看不到縣市名。離島沒有陸地鄰居，不硬接。分區是照這些選舉結果切出來的，所以解釋得比縣市界多很正常，不代表縣市界劃錯。</p>
+  <p class="note">2018 公投只有鄉鎮資料，所以斷崖地圖不能選公投；村里的總統資料最早到 2012 年。</p>
+  <footer>資料：中央選舉委員會選舉資料庫（1996–2024 總統、2018 公投第 10 與 14 案）；內政部國土測繪中心「村里界圖(TWD97經緯度)」（2026-11-30 版）、「鄉鎮市區界線(TWD97經緯度)」；內政部戶政司人口與教育程度、財政部綜合所得稅（民國 112 年）。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，只呈現資料，非官方公告。</footer>
+</main>
+<script src="cliffs-data.js"></script>
+<script>
+if(!window.CLIFFS){document.getElementById("ans").innerHTML='資料載入失敗。<button class="reset" data-reload>重新整理</button>';throw new Error("cliffs-data.js")}
+const $=s=>document.querySelector(s),F=window.CLIFFS,NS="http://www.w3.org/2000/svg",UNIT=1e-5,COS=Math.cos(24*Math.PI/180);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),num=x=>x.toLocaleString("en-US"),f1=x=>x.toFixed(1),countyOf=i=>F.towns[i][0].split("/")[0],town=i=>countyOf(i)+F.towns[i][1],COUNTY=[...new Set(F.towns.map((_,i)=>countyOf(i)))];
+const KIND=["原住民比例差很多","年齡、學歷或所得差很多","條件都沒有差很多","缺資料"],XN={three:"2016、2020、2024 總統",four:"2012 到 2024 四次總統",mix:"2024 總統，三黨一起看"},BN={long:"1996–2024 八次總統",mix:"2024 總統，三黨一起看",same:"2018 同性婚姻公投"},YEAR=[2012,2016,2020,2024],USE={three:[1,2,3],four:[0,1,2,3],mix:[3]};
+/* 分區的顏色只是用來分開相鄰的區，跟政黨無關；圖上另外有區號與粗框 */
+const FILL={light:["#e8cda6","#c9d7e6","#d5e3bd","#ecc4cf","#d5cbe8","#f3e6a8","#bfe0da","#d9d3ca"],dark:["#6f5230","#3a546f","#4d6435","#6e3d4f","#544777","#6a5d1f","#2b605b","#55504a"]};
+const BASE={m:"cut",x:"three",f:"",c:"",e:"",b:"long",k:10},S={...BASE};
+const dpp=()=>PREF.party("民主進步黨","#1b8a3c"),kmt=()=>PREF.party("中國國民黨","#1d4e9e"),keys=L=>$("#legend").innerHTML=L.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join("");
+const nameOf=v=>F.villages[v][1],full=v=>town(F.villages[v][0])+nameOf(v),keyOf=e=>[0,1].map(j=>{const v=F.villages[F.edges[e][j]];return F.towns[v[0]][0]+"/"+v[1]}).join(","),EDGE=new Map(F.edges.map((_,e)=>[keyOf(e),e]));
+const lead=v=>v===null?null:(v[0]-v[1])/10,tell=x=>Math.abs(x)<.05?"平手":`${x>0?"民進黨":"國民黨"}多 ${f1(Math.abs(x))} 點`,amount=s=>S.x==="mix"?`每 100 人差 ${f1(s/10)} 人`:`${f1(s/10)} 點`;
+const rows=()=>F.metric[S.x].list.map(([e,s,p],i)=>({e,s,p,rank:i+1})).filter(r=>(S.f===""||F.edges[r.e][3]===+S.f)&&(!S.c||[0,1].some(j=>countyOf(F.villages[F.edges[r.e][j]][0])===S.c)));
+const node=(tag,at,kid)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(kid)e.textContent=kid;return e};
+let all=false;
+const map=$("#map"),BACK=F.towns.map(t=>node("path",{d:t[2],"fill-rule":"evenodd","vector-effect":"non-scaling-stroke"}));
+const box=paths=>{const b=paths.map(p=>p.getBBox()),x=Math.min(...b.map(q=>q.x)),y=Math.min(...b.map(q=>q.y)),X=Math.max(...b.map(q=>q.x+q.width)),Y=Math.max(...b.map(q=>q.y+q.height)),pad=Math.max(X-x,Y-y)*.04;return[x-pad,y-pad,X-x+2*pad,Y-y+2*pad]};
+map.append(...BACK);
+
+function drawCut(){const L=rows(),old=document.activeElement?.closest?.("#map .cut")?.dataset.e,top=F.metric[S.x].list[0][1];let e=EDGE.get(S.e);if(e===undefined||!F.metric[S.x].list.some(r=>r[0]===e))e=L[0]?.e;S.e=e===undefined?"":keyOf(e);
+  BACK.forEach((p,i)=>{p.setAttribute("fill",!S.c||countyOf(i)===S.c?PREF.none:PREF.flat);p.setAttribute("stroke","var(--surface)");p.setAttribute("stroke-width",".8");p.removeAttribute("role")});
+  map.setAttribute("viewBox",(S.c?box(BACK.filter((_,i)=>countyOf(i)===S.c)):F.vb).map(v=>+v.toFixed(4)).join(" "));
+  const g=node("g",{});
+  for(const r of [...L].reverse()){const E=F.edges[r.e],on=r.e===e,c=node("g",{class:"cut",role:"button",tabindex:on?0:-1,"aria-pressed":on,"data-e":r.e,"aria-label":`第 ${r.rank} 名，${full(E[0])}和${full(E[1])}，${amount(r.s)}`}),w=1.6+3.6*(r.s-F.metric[S.x].list[199][1])/(top-F.metric[S.x].list[199][1]);
+    c.append(node("title",{},`${full(E[0])}、${full(E[1])}：${amount(r.s)}`),node("path",{class:"hit",d:E[4],transform:`scale(${UNIT})`,fill:"none",stroke:"#000","stroke-opacity":0,"stroke-width":14,"vector-effect":"non-scaling-stroke","pointer-events":"stroke"}),
+      node("path",{d:E[4],transform:`scale(${UNIT})`,fill:"none",stroke:on?"var(--text)":PREF.div[0],"stroke-width":(on?w+2.5:w).toFixed(1),"stroke-linecap":"round","stroke-linejoin":"round","vector-effect":"non-scaling-stroke"}));g.append(c)}
+  map.querySelectorAll("g,text").forEach(q=>q.remove());map.append(g);const now=e!==undefined&&g.querySelector(`[data-e="${e}"]`);if(now)g.append(now);if(old!==undefined)(g.querySelector("[tabindex='0']"))?.focus({preventScroll:true});
+  map.setAttribute("aria-label",`${S.c||"全台"}的斷崖，共 ${L.length} 條`);
+  keys([[PREF.div[0],"斷崖，越粗差越多"]]);
+  $("#mapnote").textContent="每一段線是一條村里界，越粗差越多，黑色（深色模式是白色）是正在看的那條。點線可以換；鍵盤用 Tab 移到線上，方向鍵換上一名、下一名。選縣市會放大。";
+  const M=F.metric[S.x],q=M.list.length;$("#ans").innerHTML=`相鄰的村里通常很像，差距的中位數是 ${S.x==="mix"?`每 100 人 ${M.q[0]} 人`:`${M.q[0]} 點`}。最陡的 ${q} 條至少差 <b>${S.x==="mix"?`${f1(M.list[q-1][1]/10)} 人`:amount(M.list[q-1][1])}</b>，其中 <b>${M.kind[0]}</b> 條兩邊的原住民比例差很多，${M.kind[1]} 條是年齡、學歷或所得差很多，<b>${M.kind[2]}</b> 條這些條件都沒有差很多。`;
+  one(e);
+  $("#lh").textContent=`斷崖清單（${L.length} 條）`;
+  $("#list").innerHTML=L.length?`<tr><th>名次</th><th>兩邊的村里</th><th>差多少</th><th>兩邊住的人</th><th>跨界</th></tr>`+L.filter((r,i)=>all||i<30||r.e===e).map(r=>{const E=F.edges[r.e],[a,b]=E.map((v,j)=>j<2?F.villages[v][0]:0);return`<tr${r.e===e?' class="me"':""}><td>${r.rank}</td><td class="w"><button data-e="${r.e}">${esc(full(E[0]))}、${esc(a===b?nameOf(E[1]):full(E[1]))}</button></td><td>${amount(r.s)}</td><td class="w">${KIND[E[3]]}</td><td>${countyOf(a)!==countyOf(b)?"跨縣市":a!==b?"跨鄉鎮":"—"}</td></tr>`}).join(""):"<tr><td>這個條件下沒有前 200 名的斷崖</td></tr>";
+  $("#more").hidden=L.length<=30;$("#more").textContent=all?"只看前 30 條":`顯示全部 ${L.length} 條`;
+  $("#test").innerHTML=`單看差距很驚人，但是同一個縣市裡本來就有差很多的村里。把村里在縣市裡隨意換位置，算每一條界線碰巧差這麼多的機率：${num(M.used)} 條裡只有 <b>${num(M.raw)}</b> 條（${f1(M.raw/M.used*100)}%）的機率在 5% 以下，隨便排反而會有大約 5%。同時檢查這麼多條、扣掉碰巧之後，<b>${M.sure?`剩 ${M.sure} 條`:"沒有一條"}</b>可以說是超出碰巧的範圍。意思是：相鄰的村里比隨便兩個村里更像，斷崖是少數例外；差距本身是真的，但不能說那條界線有什麼特別。`}
+function one(e){$("#side").hidden=e===undefined;if(e===undefined)return;const E=F.edges[e],[A,B]=E.slice(0,2).map(v=>F.villages[v]),r=F.metric[S.x].list.find(z=>z[0]===e),same=A[0]===B[0],W=[A,B].map(v=>lead(v[2][3]));
+  $("#h").textContent=`${full(E[0])}、${same?B[1]:full(E[1])}`;$("#one").hidden=false;
+  const s=$("#near"),shade=x=>PREF.tint(x>0?dpp():kmt(),.25+.6*Math.min(1,Math.abs(x)/80));s.innerHTML="";
+  const P=[A,B].map((v,j)=>node("path",{d:v[4],fill:shade(W[j]),"fill-rule":"evenodd",stroke:"var(--text)","stroke-width":1,"vector-effect":"non-scaling-stroke"}));s.append(...P);const b=box(P);s.setAttribute("viewBox",b.map(v=>v.toFixed(0)).join(" "));
+  s.append(node("path",{d:E[4],fill:"none",stroke:PREF.div[0],"stroke-width":5,"stroke-linecap":"round","vector-effect":"non-scaling-stroke"}));
+  const fs=Math.max(b[2]/(s.clientWidth||420),b[3]/240)*15;[A,B].forEach((v,j)=>{const q=P[j].getBBox();s.append(node("text",{x:(q.x+q.width/2).toFixed(0),y:(q.y+q.height/2).toFixed(0),"text-anchor":"middle",style:`font-size:${fs.toFixed(1)}px`,"font-size":fs.toFixed(1),fill:"var(--text)",stroke:"var(--surface)","stroke-width":(fs/4).toFixed(1),"paint-order":"stroke"},v[1]))});
+  s.setAttribute("aria-label",`${A[1]}和${B[1]}的位置，2024 年${A[1]}${tell(W[0])}、${B[1]}${tell(W[1])}`);
+  $("#nearnote").innerHTML=`粗線是共用的界線，長 ${E[2]<1e3?`${E[2]} 公尺`:`${f1(E[2]/1e3)} 公里`}；2024 年總統票 <span class="legend" style="display:inline;margin:0"><i style="background:${dpp()}"></i>民進黨多　<i style="background:${kmt()}"></i>國民黨多</span>，越深差越多。${r?`第 ${F.metric[S.x].list.indexOf(r)+1} 名，${amount(r[1])}。`:""}${[A,B].map(v=>`<a href="village.html#c=${encodeURIComponent(countyOf(v[0]))}&t=${encodeURIComponent(F.towns[v[0]][0].split("/")[1])}&v=${encodeURIComponent(v[1])}">在村里地圖看${esc(v[1])}</a>`).join("、")}`;
+  const cell=x=>x===null?"—":tell(x),D=(i,d,u="")=>[A,B].map(v=>v[3][i]===null?"—":(d?v[3][i].toFixed(d):num(v[3][i]))+u);
+  const T=[...YEAR.map((y,k)=>[`${y} 總統`,...[A,B].map(v=>cell(lead(v[2][k]))),USE[S.x].includes(k)&&S.x!=="mix"]),...["民進黨","國民黨","民眾黨"].map((n,k)=>[`2024 ${n}`,...[A,B].map(v=>v[2][3]?f1(v[2][3][k]/10)+"%":"—"),S.x==="mix"]),["人口",...D(4,0)],["每平方公里人口",...D(5,0)],["原住民",...D(3,1,"%")],["65 歲以上",...D(0,1,"%")],["大專以上",...D(1,1,"%")],["所得中位數（千元）",...D(2,0)]];
+  $("#t1").innerHTML=`<tr><th></th><th>${esc(A[1])}</th><th>${esc(B[1])}</th></tr>`+T.map(([n,a,b,on])=>`<tr${on?' class="me"':""}><td>${n}</td><td>${a}</td><td>${b}</td></tr>`).join("");$("#t1note").textContent=`兩邊住的人：${KIND[E[3]]}。加粗的是拿來排名的選舉。人口、學歷與所得是民國 112 年。`}
+
+const label=(b=S.b,k=S.k)=>F.regions[b].label[k],id=c=>parseInt(c,36);
+function drawZone(){const R=F.regions[S.b],T=label(),C=R.colour[S.k],col=FILL[PREF.dark?"dark":"light"],home=[...T].map((_,i)=>countyOf(i)),st=R.stat[S.k],ct=R.county;map.querySelectorAll("g,text").forEach(q=>q.remove());map.setAttribute("viewBox",F.vb.join(" "));
+  BACK.forEach((p,i)=>{const off=T[i]==="-";p.setAttribute("fill",off?PREF.none:col[id(C[i])]);p.setAttribute("stroke",off?"var(--muted)":col[id(C[i])]);p.setAttribute("stroke-width",".6")});
+  const u=F.vb[3]/(map.clientHeight||680),g=node("g",{});   // 區號放在離那一區中心最近、又不會疊到別的區號的鄉鎮
+  const mid=BACK.map(p=>{const b=p.getBBox();return[b.x+b.width/2,b.y+b.height/2]}),G=Array.from({length:S.k},(_,r)=>[...T].flatMap((c,i)=>c!=="-"&&id(c)===r?[i]:[]));
+  const put=[];[...G.entries()].reverse().forEach(([r,L])=>{const m=[0,1].map(d=>L.reduce((s,i)=>s+mid[i][d],0)/L.length),hit=q=>put.some(z=>Math.abs(q[0]-z[0])<u*19&&Math.abs(q[1]-z[1])<u*21),far=i=>Math.hypot(mid[i][0]-m[0],mid[i][1]-m[1])+(hit(mid[i])?9:0),i=L.reduce((a,b)=>far(b)<far(a)?b:a);let at=mid[i];
+    if(hit(at)){for(const [x,y] of [[-1,-1],[1,-1],[-1,1],[1,1],[-2,-2],[2,-2],[-2,2],[2,2]]){const q=[mid[i][0]+x*u*22,mid[i][1]+y*u*22];if(!hit(q)){at=q;break}}g.append(node("path",{d:`M${mid[i].map(v=>v.toFixed(3)).join(" ")}L${at.map(v=>v.toFixed(3)).join(" ")}`,stroke:"var(--text)","stroke-width":1,fill:"none","vector-effect":"non-scaling-stroke"}))}put.push(at);g.append(node("text",{x:at[0].toFixed(3),y:(at[1]+u*5).toFixed(3),"text-anchor":"middle",style:`font-size:${(u*15).toFixed(4)}px;font-weight:700`,"font-size":(u*15).toFixed(4),"font-weight":700,fill:"var(--text)",stroke:"var(--surface)","stroke-width":(u*3).toFixed(4),"paint-order":"stroke"},r+1))});map.append(g);
+  const most=L=>{const n={};L.forEach(i=>n[home[i]]=(n[home[i]]||0)+1);return Object.entries(n).sort((a,b)=>b[1]-a[1])};
+  map.setAttribute("aria-label",`用${BN[S.b]}分成 ${S.k} 區的地圖，每一區的內容在表格裡`);
+  keys([[PREF.none,"離島，沒有分區"]]);
+  $("#mapnote").textContent="同色只是沒有相鄰，不代表是同一區；數字是區號，照鄉鎮數由多到少排。灰色是離島，沒有分。顏色跟政黨無關。";
+  $("#ans").innerHTML=`只看 ${BN[S.b]}的結果分成 <b>${S.k}</b> 區，可以解釋鄉鎮之間 <b>${Math.round(st[2]*100)}%</b> 的差異；現在本島的 ${ct[0]} 個縣市可以解釋 ${Math.round(ct[1]*100)}%。這種分法跟縣市界的重合度（NMI）是 ${st[1].toFixed(2)}，1 是完全一樣，0 是沒有關係。`;
+  $("#side").hidden=false;$("#one").hidden=true;$("#h").textContent=`這 ${S.k} 區是哪裡`;const V=S.b==="mix"?["民進黨","國民黨","民眾黨"]:S.b==="long"?["民進黨平均得票率"]:["第 14 案同意率"];
+  $("#t1").innerHTML=`<tr><th>區</th><th>鄉鎮數</th><th>主要在哪</th>${V.map(v=>`<th>${v}</th>`).join("")}</tr>`+G.map((L,r)=>{const n=most(L);return`<tr><td><span class="key" style="background:${col[id(C[L[0]])]}"></span>${r+1}</td><td>${L.length}</td><td class="w">${n.slice(0,3).map(([c,x])=>`${c} ${x}`).join("、")}${n.length>3?` 等 ${n.length} 縣市`:""}</td>${V.map((_,j)=>`<td>${f1(L.reduce((s,i)=>s+R.x[i][j],0)/L.length/10)}%</td>`).join("")}</tr>`}).join("");
+  $("#t1note").textContent="縣市後面的數字是那裡有幾個鄉鎮市區。得票率是鄉鎮的簡單平均，不照人口加權。"+(S.b==="same"?"第 14 案是「以民法婚姻章保障同性別二人建立婚姻關係」；分區時也用了第 10 案（婚姻限定一男一女）。":"");
+  const cut=COUNTY.map(c=>{const n={};[...T].forEach((x,i)=>{if(x!=="-"&&home[i]===c)n[x]=(n[x]||0)+1});const v=Object.entries(n).sort((a,b)=>b[1]-a[1]);return{c,v,all:v.reduce((s,x)=>s+x[1],0)}}).filter(z=>z.v.length>1).sort((a,b)=>a.v[0][1]/a.all-b.v[0][1]/b.all||b.v.length-a.v.length);
+  $("#splitsay").textContent=cut.length?`分成 ${S.k} 區時，本島 ${ct[0]} 個縣市有 ${cut.length} 個被切成兩區以上，切得最散的是${cut[0].c}。`:`分成 ${S.k} 區時，沒有縣市被切開。`;
+  $("#split").innerHTML="<tr><th>縣市</th><th>切成幾區</th><th>最大的一塊占</th><th>各區的鄉鎮數</th></tr>"+cut.map(z=>`<tr><td>${z.c}</td><td>${z.v.length}</td><td>${Math.round(z.v[0][1]/z.all*100)}%</td><td class="w">${z.v.map(([r,n])=>`第 ${id(r)+1} 區 ${n}`).join("、")}</td></tr>`).join("");
+  const H=R.halves,best=H.reduce((a,b)=>b[1]>a[1]?b:a),next=H[H.indexOf(best)+1]?.[0]??"屏東縣",zs=H.find(h=>h[0]==="南投縣");
+  $("#river").innerHTML=best[0]==="南投縣"?`看 ${BN[S.b]}，<b>是</b>。在縣市界上只切一刀，切在南投和雲林之間（大致是濁水溪）差異最大，解釋 <b>${Math.round(best[1]*100)}%</b>。但是如果不用照縣市界、也不用是一條橫線，用上面的方法分兩區可以解釋 ${Math.round(R.best*100)}%。`:`看 ${BN[S.b]}，<b>不是</b>。差異最大的一刀切在${best[0]}和${next}之間，解釋 <b>${Math.round(best[1]*100)}%</b>；切在濁水溪附近只有 ${Math.round(zs[1]*100)}%。`;
+  halves(H,best);$("#often").textContent=`19 次全部都是的有 ${R.often} 個，下面列 20 個。`;
+  $("#move").innerHTML="<tr><th>鄉鎮市區</th><th>19 次裡有幾次</th><th>最常跟哪裡一起</th></tr>"+R.move.map(([i,n,c])=>`<tr><td>${esc(town(i))}</td><td>${n}</td><td>${c}</td></tr>`).join("")}
+function halves(H,best){const s=$("#halves"),W=Math.max(280,s.clientWidth||600),row=26,L=window.EN?190:128,X=Math.max(...H.map(h=>h[1]));let o="";H.forEach(([c,v],i)=>{const y=6+i*row,n=H[i+1]?.[0]??"屏東縣",on=c===best[0];o+=`<text x="${L-8}" y="${y+15}" text-anchor="end">${c}｜${n}</text><rect x="${L}" y="${y+3}" width="${Math.max(1,v/X*(W-L-56)).toFixed(1)}" height="16" rx="3" fill="${on?"var(--accent)":"var(--muted)"}"/><text class="m" x="${(L+v/X*(W-L-56)+6).toFixed(1)}" y="${y+15}">${f1(v*100)}%</text>`});
+  const h=H.length*row+12;s.setAttribute("viewBox",`0 0 ${W} ${h}`);s.style.height=h+"px";s.innerHTML=o;s.setAttribute("aria-label",`在每個縣市界切一刀，南北差異占全部的比例；最高是${best[0]}以南 ${f1(best[1]*100)}%`)}
+
+function draw(){const cut=S.m==="cut";document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===S.m));$("#setcut").hidden=$("#cutmore").hidden=!cut;$("#setzone").hidden=$("#zonemore").hidden=cut;
+  for(const k of ["x","f","c","b","k"])$("#"+k).value=S[k];$("#kv").textContent=S.k;$("#k").setAttribute("aria-valuetext",`${S.k} 區`);cut?drawCut():drawZone();save()}
+function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}const g=k=>q.get(k)||"";S.m=g("m")==="zone"?"zone":"cut";S.x=Object.hasOwn(XN,g("x"))?g("x"):"three";S.f=["0","1","2"].includes(g("f"))?g("f"):"";S.c=COUNTY.includes(g("c"))?g("c"):"";S.e=EDGE.has(g("e"))?g("e"):"";S.b=Object.hasOwn(BN,g("b"))?g("b"):"long";const k=/^\d{1,2}$/.test(g("k"))?+g("k"):10;S.k=k>=4&&k<=22?k:10}
+function save(){if(S.c)PREF.at(S.c,true);const q=new URLSearchParams(),keep=S.m==="cut"?["x","f","c","e"]:["m","b","k"],first=rows()[0];for(const k of keep)if(String(S[k])!==String(BASE[k])&&!(k==="e"&&first&&S.e===keyOf(first.e)))q.set(k,S[k]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+$("#c").innerHTML='<option value="">全台</option>'+COUNTY.filter(c=>F.edges.some(e=>[0,1].some(j=>countyOf(F.villages[e[j]][0])===c))).map(c=>`<option value="${c}">${c}</option>`).join("");
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{S.m=b.dataset.mode;draw()});
+for(const k of ["x","f","c","b"])$("#"+k).onchange=e=>{S[k]=e.target.value;if(k!=="b")S.e="";draw()};$("#k").oninput=e=>{S.k=+e.target.value;draw()};
+const pick=e=>{S.e=keyOf(e);draw()};
+map.onclick=e=>{const g=e.target.closest(".cut");if(g)pick(+g.dataset.e)};
+map.onkeydown=e=>{const g=e.target.closest(".cut"),d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!g||!d||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();const L=rows(),i=L.findIndex(r=>r.e===+g.dataset.e);pick(L[(i+d+L.length)%L.length].e)};
+$("#more").onclick=()=>{all=!all;draw()};
+$("#list").onclick=e=>{const b=e.target.closest("[data-e]");if(!b)return;pick(+b.dataset.e);$("#h").scrollIntoView({block:"center"});$(`#list [data-e="${b.dataset.e}"]`)?.focus({preventScroll:true})};
+/* GeoJSON：路徑還原成經緯度（TWD97）。外環逆時針、洞順時針 */
+const lonlat=(x,y)=>[+(x/COS).toFixed(5),+(-y).toFixed(5)];
+function lines(d){return d.split("M").slice(1).map(s=>{const n=s.match(/-?\d+/g).map(Number);let x=0,y=0;const o=[];for(let i=0;i<n.length;i+=2){x+=n[i];y+=n[i+1];o.push(lonlat(x*UNIT,y*UNIT))}return o})}
+const area=r=>r.reduce((s,p,i)=>{const q=r[(i+1)%r.length];return s+p[0]*q[1]-q[0]*p[1]},0),within=(p,r)=>r.reduce((c,a,i)=>{const b=r[(i+1)%r.length];return(a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]?!c:c},false);
+function polygons(d){const R=d.split("M").slice(1).map(s=>{const r=s.replace("Z","").split("L").map(p=>{const [x,y]=p.trim().split(" ").map(Number);return lonlat(x,y)});const a=r[0],b=r[r.length-1];if(a[0]!==b[0]||a[1]!==b[1])r.push(a);return r}).filter(r=>r.length>3);if(!R.length)return[];
+  const way=Math.sign(area(R[0])),out=R.filter(r=>Math.sign(area(r))===way).map(r=>[area(r)>0?r:[...r].reverse()]);for(const h of R.filter(r=>Math.sign(area(r))===-way))(out.find(o=>within(h[0],o[0]))??out[0]).push(area(h)<0?h:[...h].reverse());return out}
+function geojson(){const features=S.m==="cut"?rows().map(r=>{const E=F.edges[r.e];return{type:"Feature",properties:{名次:r.rank,村里一:full(E[0]),村里二:full(E[1]),[S.x==="mix"?"每100人差幾人":"差幾點"]:r.s/10,兩邊住的人:KIND[E[3]],共用界線公尺:E[2]},geometry:{type:"MultiLineString",coordinates:lines(E[4])}}}):
+    [...label()].flatMap((c,i)=>c==="-"?[]:[{type:"Feature",properties:{縣市:countyOf(i),鄉鎮市區:F.towns[i][1],區:id(c)+1},geometry:{type:"MultiPolygon",coordinates:polygons(F.towns[i][2])}}]);
+  return{type:"FeatureCollection",name:S.m==="cut"?`政治斷崖：${XN[S.x]}`:`重新分區：${BN[S.b]}，${S.k} 區`,source:"中央選舉委員會；內政部國土測繪中心。政府資料開放授權條款第 1 版",features}}
+$("#geo").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(geojson())],{type:"application/geo+json"}));a.download=S.m==="cut"?"政治斷崖.geojson":"重新分區.geojson";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
+function exportSpec(){const cut=S.m==="cut",source="中央選舉委員會；內政部；財政部。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用";if(cut){const L=rows();return{file:`政治斷崖-${S.c||"全台"}`,title:`政治斷崖：${S.c||"全台"}`,maps:[{title:XN[S.x],svg:map,whole:true}],lines:L.slice(0,5).map(r=>`第 ${r.rank} 名　${full(F.edges[r.e][0])}、${full(F.edges[r.e][1])}：${amount(r.s)}`),note:"相鄰村里在每次選舉都同一邊比較高，取差最少的一次。線越粗差越多。",source,
+    table:{cols:[["名次","全台"],["村里一","名稱"],["村里二","名稱"],["差距",S.x==="mix"?"每 100 人差幾人":"民進黨減國民黨的得票率差幾點"],["碰巧的機率","同縣市村里隨意換位置，未校正"],["兩邊住的人","分類"],["共用界線公尺","長度"]],rows:L.map(r=>{const E=F.edges[r.e];return[r.rank,full(E[0]),full(E[1]),r.s/10,r.p,KIND[E[3]],E[2]]})}}}
+  return{file:`重新分區-${S.k}區`,title:`忘掉縣市界，分成 ${S.k} 區`,maps:[{title:BN[S.b],svg:map,whole:true}],lines:[$("#ans").textContent],note:"相鄰才能同一區；沒有用縣市名。顏色跟政黨無關。",source,table:{cols:[["縣市","名稱"],["鄉鎮市區","名稱"],["區","照鄉鎮數由多到少"]],rows:[...label()].flatMap((c,i)=>c==="-"?[]:[[countyOf(i),F.towns[i][1],id(c)+1]])}}}
+const P0=F.phase0;$("#p0").textContent=`${num(P0.villages)} 個村里有 ${num(P0.edges)} 條這樣的界線，本島 ${num(P0.main)} 個連成一塊，其他 ${P0.island} 個分成 ${P0.parts} 塊（多半是離島），不跨海相連。`;
+$("#rule").textContent=`原住民比例差 20 個百分點以上；或是 65 歲以上比例差 ${F.wide[0]} 個百分點、大專以上比例差 ${F.wide[1]} 個百分點、所得中位數差 ${F.wide[2]}% 以上，這三個門檻各是所有相鄰村里裡差最多的前 10%。`;
+let width=innerWidth;addEventListener("resize",()=>{if(width!==innerWidth){width=innerWidth;draw()}});document.addEventListener("prefs",draw);addEventListener("hashchange",()=>{read();draw()});read();draw();
+</script>
+</body>
+</html>

@@ -16,7 +16,7 @@
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外十五頁：開票之夜重播（`needle.html`，用 2024 年結果重播、修正開票順序，不是即時開票）、情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外十六頁：政治斷崖（`cliffs.html`，只隔一條村里界卻差很多的地方；忘掉縣市界重新分區）、開票之夜重播（`needle.html`，用 2024 年結果重播、修正開票順序，不是即時開票）、情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -92,6 +92,7 @@ python -m venv .venv
 .venv\Scripts\python src\build_station.py           # 投開票所頁的資料 → site/stations-data.js、site/station/*.js（約 15 秒）
 .venv\Scripts\python src\build_scenario.py          # 情境沙盤的模型與回測 → site/scenario-data.js（要在 build_seats.py、cartogram.py 之後；約 5 秒）
 .venv\Scripts\python src\build_needle.py            # 開票之夜重播的資料與 500 種順序的檢查 → site/needle-data.js（要在 fetch_station.py、fetch_village_map.py 之後，要有 node；約 1 分鐘；--fit 重估變異）
+.venv\Scripts\python src\build_cliffs.py            # 政治斷崖與自然分區 → site/cliffs-data.js（要在 build_village_geo.py、fetch_demographics.py、cartogram.py 之後；約 30 秒）
 .venv\Scripts\python src\build_redistrict.py          # 六都選區抽樣 → site/redraw-data.js（席次頁用；單核心約 1 小時，資料固定是 2024，不用每次跑；中斷了再跑會接著做）
 # 4f. 立委（約 660 個檔案）
 .venv\Scripts\python src\fetch_legislator.py
@@ -213,6 +214,14 @@ node src\og_image.mjs
 - 回測：每一屆只用以前的資料、給定當年實際的全國變化。2012、2016、2024 的席次落在 90% 範圍，**2020 超出**（實際 51 區，範圍 41–49）；四屆都不在 50% 範圍，所以席次範圍可能偏窄。單看選區，91% 落在 90% 範圍。
 - 年齡層投給誰沒有資料，頁面要使用者自己假設，不從鄉鎮資料反推。
 - 瀏覽器先抽好 5,000 次偏離（約 50 毫秒，只做一次），之後調滑桿每次約 25 毫秒。
+
+`src/build_cliffs.py` → `site/cliffs.html`，政治斷崖與重新分區：
+
+- 相鄰：村里界圖原始座標裡真的共用的線段，加起來 50 公尺以上，21,245 條（只碰到一點的不算）；本島 7,594 個村里連成一塊。
+- 斷崖強度：2016、2020、2024 總統的民進黨減國民黨，每次都同一邊高，取差最少的一次。村里資料最早 2012 年，公投沒有村里資料。
+- 檢定：兩側縣市固定，村里在縣市裡任意重排，把所有配對算完得到精確 p 值，再做 BH 校正。**校正後 0 條顯著**；p ≤ 0.05 的只有 1.5%，比隨便排的 5% 還少，也就是相鄰的里本來就比較像。
+- 分區：348 個本島鄉鎮，REDCAP full-order Ward，不輸入縣市名。八次總統分 22 區解釋 93%，現行 19 個縣市 50%；分區是照同一份資料切的，本來就會比較高。
+- 沿縣市界從北到南試切一刀，總統票差異最大的在南投、雲林之間（大致是濁水溪）；2018 同婚公投（第 10、14 案）在新北市以南。
 
 `src/build_needle.py` → `site/needle.html`，開票之夜重播（**不是即時開票**，開票順序是假設的）：
 

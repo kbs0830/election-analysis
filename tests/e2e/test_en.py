@@ -8,7 +8,7 @@ import pytest
 from test_pages import PAGES as READY
 from test_pages import SAVES, clean, fits, idle, rows_of, save, scan, until
 
-PAGES = READY | {"bellwether.html": "document.querySelectorAll('table tr').length>20", "village.html": "document.querySelector('#msg').hidden&&cells.length>0&&!!DATA[S.c]?.full"}
+PAGES = READY | {"cliffs.html": "document.querySelector('#ans').textContent.length>20", "bellwether.html": "document.querySelectorAll('table tr').length>20", "village.html": "document.querySelector('#msg').hidden&&cells.length>0&&!!DATA[S.c]?.full"}
 ROOT = Path(__file__).resolve().parents[2]
 Z = quote("高雄市/左營")
 HAN = r"[\u3400-\u9fff\uf900-\ufaff\ue000-\uf8ff]"
@@ -17,7 +17,7 @@ for(let n;n=w.nextNode();){if(n.nodeType===3){if(!/^(SCRIPT|STYLE)$/.test(n.pare
 else if(!n.matches('a.lang'))for(const a of["aria-label","title","placeholder","alt","content"]){const v=n.getAttribute(a);if(v&&R.test(v))o.add(v)}}return[...o]}"""
 VIEWS = [("index.html", ""), ("index.html", "#ds=P&y=2024&c=" + quote("高雄市")), ("twins.html", "#t=" + Z), ("seats.html", ""), ("village.html", "#c=" + quote("高雄市") + "&t=" + quote("左營") + "&v=" + quote("福山里")),
          ("bellwether.html", "#t=" + Z), ("flow.html", "#t=" + Z), ("history.html", "#t=" + Z), ("model.html", "#t=" + Z), ("redraw.html", ""), ("referendum.html", "#t=" + Z), ("profile.html", "#t=" + Z),
-         ("catalog.html", ""), ("local-power.html", "#t=" + Z), ("stations.html", "#t=" + Z + "&v=" + quote("福山里")), ("scenario.html", "#g=2&y=5&d=" + quote("高雄市第 3 選區")), ("needle.html", "#r=L&k=30"), ("needle.html", "")]
+         ("catalog.html", ""), ("local-power.html", "#t=" + Z), ("stations.html", "#t=" + Z + "&v=" + quote("福山里")), ("scenario.html", "#g=2&y=5&d=" + quote("高雄市第 3 選區")), ("needle.html", "#r=L&k=30"), ("needle.html", ""), ("cliffs.html", "#x=mix"), ("cliffs.html", "#m=zone&b=same&k=6")]
 BUTTONS = "[...document.querySelectorAll('body button')].filter(b=>!b.closest('.nav,.prefs,.save')&&b.offsetParent&&!b.hasAttribute('data-reload'))"
 
 
@@ -94,7 +94,7 @@ def test_language_link_keeps_the_place(tab, base, page, h):
     assert p.evaluate("location.hash") == at
 
 
-@pytest.mark.parametrize("url", [*(s[0] for s in SAVES), "scenario.html#g=2", "needle.html#k=5"])
+@pytest.mark.parametrize("url", [*(s[0] for s in SAVES), "scenario.html#g=2", "needle.html#k=5", "cliffs.html", "cliffs.html#m=zone"])
 def test_same_numbers_as_chinese(tab, base, tmp_path, url):
     """兩種語言下載的表格，列數、欄數與每一格的數字都一樣。"""
     got = []

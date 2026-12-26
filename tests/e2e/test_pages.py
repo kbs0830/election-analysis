@@ -356,7 +356,7 @@ def test_width_and_accessibility(tab, base, width):
 
 
 # ---------- 深色、色盲友善 ----------
-PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "stations.html": "document.querySelectorAll('#top tr').length===101&&document.querySelectorAll('#svg path').length===368", "local-power.html": "document.querySelectorAll('#v tr').length===6&&document.querySelectorAll('#svg path').length===368", "scenario.html": "document.querySelectorAll('#tip tr').length===21", "needle.html": "!!RUN&&RUN.done&&document.querySelectorAll('#ctbl tr').length===23", "profile.html": "document.querySelectorAll('#trend svg path').length>7", "catalog.html": "document.querySelectorAll('#list article').length===13", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
+PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "stations.html": "document.querySelectorAll('#top tr').length===101&&document.querySelectorAll('#svg path').length===368", "local-power.html": "document.querySelectorAll('#v tr').length===6&&document.querySelectorAll('#svg path').length===368", "scenario.html": "document.querySelectorAll('#tip tr').length===21", "needle.html": "!!RUN&&RUN.done&&document.querySelectorAll('#ctbl tr').length===23", "cliffs.html": "document.querySelectorAll('#map .cut').length===200", "cliffs.html#m=zone&k=22": "document.querySelectorAll('#t1 tr').length===23", "profile.html": "document.querySelectorAll('#trend svg path').length>7", "catalog.html": "document.querySelectorAll('#list article').length===13", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
          "village.html#c=" + quote("新竹市"): "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full"}
 
 
@@ -400,7 +400,7 @@ def test_theme_buttons(tab, base, url):
     until(p, PAGES[url])
     assert p.evaluate("first") == dark
     p.click("[data-pref=theme]")
-    if "twins" not in url and "bellwether" not in url and "flow" not in url and "history" not in url and "model" not in url and "redraw" not in url and "referendum" not in url and "catalog" not in url and "local-power" not in url and "stations" not in url:  # 這幾頁的圖例只有一種色系，沒有政黨色
+    if "twins" not in url and "bellwether" not in url and "flow" not in url and "history" not in url and "model" not in url and "redraw" not in url and "referendum" not in url and "catalog" not in url and "local-power" not in url and "stations" not in url and "cliffs" not in url:  # 這幾頁的圖例只有一種色系，沒有政黨色
         p.click("[data-pref=cvd]")
         assert p.evaluate(legend) != before
         p.click("[data-pref=cvd]")
@@ -965,7 +965,7 @@ def test_lisa_correction(tab, base):
 
 
 # ---------- 安全規則 ----------
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs"])
 def test_injected_code_is_blocked(tab, base, page):
     """就算有人把程式塞進網頁，也不會執行：<script>、onerror=、javascript: 連結三種都試。"""
     p = tab()
@@ -981,7 +981,7 @@ def test_injected_code_is_blocked(tab, base, page):
 BAD = quote('"><img src=x onerror=alert(1)><svg/onload=alert(1)>')
 
 
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs"])
 def test_bad_links_do_not_inject(tab, base, page):
     """網址裡每個參數都塞 HTML：不能變成元素，頁面照常開。"""
     p = tab()
@@ -1010,7 +1010,7 @@ def test_privacy_note_is_true(tab, base):
     p, out = tab(), []
     p.on("request", lambda r: r.url.startswith((base, "data:", "blob:")) or out.append(r.url))
     stored = "[Object.keys(localStorage).sort(),Object.keys(sessionStorage),document.cookie]"
-    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle"):
+    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs"):
         p.goto(base + page + ".html")
         until(p, "document.readyState==='complete'")
         p.wait_for_timeout(500)
@@ -1077,7 +1077,7 @@ def test_home_links_to_other_pages(tab, base, width):
     p.goto(base + "index.html")
     until(p, PAGES["index.html"])
     links = p.locator("footer nav a")
-    assert links.count() == 15 and all(links.nth(i).is_visible() for i in range(15))
+    assert links.count() == 16 and all(links.nth(i).is_visible() for i in range(16))
     assert p.evaluate("getComputedStyle(document.querySelector('footer nav')).borderRadius") == "0px"
 
 
@@ -1132,8 +1132,8 @@ def test_redraw_share_is_one_outcome(tab, base):
     assert f"有 {want} 結果一樣" in p.inner_text("#rans")
 
 
-PLAIN = {u.split("#")[0]: js for u, js in PAGES.items()}
-CARRY = {"index.html": "c=高雄市&u=左營", "village.html": "c=高雄市&t=左營", "redraw.html": "c=高雄市&at=高雄市/左營", "scenario.html": "at=高雄市/左營", "needle.html": "at=高雄市/左營", "seats.html": "at=高雄市/左營", "catalog.html": "at=高雄市/左營"}
+PLAIN = {u.split("#")[0]: js for u, js in reversed(PAGES.items())}  # 同一頁有好幾種看法時用第一個
+CARRY = {"index.html": "c=高雄市&u=左營", "village.html": "c=高雄市&t=左營", "redraw.html": "c=高雄市&at=高雄市/左營", "scenario.html": "at=高雄市/左營", "needle.html": "at=高雄市/左營", "cliffs.html": "at=高雄市/左營", "seats.html": "at=高雄市/左營", "catalog.html": "at=高雄市/左營"}
 
 
 def nav_hashes(p) -> dict[str, str]:
@@ -1336,4 +1336,87 @@ def test_needle_bad_url(tab, base, h):
     p.goto(base + "needle.html" + h)
     until(p, PAGES["needle.html"])
     assert p.evaluate("[S.r,S.o,S.v,S.k].join()") == "P,size,1,10"
+    clean(p, h)
+
+
+def test_cliffs(tab, base, tmp_path):
+    p = tab()
+    p.goto(base + "cliffs.html")
+    until(p, PAGES["cliffs.html"])
+    assert p.locator("#list tr").count() == 31 and p.evaluate("location.hash") == ""
+    assert "內惟里" in p.inner_text("#h") and "沒有一條" in p.inner_text("#test")
+    p.click("#more")
+    assert p.locator("#list tr").count() == 201
+    p.focus("#map .cut[tabindex='0']")
+    p.keyboard.press("ArrowDown")
+    assert p.evaluate("document.activeElement.dataset.e") == p.evaluate("String(F.metric.three.list[1][0])") and "e=" in p.evaluate("location.hash")
+    p.keyboard.press("ArrowUp")
+    p.keyboard.press("ArrowUp")
+    assert p.evaluate("document.activeElement.dataset.e") == p.evaluate("String(F.metric.three.list[199][0])")
+    p.select_option("#f", "2")
+    n = p.evaluate("rows().length")
+    assert p.locator("#map .cut").count() == n == p.evaluate("F.metric.three.kind[2]")
+    p.select_option("#c", "高雄市")
+    assert 0 < p.evaluate("rows().length") < n and p.evaluate("map.getAttribute('viewBox')!==F.vb.join(' ')")
+    p.locator("#list button").nth(1).click()
+    link, said = p.evaluate("location.href"), p.inner_text("#h")
+    q = tab(390)
+    q.goto(link)
+    until(q, "document.querySelectorAll('#list tr').length>1")
+    assert q.inner_text("#h") == said
+    fits(q, "斷崖 390px")
+    p.select_option("#x", "mix")
+    p.select_option("#f", "")
+    p.select_option("#c", "")
+    rows = rows_of(save(p, "csv", tmp_path))
+    assert len(rows) == 201 and rows[1][0] == "1"
+    assert save(p, "svg", tmp_path).read_text(encoding="utf-8").count("<path") > 700
+    save(p, "png", tmp_path)
+    p.select_option("#c", "澎湖縣")
+    p.select_option("#f", "0")
+    assert "沒有前 200 名" in p.inner_text("#list") and p.locator("#side").is_hidden()
+    clean(p, "斷崖")
+
+
+def test_cliff_regions_and_geojson(tab, base, tmp_path):
+    p = tab()
+    p.goto(base + "cliffs.html#m=zone&b=same&k=4")
+    until(p, "document.querySelectorAll('#t1 tr').length===5")
+    assert "不是" in p.inner_text("#river") and p.locator("#setcut").is_hidden()
+    p.focus("#k")
+    p.keyboard.press("ArrowRight")
+    assert p.locator("#t1 tr").count() == 6 and p.evaluate("location.hash") == "#m=zone&b=same&k=5"
+    p.select_option("#b", "long")
+    assert "南投和雲林" in p.inner_text("#river")
+    p.select_option("#b", "same")
+    for k in range(4, 23):  # 區號不能疊在一起
+        p.evaluate("k=>{S.k=k;draw()}", k)
+        assert p.evaluate("(b=>b.length===S.k&&b.every((x,i)=>b.slice(i+1).every(y=>x.right<=y.left||y.right<=x.left||x.bottom<=y.top||y.bottom<=x.top)))([...document.querySelectorAll('#map text')].map(t=>t.getBoundingClientRect()))"), k
+    p.evaluate("S.k=5;S.b='long';draw()")
+    # GeoJSON：外環逆時針、洞順時針，座標都在台灣
+    def geo(name):
+        with p.expect_download() as d:
+            p.click("#geo")
+        d.value.save_as(tmp_path / name)
+        return json.loads((tmp_path / name).read_text(encoding="utf-8"))
+    z = geo("z.geojson")
+    assert len(z["features"]) == 348 and {f["properties"]["區"] for f in z["features"]} == set(range(1, 6))
+    for f in z["features"]:
+        for poly in f["geometry"]["coordinates"]:
+            for i, r in enumerate(poly):
+                assert r[0] == r[-1] and all(119 < x < 122.2 and 21.8 < y < 25.4 for x, y in r)
+                turn = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(r, r[1:]))
+                assert (turn > 0) == (i == 0)
+    p.click("[data-mode=cut]")
+    c = geo("c.geojson")
+    assert len(c["features"]) == 200 and all(119 < x < 122.2 and 21.8 < y < 25.4 for f in c["features"] for line in f["geometry"]["coordinates"] for x, y in line)
+    clean(p, "分區")
+
+
+@pytest.mark.parametrize("h", ["#x=__proto__&f=9&c=constructor&e=a,b", "#m=zone&b=toString&k=99", "#k=-1&m=<b>", "#%"])
+def test_cliffs_bad_url(tab, base, h):
+    p = tab()
+    p.goto(base + "cliffs.html" + h)
+    until(p, "document.querySelector('#ans').textContent.length>20")
+    assert p.evaluate("[S.x,S.f,S.c,S.b,S.k].join()") == "three,,,long,10"
     clean(p, h)

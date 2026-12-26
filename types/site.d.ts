@@ -8,4 +8,4 @@ interface Element {
   setAttribute(name: string, value: string | number | boolean): void
 }
 // 各頁資料檔（data/*.js、*-data.js）放在 window 上的東西
-declare var PREF: any, TWINS: any, SEATS: any, BELL: any, FLOW: any, LOCAL: any, STATIONS: any, EN: any, SCENARIO: any, NEEDLE: any;
+declare var PREF: any, TWINS: any, SEATS: any, BELL: any, FLOW: any, LOCAL: any, STATIONS: any, EN: any, SCENARIO: any, NEEDLE: any, CLIFFS: any;
