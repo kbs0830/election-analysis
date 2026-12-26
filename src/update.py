@@ -130,6 +130,9 @@ def main() -> int:
         for s in prep:
             run(s)
     run("build_site")
+    ages = [PROCESSED.parent / "raw" / "demographics" / f"age_{m}.csv" for m in (10412, 10812)]
+    if not a.skip_fetch and not all(f.exists() for f in ages):  # 軌道通車頁後來才加的兩個年份
+        run("fetch_demographics")
     if stale_demographics(PROCESSED / "demographics.csv"):  # 人口、教育、所得是固定年度，有了就不重抓
         if not a.skip_fetch:
             run("fetch_demographics")
@@ -152,6 +155,8 @@ def main() -> int:
         run("build_scenario")
         run("build_needle")
         run("build_cliffs")
+        if all(f.exists() for f in ages):
+            run("build_causal")
         run("build_profile")
     run("export_json")
     if not a.no_validate:

@@ -16,7 +16,7 @@
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外十六頁：政治斷崖（`cliffs.html`，只隔一條村里界卻差很多的地方；忘掉縣市界重新分區）、開票之夜重播（`needle.html`，用 2024 年結果重播、修正開票順序，不是即時開票）、情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外十七頁：軌道通車（`causal.html`，新車站開了以後附近的選票有沒有變；結果是看不出來）、政治斷崖（`cliffs.html`，只隔一條村里界卻差很多的地方；忘掉縣市界重新分區）、開票之夜重播（`needle.html`，用 2024 年結果重播、修正開票順序，不是即時開票）、情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -93,6 +93,8 @@ python -m venv .venv
 .venv\Scripts\python src\build_scenario.py          # 情境沙盤的模型與回測 → site/scenario-data.js（要在 build_seats.py、cartogram.py 之後；約 5 秒）
 .venv\Scripts\python src\build_needle.py            # 開票之夜重播的資料與 500 種順序的檢查 → site/needle-data.js（要在 fetch_station.py、fetch_village_map.py 之後，要有 node；約 1 分鐘；--fit 重估變異）
 .venv\Scripts\python src\build_cliffs.py            # 政治斷崖與自然分區 → site/cliffs-data.js（要在 build_village_geo.py、fetch_demographics.py、cartogram.py 之後；約 30 秒）
+.venv\Scripts\python src\build_causal.py            # 軌道通車與選票 → site/causal-data.js（要在 fetch_village_map.py、fetch_demographics.py 之後；約 1 分鐘）
+.venv\Scripts\python src\fetch_rail.py              # 車站座標 → config/rail_stations.json（只有改車站清單時才要跑）
 .venv\Scripts\python src\build_redistrict.py          # 六都選區抽樣 → site/redraw-data.js（席次頁用；單核心約 1 小時，資料固定是 2024，不用每次跑；中斷了再跑會接著做）
 # 4f. 立委（約 660 個檔案）
 .venv\Scripts\python src\fetch_legislator.py
@@ -214,6 +216,15 @@ node src\og_image.mjs
 - 回測：每一屆只用以前的資料、給定當年實際的全國變化。2012、2016、2024 的席次落在 90% 範圍，**2020 超出**（實際 51 區，範圍 41–49）；四屆都不在 50% 範圍，所以席次範圍可能偏窄。單看選區，91% 落在 90% 範圍。
 - 年齡層投給誰沒有資料，頁面要使用者自己假設，不從鄉鎮資料反推。
 - 瀏覽器先抽好 5,000 次偏離（約 50 毫秒，只做一次），之後調滑桿每次約 25 毫秒。
+
+`src/build_causal.py` → `site/causal.html`，軌道通車與選票：
+
+- 結論：**看不出影響**。5 次通車 × 4 個數字（民進黨、國民黨、其他、投票率）、車站 1 公里內，20 個檢定校正後 0 個過關（單看也是 0 個 p ≤ 0.05）。五次合計民進黨 +0.1、國民黨 −0.1、投票率 +0.3 點；得票率平均不到 0.7 點的影響本來就看不到。
+- 換成跟假車站的平均比，高雄鐵路地下化與五次合計的投票率 p 約 0.03，校正後仍不過關。高雄地下化、環狀線、五次合計的藍綠得票率，以及台中綠線的投票率，通車前就落在假車站範圍外，比較不可靠。
+- 對照：同縣市、離新車站超過 3 公里、通車前條件最像的 5 個村里。單一事件時等於雙向固定效應的事件研究；合併時每一批只跟沒有新車站的比（Callaway–Sant'Anna）。
+- 判斷用搬站檢定（整組車站旋轉、搬到全台別處，200–400 組），不用鄉鎮群聚標準誤，因為鄉鎮只有 2–7 個。原本只搬到同縣市，但高雄市區幾乎都在新車站 3 公里內，搬不開，看過樣本數後改成全台。
+- 合成控制用同縣市鄉鎮；環狀線通車前就湊不像（平均差 1.4 點），標成不能用。高鐵新站（苗栗、彰化、雲林）附近村里太少、通車前只有一次選舉，沒有算。
+- `tests/test_causal.py` 用合成資料確認：加 3 點量得回來，不加時假陽性接近 5%。
 
 `src/build_cliffs.py` → `site/cliffs.html`，政治斷崖與重新分區：
 

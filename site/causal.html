@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>軌道通車與選票 · 新車站開了，附近的選票有沒有變</title>
+<meta name="description" content="桃園機場捷運、高雄鐵路地下化、台北環狀線、台中捷運綠線、高雄輕軌成圓：拿車站附近的村里跟條件相近的村里比四次總統選舉，再把車站搬到別處重算。1 公里內 20 個檢定，沒有一個看得出影響。資料：中央選舉委員會、內政部。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:28px 0 6px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{min-height:44px;border:1px solid var(--edge);border-radius:999px;background:var(--card);padding:0 14px;font-size:14.5px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px 24px}
+.sets label{display:grid;gap:2px;font-size:14px}.sets b{font-variant-numeric:tabular-nums}
+.sets input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--accent)}
+.sets select{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;width:100%}
+.sets .check{display:flex;gap:8px;align-items:center;min-height:44px}.check input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px}
+.ans{font-size:17px;min-height:3.4em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}svg text{font:13px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.card{background:var(--surface);border-radius:10px;padding:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-size:13px}tr:first-child th{border-top:0}td.big{font-weight:600}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.reset{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.bar .sets{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}td.w{white-space:normal;min-width:9em}#mech th,#mech td{white-space:normal}
+td button{border:0;background:none;color:var(--accent);font:inherit;text-align:left;text-decoration:underline;padding:4px 0;min-height:28px;cursor:pointer}
+tr.me td{background:var(--card);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.card svg text{font-size:13px;fill:var(--text)}.card svg text.m{fill:var(--muted)}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <nav class="nav" aria-label="全站"><button aria-expanded="false" aria-controls="nav-all"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.2h12v1.6H2zM2 7.2h12v1.6H2zM2 11.2h12v1.6H2z"/></svg>選單</button><div id="nav-all"><div><button aria-expanded="false" aria-controls="nav-0">地圖</button><b>地圖</b><ul id="nav-0"><li><a href="index.html">全台與鄉鎮<small>縣市長、總統、立委、公投、議員</small></a></li><li><a href="village.html">村里地圖<small>里長選舉與 2012–2024 總統</small></a></li><li><a href="stations.html">投開票所<small>同一個里，隔壁投票所差多少</small></a></li><li><a href="cliffs.html">政治斷崖<small>只隔一條村里界，選舉結果差很多的地方</small></a></li><li><a href="causal.html" aria-current="page">軌道通車<small>新車站開了，附近的選票有沒有變</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-1">地方</button><b>地方</b><ul id="nav-1"><li><a href="profile.html">鄉鎮選舉檔案<small>一頁看完一個地方，可以列印</small></a></li><li><a href="history.html">三十年走勢<small>哪一屆開始轉向</small></a></li><li><a href="flow.html">票去哪了<small>沒出來投，還是改投別人</small></a></li><li><a href="twins.html">投票雙胞胎<small>跟你家投票最像的鄉鎮</small></a></li><li><a href="bellwether.html">選舉章魚哥<small>哪裡最像全國</small></a></li><li><a href="local-power.html">地方政治<small>議員配票、婦女名額、里長對手</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-2">選制</button><b>選制</b><ul id="nav-2"><li><a href="seats.html">國會席次模擬<small>換選舉制度，席次差多少</small></a></li><li><a href="scenario.html">情境沙盤<small>支持度變幾個百分點，誰會過半</small></a></li><li><a href="needle.html">開票之夜重播<small>只開 5% 的票，看得出誰會贏嗎</small></a></li><li><a href="redraw.html">六都 48 席重畫<small>現在的選區跟隨機畫的比</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-3">議題與資料</button><b>議題與資料</b><ul id="nav-3"><li><a href="referendum.html">23 案公投<small>哪些只是藍綠對決</small></a></li><li><a href="model.html">社經條件能解釋多少<small>人口條件與鄰居的影響</small></a></li><li><a href="catalog.html">開放資料目錄<small>下載 CSV 與引用格式</small></a></li></ul></div></div></nav>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>軌道通車與選票</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">新車站開了以後，附近的選票有沒有變？</p>
+  <p class="ans" id="main"></p>
+  <div class="bar"><div class="sets">
+    <label>哪一次通車<select id="e"></select></label>
+    <label>看什麼<select id="y"></select></label>
+    <label>離車站多遠<select id="r"><option value="500">500 公尺內</option><option value="1000">1 公里內</option><option value="2000">2 公里內</option><option value="ring">2 到 5 公里</option></select></label>
+    <label>怎麼比<select id="m"><option value="did">條件相近的村里</option><option value="scm">合成控制（鄉鎮組合）</option></select></label>
+  </div></div>
+  <p class="ans" id="ans" aria-live="polite"></p>
+  <div class="grid">
+    <section>
+      <h2 style="margin-top:0" id="h"></h2>
+      <div class="card"><svg id="gap" role="img"></svg></div>
+      <div class="legend" id="legend"></div>
+      <p class="note" id="gapnote"></p>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
+    </section>
+    <section id="side">
+      <div id="fakebox"><h2 style="margin-top:0">把車站搬到別的地方，也會差這麼多嗎？</h2>
+      <div class="card"><svg id="fake" role="img"></svg></div>
+      <p class="note" id="fakenote"></p></div>
+      <div id="mixbox"><h2 style="margin-top:0">是用哪些鄉鎮湊的</h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="合成控制的鄉鎮組合"><table id="mix"></table></div>
+      <p class="note" id="mixnote"></p></div>
+    </section>
+  </div>
+  <h2 id="rawh">每次選舉的數字</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="每次選舉的數字"><table id="raw"></table></div>
+  <p class="note" id="rawnote"></p>
+  <h2>1 公里內的主要結果</h2>
+  <p class="note">跑之前就先決定看這一張：1 公里內、四個數字、五次通車。假車站的規則是看過樣本數、還沒看到任何結果時調整的。格子裡是通車後平均多變了幾個百分點，括號是假車站也會差這麼多的比例。</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="主要結果"><table id="sum"></table></div>
+  <p class="note" id="sumnote"></p>
+  <h2>是人換了，還是同一批人改投？</h2>
+  <p id="mechsay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="人口變化與控制後的結果"><table id="mech"></table></div>
+  <p class="note">「人口變化一樣時」是把選舉人數成長與 20 到 39 歲占比的變化也放進去算。這只能扣掉這兩項；搬進來的人本來支持誰，戶籍資料看不出來。</p>
+  <h2>這些數字是怎麼算的</h2>
+  <p class="note"><b>算哪些車站</b>：<span id="where"></span><br>
+  <b>附近的村里</b>：用村里面積的中心點量直線距離。1 公里內更早就有別的新車站的村里不算，因為分不清是誰的影響。環狀線與高雄附近很多地方本來就有舊捷運，所以量到的是「多一條線」，不是「從沒有到有」。<br>
+  <b>跟誰比</b>：同一個縣市、離這五次的新車站都超過 3 公里、離其他同期新車站超過 1 公里的村里裡，挑通車前最後一次總統選舉的民進黨與國民黨得票率、投票率、20 到 39 歲占比、人口密度最像的 5 個（馬氏距離，可以重複挑）。更早的選舉不拿來挑，用來檢查通車前是不是本來就走得一樣。<br>
+  <b>差多少</b>：兩組各自跟通車前最後一次選舉比，看變化差幾點。五次合在一起時，每一次通車只跟沒有新車站的地方比，再照村里數加權（Callaway–Sant'Anna 的作法）。<br>
+  <b>搬站檢定</b>：整組車站保持站距，隨機轉向、搬到全台沒有新車站的地方，圈到的村里數在一半到兩倍之間才算，挑人口密度最接近的最多 400 組，用同樣方法各算一次。真的車站要比 95% 的假車站差更多，才算不尋常。<br>
+  <b>合成控制</b>：用同縣市其他鄉鎮的對照村里，湊出通車前四個數字最像的組合，再看通車後差多少；每個鄉鎮也輪流假裝是通車的地方。<br>
+  <b>有沒有算對</b>：先用自己造的資料試過：加 3 點進去，量得到大約 3 點；什麼都不加時，誤報的比例接近 5%。</p>
+  <p class="note">限制：村里的總統資料只有 2012、2016、2020、2024 四次，通車前最多三次、通車後最多兩次。輕軌成圓 12 天後就投票，只看得到很短期的。施工和宣布路線都比通車早很多年，如果那時選票就變了，這裡看不到。車站也不是隨機蓋的，挑條件相近的村里只能減少這個問題。看不出影響不等於證明沒有影響。</p>
+  <footer>資料：中央選舉委員會選舉資料庫（2012–2024 總統）；內政部國土測繪中心「村里界圖(TWD97經緯度)」（2026-11-30 版）；內政部戶政司村里單一年齡人口（民國 104、108、112 年 12 月）。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。車站座標：維基百科、Wikidata，與 <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a>（ODbL）。個人興趣專案，只呈現資料，非官方公告。</footer>
+</main>
+<script src="causal-data.js"></script>
+<script>
+if(!window.CAUSAL){document.getElementById("ans").innerHTML='資料載入失敗。<button class="reset" data-reload>重新整理</button>';throw new Error("causal-data.js")}
+const $=s=>document.querySelector(s),F=window.CAUSAL,E=F.events,YN=["民進黨得票率","國民黨得票率","其他候選人得票率","投票率","選舉人數","20 到 39 歲占比"],YK=["dpp","kmt","other","turnout","electors","young"],RN={500:"500 公尺內",1000:"1 公里內",2000:"2 公里內",ring:"2 到 5 公里"},RS={500:"車站 500 公尺內",1000:"車站 1 公里內",2000:"車站 2 公里內",ring:"離車站 2 到 5 公里"},LN={airport:"桃園機場捷運",khh:"高雄鐵路地下化",circular:"台北捷運環狀線",green:"台中捷運綠線",lrt:"高雄輕軌成圓"},MN={did:"條件相近的村里",scm:"合成控制"};
+E.forEach(e=>e.name=LN[e.id]);
+const BASE={e:"all",y:"dpp",r:"1000",m:"did"},S={...BASE};
+const ev=()=>E.find(e=>e.id===S.e),yi=()=>YK.indexOf(S.y),unit=i=>i===4?"%":" 點",f=(x,d=1)=>x.toFixed(d),sg=(x,d=1)=>x===null?"—":(Math.abs(x)<.5/10**d?"":x>0?"+":"−")+Math.abs(x).toFixed(d),pct=p=>p<.01?"不到 1%":Math.round(p*100)+"%",called=e=>e?e.name:"五次合在一起",place=k=>k.split("/")[0]+F.town[k],scm=()=>S.m==="scm";
+const line=(P,c,dash="")=>P.length?`<path d="M${P.map(q=>q.map(v=>v.toFixed(1)).join(" ")).join("L")}" fill="none" stroke="${c}" stroke-width="2.5"${dash?` stroke-dasharray="${dash}"`:""}/>`:"";
+/* 目前選的那一格 → {est,lo,hi,after,p,see,n,labels,open}；沒有就回 null */
+function pickOne(){const i=yi(),e=ev();if(scm()){if(!e||i>3)return null;const g=e.scm;return{est:g.gap[i],lo:null,hi:null,after:mean(g.gap[i].slice(e.base+1)),p:g.p[i],labels:F.years,open:e.base,miss:g.miss,n:e.r[1000].n}}
+  const g=e?e.r[S.r]:F.all[S.r];if(!g?.est)return null;const labels=e?F.years:["前 3 次","前 2 次","前 1 次","後 1 次","後 2 次"];
+  return{est:g.est[i],lo:g.lo[i],hi:g.hi[i],after:e?g.post[i]:g.est[i][3],p:g.p[i],early:g.early[i]||e&&g.pre[i]<=.05,see:g.see[i],null:g.null[i],fakes:g.fakes,labels,open:e?e.base:2,n:g.n,g}}
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+function chart(G){const s=$("#gap"),W=Math.max(270,s.clientWidth||560),H=300,l=46,r=16,t=26,b=34,i=yi(),all=[...G.est,...(G.lo||[]),...(G.hi||[])].filter(v=>v!==null),top=Math.max(1,...all.map(Math.abs))*1.12,n=G.labels.length,x=k=>l+(W-l-r)*(n===1?.5:(k+.25)/(n-.5)),y=v=>t+(H-t-b)*(1-(v+top)/(2*top)),step=[.5,1,2,5,10,20].find(q=>top/q<=4)||50;let o="";
+  for(let v=-Math.floor(top/step)*step;v<=top;v+=step)o+=`<line x1="${l}" x2="${W-r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--edge)" stroke-width="${Math.abs(v)<1e-9?1.6:.6}"/><text class="m" x="${l-6}" y="${(y(v)+4).toFixed(1)}" text-anchor="end">${sg(v,step<1?1:0)}</text>`;
+  const K=G.est.flatMap((v,k)=>v===null?[]:[k]);
+  if(G.lo){const B=K.filter(k=>G.lo[k]!==null);o+=`<path d="M${B.map(k=>`${x(k).toFixed(1)} ${y(G.hi[k]).toFixed(1)}`).join("L")}L${[...B].reverse().map(k=>`${x(k).toFixed(1)} ${y(G.lo[k]).toFixed(1)}`).join("L")}Z" fill="${PREF.none}"/><line x1="${l}" x2="${W-r}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--muted)"/>`}
+  const mid=(x(G.open)+x(G.open+1))/2;o+=`<line x1="${mid.toFixed(1)}" x2="${mid.toFixed(1)}" y1="${t-6}" y2="${H-b}" stroke="var(--text)" stroke-dasharray="4 4"/><text x="${mid.toFixed(1)}" y="${t-11}" text-anchor="middle">通車</text>`;
+  o+=line(K.map(k=>[x(k),y(G.est[k])]),"var(--accent)")+K.map(k=>`<circle cx="${x(k).toFixed(1)}" cy="${y(G.est[k]).toFixed(1)}" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"><title>${G.labels[k]}：${sg(G.est[k],2)}${unit(i)}</title></circle>`+(k===G.open?"":`<text x="${x(k).toFixed(1)}" y="${(y(G.est[k])+(G.est[k]<0?21:-11)).toFixed(1)}" text-anchor="middle" stroke="var(--surface)" stroke-width="3" paint-order="stroke" font-weight="600">${sg(G.est[k])}</text>`)).join("");
+  G.labels.forEach((q,k)=>o+=`<text class="m" x="${x(k).toFixed(1)}" y="${H-10}" text-anchor="middle">${q}</text>`);
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o;s.setAttribute("aria-label",`${called(ev())}，${YN[i]}：車站附近比對照組多變了多少。`+K.map(k=>`${G.labels[k]} ${sg(G.est[k])}${unit(i)}`).join("，"));
+  $("#legend").innerHTML=`<span><i style="background:var(--accent)"></i>車站附近比對照組多變了多少</span>`+(G.lo?`<span><i style="background:${PREF.none}"></i>95% 的假車站落在這裡</span>`:"")}
+function fakes(G){const s=$("#fake"),W=Math.max(270,s.clientWidth||420),H=190,l=12,r=12,b=30,top=30,i=yi(),A=G.null,m=Math.max(Math.abs(G.after),...A.map(Math.abs))*1.08||1,n=21,bins=Array(n).fill(0),x=v=>l+(W-l-r)*(v+m)/(2*m),w=(W-l-r)/n;A.forEach(v=>bins[Math.min(n-1,Math.floor((v+m)/(2*m)*n))]++);const M=Math.max(...bins);let o="";
+  bins.forEach((c,k)=>{const h=c/M*(H-b-top);o+=c?`<rect x="${(l+k*w+1).toFixed(1)}" y="${(H-b-h).toFixed(1)}" width="${(w-2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${PREF.nocmp}"/>`:""});
+  const at=x(G.after);o+=`<line x1="${l}" x2="${W-r}" y1="${H-b}" y2="${H-b}" stroke="var(--edge)"/><line x1="${at.toFixed(1)}" x2="${at.toFixed(1)}" y1="${top-8}" y2="${H-b}" stroke="var(--accent)" stroke-width="3"/><text x="${Math.min(W-62,Math.max(62,at)).toFixed(1)}" y="15" text-anchor="middle" font-weight="600">真的車站 ${sg(G.after)}</text>`;
+  for(const v of [-m/1.08,0,m/1.08])o+=`<text class="m" x="${x(v).toFixed(1)}" y="${H-10}" text-anchor="${v<0?"start":v>0?"end":"middle"}">${sg(v)}</text>`;
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o;s.setAttribute("aria-label",`${G.fakes} 組假車站的結果分布，真的車站是 ${sg(G.after)}${unit(i)}`);
+  $("#fakenote").textContent=`灰色是 ${G.fakes} 組假車站算出來的差距。${pct(G.p)} 的假車站差得跟真的一樣多或更多。照這個分布，差距要超過 ${f(G.see)}${unit(i)}才看得出來。`}
+function draw(){for(const k in S)$("#"+k).value=S[k];const e=ev(),i=yi(),G=pickOne();$("#r").disabled=scm();
+  $("#h").textContent=`${called(e)}：${YN[i]}`;$("#gap").parentElement.hidden=$("#legend").hidden=!G;$("#fakebox").hidden=!G||scm();$("#mixbox").hidden=!G||!scm();$("#rawh").hidden=$("#raw").parentElement.hidden=!e||!G||scm();$("#rawnote").hidden=!e||!G||scm();$("#gapnote").textContent="";
+  if(!G){$("#ans").textContent=scm()?(e?"合成控制只算了得票率和投票率，換一個數字看看。":"合成控制要一次看一個地方，先選一次通車。"):`${called(e)}在${RN[S.r]}找不到夠多相似的假位置，不下結論。換一個距離看看。`}
+  else{const d=`${sg(G.after)}${unit(i)}`,same=G.p>.05,who=e?`${e.name}通車後，${scm()?RS[1000]:RS[S.r]}的 ${G.n} 個村里`:`五次通車後的第一次總統選舉，${RS[S.r]}的 ${G.n} 個村里`;
+    $("#ans").innerHTML=`${who}，${YN[i]}比${scm()?"湊出來的對照組":"條件相近的村里"}多變了 <b>${d}</b>。`+(scm()?`把其他鄉鎮輪流當成通車的地方，${pct(G.p)} 也會這麼不尋常，`:`把車站搬到別處，${pct(G.p)} 的位置也會差這麼多，`)+(scm()&&G.miss>1?`但是通車前就湊不像（平均差 ${f(G.miss)} 點），<b>這個結果不能用</b>。`:same?"所以<b>看不出影響</b>。":"看起來不尋常，但是這一頁有很多種看法，碰巧也會出現幾個；先定好要看的那 20 個檢定裡沒有一個過關。")
+      +(G.early?"另外，<b>通車前兩組就走得不一樣</b>，這個比較不可靠。":"");
+    chart(G);$("#gapnote").textContent=`正的是車站附近增加得比較多（或減少得比較少）。通車前最後一次選舉當作 0。${e?"":"「前 3 次」和「後 2 次」各只有一部分的通車有資料，跟其他點不完全能比。"}${i===2?"其他候選人在 2012、2016、2020 年是親民黨，2024 年是民眾黨，不是同一群人。":""}`;
+    if(scm()){$("#mix").innerHTML="<tr><th>鄉鎮市區</th><th>占多少</th></tr>"+e.scm.weight.map(([k,w])=>`<tr><td>${place(k)}</td><td>${Math.round(w*100)}%</td></tr>`).join("");$("#mixnote").textContent=`從 ${e.scm.donors} 個鄉鎮市區裡挑，只用離新車站夠遠的村里。通車前平均差 ${f(e.scm.miss)} 點，越小越像。`}else fakes(G);
+    if(e&&!scm()){const g=e.r[S.r],v=(a,t)=>a[i][t]===null?"—":i===4?Math.round(Math.exp(a[i][t]/100)).toLocaleString("en-US"):f(a[i][t])+"%";$("#raw").innerHTML=`<tr><th>總統選舉</th><th>車站附近</th><th>條件相近的村里</th><th>多變了多少</th><th>標準誤</th></tr>`+F.years.map((q,t)=>`<tr${t===e.base?' class="me"':""}><td>${q}${t===e.base?"（通車前最後一次）":""}</td><td>${v(g.near,t)}</td><td>${v(g.like,t)}</td><td>${t===e.base?"0":g.est[i][t]===null?"—":sg(g.est[i][t],2)}</td><td>${t===e.base||g.se[i][t]===null?"—":f(g.se[i][t],2)}</td></tr>`).join("");
+      $("#rawnote").textContent=`附近 ${g.n} 個村里（${g.towns.map(place).join("、")}），對照用了 ${g.matched} 個。每平方公里人口 ${g.density[0].toLocaleString("en-US")} 人，假車站附近 ${g.density[1].toLocaleString("en-US")} 人。標準誤以鄉鎮為一群，鄉鎮很少，偏小，所以判斷用搬站檢定。${i===4?"村里選舉人數是幾何平均。":""}`}}
+  document.querySelectorAll("#sum tr[data-e]").forEach(q=>q.classList.toggle("me",q.dataset.e===S.e));save()}
+function still(){const R=E.map(e=>e.r[1000]),low=Math.min(...R.flatMap(g=>g.q)),sure=R.flatMap(g=>g.q).filter(q=>q<=.05).length,raw=R.flatMap(g=>g.p.slice(0,4)).filter(p=>p<=.05).length,A=F.all[1000],bad=[...E,null].flatMap(e=>{const g=e?e.r[1000]:A;return[0,1,2,3].flatMap(i=>g.early[i]||e&&g.pre[i]<=.05?[`${called(e)}的${YN[i]}`]:[])}),M=R.flatMap(g=>g.mid.slice(0,4)).sort((a,b)=>a-b),midq=M.reduce((s,p,i)=>p<=.05*(i+1)/M.length?i+1:s,0),pool=[0,1,2,3].filter(i=>A.mid[i]<=.05).map(i=>YN[i]),mid=R.flatMap(g=>g.mid.slice(0,4)).filter(p=>p<=.05).length;
+  $("#main").innerHTML=sure?`五次通車、四個數字，共 20 個檢定，校正後有 <b>${sure}</b> 個過關。`:`<b>看不出來。</b>五次通車、四個數字，共 20 個檢定，校正後<b>沒有一個過關</b>。五次合在一起，民進黨 ${sg(A.est[0][3])} 點、國民黨 ${sg(A.est[1][3])} 點、投票率 ${sg(A.est[3][3])} 點，都在碰巧的範圍裡。如果真的有影響，民進黨或國民黨得票率平均不到 ${f(Math.max(A.see[0],A.see[1]))} 點的話，這個方法也看不到。`;
+  const cell=(a,p,i)=>`<td>${sg(a[i])}（${pct(p[i])}）</td>`;$("#sum").innerHTML=`<tr><th>通車</th><th>村里</th>${YN.slice(0,4).map(q=>`<th>${q}</th>`).join("")}</tr>`+[...E.map(e=>[e.id,`${e.name}（${e.open.slice(0,4)}）`,e.r[1000],e.r[1000].post]),["all","五次合在一起",A,A.est.map(a=>a[3])]].map(([k,n,g,a])=>`<tr data-e="${k}"><td class="w"><button data-e="${k}">${n}</button></td><td>${g.n}</td>${[0,1,2,3].map(i=>cell(a,g.p,i)).join("")}</tr>`).join("");
+  $("#sumnote").textContent=`單看有 ${raw} 個在 5% 以下；20 個一起校正（Benjamini–Hochberg）後，最小的是 ${pct(low)}。假車站的平均不一定剛好是 0，改成比「離假車站平均多遠」，5% 以下的有 ${mid} 個，校正後${midq?`有 ${midq} 個過關`:"一樣沒有過關"}。${pool.length?`五次合在一起的${pool.join("、")}這樣比也在 5% 以下，沒有校正過。`:""}${bad.length?`通車前兩組就走得不一樣、比較不可靠的：${bad.join("、")}。`:""}`;
+  $("#mech").innerHTML=`<tr><th>1 公里內</th><th>選舉人數</th><th>20 到 39 歲占比</th><th>民進黨</th><th>人口變化一樣時</th><th>國民黨</th><th>人口變化一樣時</th></tr>`+E.map(e=>{const g=e.r[1000];return`<tr><td class="w">${e.name}</td><td>${sg(g.post[4])}%</td><td>${sg(g.post[5])} 點</td><td>${sg(g.post[0])}</td><td>${sg(g.adj[0])}</td><td>${sg(g.post[1])}</td><td>${sg(g.adj[1])}</td></tr>`}).join("");
+  const T=[...E.map(e=>e.r[1000])],many=T.filter(g=>g.p[4]<=.05).length,yng=E.filter(e=>e.r[1000].p[5]<=.05);
+  $("#mechsay").innerHTML=`選票本來就看不出變化，所以也沒有東西可以拆成「人換了」和「改投」。人口本身：選舉人數${many?`有 ${many} 次`:"沒有一次"}比假車站更不尋常；20 到 39 歲占比${yng.length?`只有${yng.map(e=>`${e.name}（${sg(e.r[1000].post[5])} 點，${pct(e.r[1000].p[5])}）`).join("、")}在 5% 以下，沒有校正過`:"也沒有"}。`;
+  $("#where").textContent=E.map(e=>`${e.name}（${e.open.replaceAll("-","/")} 通車，${e.stations} 站）`).join("、")+"。只算那一次才第一次有軌道車站的地方，原本就有台鐵、高鐵或捷運的轉乘站不算。";
+  $("#e").innerHTML='<option value="all">五次合在一起</option>'+E.map(e=>`<option value="${e.id}">${e.name}（${e.open.slice(0,4)}）</option>`).join("");$("#y").innerHTML=YK.map((k,i)=>`<option value="${k}">${YN[i]}</option>`).join("")}
+function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}const g=k=>q.get(k)||"",ok=(k,L)=>L.includes(g(k))?g(k):BASE[k];S.e=ok("e",["all",...E.map(e=>e.id)]);S.y=ok("y",YK);S.r=ok("r",Object.keys(RN));S.m=ok("m",["did","scm"]);
+  const at=g("at")||(g("t").includes("/")?g("t"):"");if(at&&!g("e"))for(const r of ["1000","2000","ring"]){const e=E.find(z=>z.r[r].towns?.includes(at));if(e){S.e=e.id;break}}}
+function save(){const q=new URLSearchParams();for(const k in S)if(S[k]!==BASE[k])q.set(k,S[k]);const h=String(q);history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+for(const k in S)$("#"+k).onchange=e=>{S[k]=e.target.value;draw()};
+$("#sum").onclick=e=>{const b=e.target.closest("button[data-e]");if(!b)return;S.e=b.dataset.e;S.r="1000";S.m="did";draw();$("#h").scrollIntoView({block:"center"})};
+function exportSpec(){const G=pickOne(),e=ev(),i=yi(),rows=[];for(const z of [...E,null])for(const r in RN){const g=z?z.r[r]:F.all[r];if(!g?.est)continue;YN.forEach((n,c)=>(z?F.years:["前 3 次","前 2 次","前 1 次","後 1 次","後 2 次"]).forEach((l,t)=>rows.push([called(z),RN[r],n,l,g.est[c][t]??"",g.lo[c][t]??"",g.hi[c][t]??"",g.n,g.p[c]])))}
+  return{file:`軌道通車-${called(e)}-${YN[i]}`,title:`${called(e)}：${YN[i]}`,maps:G?[{title:`${scm()?RS[1000]:RS[S.r]}，跟${MN[S.m]}比`,svg:$("#gap"),whole:true}]:[],lines:[$("#ans").textContent],note:"通車前最後一次選舉當作 0。看不出影響不等於證明沒有影響。",source:"中央選舉委員會；內政部。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用。車站座標：維基百科、© OpenStreetMap contributors",
+    table:{cols:[["通車","名稱"],["距離","離車站"],["數字","選舉人數是 %，其他是百分點"],["選舉","年份或通車前後第幾次"],["多變了多少","附近減對照"],["假車站下限","2.5%"],["假車站上限","97.5%"],["村里數","附近"],["假車站也會這樣的比例","通車後平均；未校正"]],rows}}}
+let width=innerWidth;addEventListener("resize",()=>{if(width!==innerWidth){width=innerWidth;draw()}});document.addEventListener("prefs",draw);addEventListener("hashchange",()=>{read();draw()});still();read();draw();
+</script>
+</body>
+</html>

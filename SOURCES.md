@@ -21,6 +21,8 @@
 | 2024 區域立委村里得票，六個直轄市（`site/seats.html` 選區畫法用） | 選舉資料庫 `L0`／`L1`，`tickets` 的 `L` 層級，`src/fetch_village_map.py` | 2026-12-25 | 4,168 個村里；各候選人總票數與鄉鎮檔相同 |
 | 2024 總統與不分區政黨票，每個投開票所（`site/stations.html`、`site/needle.html` 用） | 選舉資料庫 `P0/00`、`L0/L4` 的 `tickets`、`profiles` `T` 層級，`src/fetch_station.py` | 2026-12-26 | 88 個檔、194 MB；17,795 個投開票所，加總跟村里檔、鄉鎮檔 0 票差 |
 | 綜合所得（112 年度，村里與鄉鎮合計） | 財政部財政資訊中心，data.gov.tw 資料集 103066（OGDL v1），`src/fetch_demographics.py` | 2026-12-23 | 用鄉鎮「合計」列的中位數，單位千元／納稅單位 |
+| 村里單一年齡人口（104、108 年 12 月；軌道通車頁用） | 內政部戶政司，data.gov.tw 資料集 32973、77132（OGDL v1），`src/fetch_demographics.py` | 2026-12-26 | 104 年欄名是英文；高雄三民、鳳山分成一、二兩個戶政事務所 |
+| 捷運、輕軌、鐵路車站座標（軌道通車頁用） | 中文維基百科與 Wikidata 條目座標（座標是事實資料；Wikidata CC0、維基百科 CC BY-SA 4.0）；6 站改用 OpenStreetMap（© OpenStreetMap contributors，ODbL），`src/fetch_rail.py` → `config/rail_stations.json` | 2026-12-26 | 跟 OpenStreetMap 逐站核對，條目座標差 0.6 公里以上的 5 站與沒有條目的大順民族站改用 OpenStreetMap；縣市用村里界核對 |
 | 教育程度（112 年底，村里） | 內政部戶政司，data.gov.tw 資料集 8409（OGDL v1），同上 | 2026-12-23 | 15 歲以上；大專以上含肄業與就學中 |
 | 單一年齡人口（112 年 12 月，村里） | 內政部戶政司，data.gov.tw 資料集 77132（OGDL v1），同上 | 2026-12-23 | 加總到鄉鎮後算年齡中位數 |
 | 原住民身分（112 年 12 月，村里） | 內政部戶政司，data.gov.tw 資料集 77145（OGDL v1），同上 | 2026-12-26 | 平地＋山地原住民占戶籍人口；總人口跟單一年齡人口逐鄉鎮相同 |

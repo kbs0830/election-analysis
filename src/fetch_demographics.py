@@ -11,7 +11,8 @@ from paths import RAW
 
 OUT = RAW / "demographics"
 API = "https://data.gov.tw/api/v2/rest/dataset"
-FILES = {"income_112.csv": (103066, "112年度"), "education_112.csv": (8409, "112"), "age_11212.csv": (77132, "11212"), "indigenous_11212.csv": (77145, "11212"),
+# 前兩次總統選舉前一個月的村里年齡：軌道通車頁要看人口有沒有換
+FILES = {"age_10412.csv": (32973, "10412"), "age_10812.csv": (77132, "10812"), "income_112.csv": (103066, "112年度"), "education_112.csv": (8409, "112"), "age_11212.csv": (77132, "11212"), "indigenous_11212.csv": (77145, "11212"),
          **{f"move_112{m:02}.csv": (77144, f"112{m:02}") for m in range(1, 13)}}
 MAX_BYTES = 60 * 1024 * 1024
 
