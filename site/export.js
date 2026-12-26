@@ -1,5 +1,5 @@
 /* 存圖與下載資料。按了才載入（theme.js 的 SAVE），首頁、村里、雙胞胎共用。各頁的 exportSpec() 給：
-   {file, title, maps:[{title, svg, drop} 或 {title, w, h, draw(倍數)→畫布}], lines:[摘要], note, source, table:{cols:[[欄名, 說明]], rows:[[…]]}}
+   {file, title, maps:[{title, svg, drop} 或 {title, svg, whole:true}（不是地圖，整張照樣複製）或 {title, w, h, draw(倍數)→畫布}], lines:[摘要], note, source, table:{cols:[[欄名, 說明]], rows:[[…]]}}
    圖卡是一張 SVG（地圖、圖例（key＝另外畫的圖例 {w, h, body}）、摘要、出處），PNG 是把它畫成 2 倍大。CSV：RFC 4180、UTF-8 BOM，每列欄位數相同 */
 (()=>{
 const SITE="election.kbs0830.com",FONT='"Noto Sans TC","Microsoft JhengHei","PingFang TC","Hiragino Sans TC","Heiti TC",sans-serif',WIDTH=1080,PAD=40;
@@ -27,7 +27,11 @@ function mapSvg(m,x,y,w,h,col){   // 頁面樣式寫在 CSS，存成檔案要把
   const vb=m.svg.getAttribute("viewBox").split(/[ ,]+/).map(Number),u=vb[2]/w,picked=m.drop?[...m.svg.querySelectorAll("path."+m.drop)]:[];
   picked.forEach(p=>p.classList.remove(m.drop));
   let out="";
-  for(const e of m.svg.children){
+  const same=e=>{const a=e.cloneNode(false),c=getComputedStyle(e);if(e.localName==="defs"||e.localName==="title")return e.cloneNode(true);if(c.display==="none")return null;   // 樣式寫進屬性
+    if(e.localName!=="g"){for(const k of ["fill","stroke","stroke-width","stroke-dasharray","font-size","font-weight","text-anchor"]){const v=c.getPropertyValue(k).replace(/"/g,"");if(v&&v!=="normal")a.setAttribute(k,v)}for(const k of ["style","class","role","tabindex","aria-pressed"])a.removeAttribute(k)}
+    for(const x of e.childNodes){const y=x.nodeType===3?x.cloneNode():same(x);if(y)a.append(y)}return a};
+  if(m.whole)out=[...m.svg.children].map(same).filter(Boolean).map(e=>new XMLSerializer().serializeToString(e).replace(/ xmlns="[^"]+"/g,"")).join("");
+  else for(const e of m.svg.children){
     if(e.localName==="defs"){out+=new XMLSerializer().serializeToString(e).replace(/ xmlns="[^"]+"/g,"");continue}
     const c=getComputedStyle(e);
     if(e.localName==="path"){const own=e.style.fill||e.getAttribute("fill"),fill=e.classList.contains("nodata")?col("--line"):own&&!(e.classList.contains("me")&&!own.includes("url("))?own:c.fill,dash=c.strokeDasharray;

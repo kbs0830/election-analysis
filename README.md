@@ -16,7 +16,7 @@
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外十三頁：投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外十四頁：情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -90,6 +90,7 @@ python -m venv .venv
 .venv\Scripts\python src\build_local.py             # 地方政治頁的資料 → site/local-power-data.js（要先跑過 fetch_council.py、prepare_village_detail.py、cartogram.py；約 10 秒）
 .venv\Scripts\python src\fetch_station.py           # 2024 每個投開票所的總統票與政黨票（88 個檔、約 194 MB，已有就跳過）
 .venv\Scripts\python src\build_station.py           # 投開票所頁的資料 → site/stations-data.js、site/station/*.js（約 15 秒）
+.venv\Scripts\python src\build_scenario.py          # 情境沙盤的模型與回測 → site/scenario-data.js（要在 build_seats.py、cartogram.py 之後；約 5 秒）
 .venv\Scripts\python src\build_redistrict.py          # 六都選區抽樣 → site/redraw-data.js（席次頁用；單核心約 1 小時，資料固定是 2024，不用每次跑；中斷了再跑會接著做）
 # 4f. 立委（約 660 個檔案）
 .venv\Scripts\python src\fetch_legislator.py
@@ -204,6 +205,13 @@ node src\og_image.mjs
 - 里內差異用「每 100 票要換幾票」，只比有效票 300 以上的所，卡方檢定加 BH 校正。
 - 無效票用 beta-binomial，預期值來自同鄉鎮其他所（不含自己）。政黨票 17,795 個所校正後剩 16 個，只用一般二項分布會標出 2,216 個。
 - 資料沒有投票所地點與鄰的對應，看得到差異，看不到原因。
+
+`src/build_scenario.py` → `site/scenario.html`，情境沙盤（**不是預測，沒有用民調**）：
+
+- 選區兩邊的差距 = 2024 的差距 + 使用者設定的變化 + 地區一起動的部分 + 候選人的部分。前者從 1996–2024 八次總統選舉的 7 次擺盪估（Ledoit–Wolf 縮到「鄰近＋人口組成」的結構，壓成 73×6 的係數），後者從 2008–2024 立委選舉的 4 次擺盪估（自由度 4 的 t 分布）。
+- 回測：每一屆只用以前的資料、給定當年實際的全國變化。2012、2016、2024 的席次落在 90% 範圍，**2020 超出**（實際 51 區，範圍 41–49）；四屆都不在 50% 範圍，所以席次範圍可能偏窄。單看選區，91% 落在 90% 範圍。
+- 年齡層投給誰沒有資料，頁面要使用者自己假設，不從鄉鎮資料反推。
+- 瀏覽器先抽好 5,000 次偏離（約 50 毫秒，只做一次），之後調滑桿每次約 25 毫秒。
 
 `src/build_local.py` → `site/local-power.html`，縣市議員 1998–2026 與村里長 2010–2026：
 

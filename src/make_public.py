@@ -26,7 +26,7 @@ from paths import ROOT
 SITE, DEPLOY = ROOT / "site", ROOT / "deploy"
 URL = "https://election.kbs0830.com/"
 NAME = "台灣選舉地圖"
-PAGES = {"index.html": "", "twins.html": "twins", "seats.html": "seats", "village.html": "village", "bellwether.html": "bellwether", "flow.html": "flow", "history.html": "history", "model.html": "model", "redraw.html": "redraw", "referendum.html": "referendum", "profile.html": "profile", "catalog.html": "catalog", "local-power.html": "local-power", "stations.html": "stations"}  # 檔名 → 網址路徑，也是 sitemap 的內容
+PAGES = {"index.html": "", "twins.html": "twins", "seats.html": "seats", "village.html": "village", "bellwether.html": "bellwether", "flow.html": "flow", "history.html": "history", "model.html": "model", "redraw.html": "redraw", "referendum.html": "referendum", "profile.html": "profile", "catalog.html": "catalog", "local-power.html": "local-power", "stations.html": "stations", "scenario.html": "scenario"}  # 檔名 → 網址路徑，也是 sitemap 的內容
 CREDIT = ('<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com）</a> · <a href="https://kbs0830.com/tools">其他工具</a> · <a href="https://kbs0830.com/privacy">隱私權</a>'
           # 下面這兩句要跟程式一致，tests/e2e 的 test_privacy_note_is_true 會實際檢查
           '<br>隱私：按過「深色模式」或「色盲友善」後，這兩個設定會記在你自己的瀏覽器裡，不會傳出去；除此之外不存東西，也不用 cookie。'
@@ -260,7 +260,7 @@ def updated(*names: str) -> str:
 
 
 def search_files() -> dict[str, bytes]:
-    src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "seats.html": ("seats.html", "seats-data.js"), "village.html": ("village.html", "village"), "bellwether.html": ("bellwether.html", "bellwether-data.js", "bellwether-village.js"), "flow.html": ("flow.html", "flow-data.js"), "history.html": ("history.html", "history-data.js", "history"), "model.html": ("model.html", "model-data.js"), "redraw.html": ("redraw.html", "redraw-data.js"), "referendum.html": ("referendum.html", "referendum-data.js"), "profile.html": ("profile.html", "profile-data.js"), "catalog.html": ("catalog.html", "catalog-data.js"), "local-power.html": ("local-power.html", "local-power-data.js"), "stations.html": ("stations.html", "stations-data.js", "station")}
+    src = {"index.html": ("index.html", "data"), "twins.html": ("twins.html", "twins-data.js"), "seats.html": ("seats.html", "seats-data.js"), "village.html": ("village.html", "village"), "bellwether.html": ("bellwether.html", "bellwether-data.js", "bellwether-village.js"), "flow.html": ("flow.html", "flow-data.js"), "history.html": ("history.html", "history-data.js", "history"), "model.html": ("model.html", "model-data.js"), "redraw.html": ("redraw.html", "redraw-data.js"), "referendum.html": ("referendum.html", "referendum-data.js"), "profile.html": ("profile.html", "profile-data.js"), "catalog.html": ("catalog.html", "catalog-data.js"), "local-power.html": ("local-power.html", "local-power-data.js"), "stations.html": ("stations.html", "stations-data.js", "station"), "scenario.html": ("scenario.html", "scenario-data.js")}
     alt = lambda path: "".join(f'<xhtml:link rel="alternate" hreflang="{k}" href="{URL}{v}"/>' for k, v in (("zh-Hant", path), ("en", "en/" + path), ("x-default", path)))
     day = {n: updated(*src[n]) for n in PAGES}
     urls = "".join(f"  <url><loc>{URL}{up}{path}</loc>{f'<lastmod>{day[n]}</lastmod>' if day[n] else ''}{alt(path)}</url>\n" for up in ("", "en/") for n, path in PAGES.items())
@@ -345,7 +345,7 @@ def build(lang: str, sums: dict[str, str]) -> dict[str, bytes]:
     LANG, TABLE = lang, TABLE or i18n.Table()
     try:
         return {"index.html": inline(page(source("index.html"), sums)).encode(), **single("twins"), **single("seats", "redraw"), **bellwether(), **single("flow"), **single("history"), **single("model"),
-                **single("redraw"), **single("referendum"), **single("profile"), **single("local-power"), **catalog(), **village(), **stations()}
+                **single("redraw"), **single("referendum"), **single("profile"), **single("local-power"), **single("scenario"), **catalog(), **village(), **stations()}
     finally:
         if lang == "zh":
             LANG = "zh"
@@ -388,7 +388,7 @@ def main() -> None:
         (public / n).parent.mkdir(parents=True, exist_ok=True)
         (public / n).write_bytes(b)
     slices.dump(public / "data" / "meta.json", {**slices.source(), "sha256": {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in raw.items()}})
-    print(f"deploy/public：index.html、twins.html、seats.html、bellwether.html、flow.html、history.html、model.html、redraw.html、referendum.html、profile.html、catalog.html、local-power.html、stations.html、village.html、en/ 的英文版、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
+    print(f"deploy/public：index.html、twins.html、seats.html、bellwether.html、flow.html、history.html、model.html、redraw.html、referendum.html、profile.html、catalog.html、local-power.html、stations.html、scenario.html、village.html、en/ 的英文版、robots.txt、sitemap.xml、og.png、_headers、{len(raw)} 個資料檔（{note}）")
 
 
 if __name__ == "__main__":

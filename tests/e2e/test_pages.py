@@ -356,7 +356,7 @@ def test_width_and_accessibility(tab, base, width):
 
 
 # ---------- 深色、色盲友善 ----------
-PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "stations.html": "document.querySelectorAll('#top tr').length===101&&document.querySelectorAll('#svg path').length===368", "local-power.html": "document.querySelectorAll('#v tr').length===6&&document.querySelectorAll('#svg path').length===368", "profile.html": "document.querySelectorAll('#trend svg path').length>7", "catalog.html": "document.querySelectorAll('#list article').length===13", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
+PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "stations.html": "document.querySelectorAll('#top tr').length===101&&document.querySelectorAll('#svg path').length===368", "local-power.html": "document.querySelectorAll('#v tr').length===6&&document.querySelectorAll('#svg path').length===368", "scenario.html": "document.querySelectorAll('#tip tr').length===21", "profile.html": "document.querySelectorAll('#trend svg path').length>7", "catalog.html": "document.querySelectorAll('#list article').length===13", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
          "village.html#c=" + quote("新竹市"): "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full"}
 
 
@@ -965,7 +965,7 @@ def test_lisa_correction(tab, base):
 
 
 # ---------- 安全規則 ----------
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario"])
 def test_injected_code_is_blocked(tab, base, page):
     """就算有人把程式塞進網頁，也不會執行：<script>、onerror=、javascript: 連結三種都試。"""
     p = tab()
@@ -981,7 +981,7 @@ def test_injected_code_is_blocked(tab, base, page):
 BAD = quote('"><img src=x onerror=alert(1)><svg/onload=alert(1)>')
 
 
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario"])
 def test_bad_links_do_not_inject(tab, base, page):
     """網址裡每個參數都塞 HTML：不能變成元素，頁面照常開。"""
     p = tab()
@@ -1010,7 +1010,7 @@ def test_privacy_note_is_true(tab, base):
     p, out = tab(), []
     p.on("request", lambda r: r.url.startswith((base, "data:", "blob:")) or out.append(r.url))
     stored = "[Object.keys(localStorage).sort(),Object.keys(sessionStorage),document.cookie]"
-    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations"):
+    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario"):
         p.goto(base + page + ".html")
         until(p, "document.readyState==='complete'")
         p.wait_for_timeout(500)
@@ -1077,7 +1077,7 @@ def test_home_links_to_other_pages(tab, base, width):
     p.goto(base + "index.html")
     until(p, PAGES["index.html"])
     links = p.locator("footer nav a")
-    assert links.count() == 13 and all(links.nth(i).is_visible() for i in range(13))
+    assert links.count() == 14 and all(links.nth(i).is_visible() for i in range(14))
     assert p.evaluate("getComputedStyle(document.querySelector('footer nav')).borderRadius") == "0px"
 
 
@@ -1133,7 +1133,7 @@ def test_redraw_share_is_one_outcome(tab, base):
 
 
 PLAIN = {u.split("#")[0]: js for u, js in PAGES.items()}
-CARRY = {"index.html": "c=高雄市&u=左營", "village.html": "c=高雄市&t=左營", "redraw.html": "c=高雄市&at=高雄市/左營", "seats.html": "at=高雄市/左營", "catalog.html": "at=高雄市/左營"}
+CARRY = {"index.html": "c=高雄市&u=左營", "village.html": "c=高雄市&t=左營", "redraw.html": "c=高雄市&at=高雄市/左營", "scenario.html": "at=高雄市/左營", "seats.html": "at=高雄市/左營", "catalog.html": "at=高雄市/左營"}
 
 
 def nav_hashes(p) -> dict[str, str]:
@@ -1208,3 +1208,51 @@ def test_nav_fits_the_first_row(tab, base, url):
     assert p.evaluate("(q=>[document.documentElement.scrollWidth-innerWidth,q('.nav').top-q('.prefs').top])(s=>document.querySelector(s).getBoundingClientRect())") == [0, 0]
     box = p.evaluate("(({left,right,bottom})=>[left>=0,right<=innerWidth,bottom<=innerHeight])(document.querySelector('#nav-all').getBoundingClientRect())")
     assert box == [True, True, True]
+
+
+def test_scenario(tab, base, tmp_path):
+    p = tab()
+    p.goto(base + "scenario.html")
+    until(p, PAGES["scenario.html"])
+    assert "不是預測" in p.inner_text(".warn") and "2020 年超出" in p.inner_text("#backsay") and p.locator("#reset").is_hidden()
+    first = p.inner_text("#ans")
+    p.focus("#g")
+    for _ in range(6):
+        p.keyboard.press("ArrowRight")
+    until(p, "S.g===3&&document.querySelector('#gv').textContent.startsWith('+3')")
+    assert p.inner_text("#ans") != first and p.evaluate("location.hash") == "#g=3"
+    three = p.evaluate("[R.most[0],R.most[1],R.most[2],R.n]")
+    assert three[1] > three[0] and p.evaluate("R.wins.every(w=>w.reduce((a,b)=>a+b)===R.n)")
+    p.fill("#y", "10")
+    until(p, "document.querySelector('#hint').textContent.includes('20–39')")
+    p.select_option("#yl", "2")
+    until(p, "!document.querySelector('#hint').textContent")
+    p.locator("#map circle.d").first.focus()  # 鍵盤走到別的選區再選
+    p.keyboard.press("ArrowDown")
+    p.keyboard.press("Enter")
+    until(p, "S.d>=0&&document.querySelector('#one b')")
+    assert p.evaluate("document.activeElement.getAttribute('aria-pressed')") == "true"
+    p.locator("#tip button").nth(3).click()
+    assert p.evaluate("document.activeElement.dataset.d===String(S.d)&&document.querySelector('#d').value===String(S.d)")
+    link, said = p.url, p.inner_text("#ans")
+    q = tab(390)
+    q.goto(link)
+    until(q, PAGES["scenario.html"])
+    assert q.inner_text("#ans") == said  # 同一個網址在別的裝置看到一樣的結果
+    fits(q, "情境沙盤 390px")
+    rows = rows_of(save(p, "csv", tmp_path))
+    assert len(rows) == 74 and abs(sum(float(r[6]) for r in rows[1:]) - 100) < 5
+    svg = save(p, "svg", tmp_path).read_text(encoding="utf-8")
+    assert svg.count("<circle") >= 73 and "不是預測" in svg and "過半 57 席" in svg and "民進黨 +3" in svg
+    save(p, "png", tmp_path)
+    p.click("#reset")
+    assert p.inner_text("#ans") == first
+
+
+@pytest.mark.parametrize("h", ["#b=99&g=abc&w=&n=1e9&y=NaN&yl=7&e=5&d=沒有這一區", "#%", "#d=<img src=x>", "#b=__proto__&e=constructor"])
+def test_scenario_bad_url(tab, base, h):
+    p = tab()
+    p.goto(base + "scenario.html" + h)
+    until(p, PAGES["scenario.html"])
+    assert p.evaluate("['b','g','w','n','y','o','e'].every(k=>S[k]===0)&&S.d===-1")
+    clean(p, h)
