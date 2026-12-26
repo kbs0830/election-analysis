@@ -125,6 +125,9 @@ def check_dist(files: dict[str, dict]) -> str:
             raise SystemExit(f"site/data 的 {name} 跟 dist 不同，先重跑 update.py --skip-fetch")
     return f"{len(plain)} 份資料跟 meta.json 的 sha256 相符"
 
+# 資料集的 creator；Google 只收 Person 與 Organization，不收更細的 GovernmentOrganization
+OFFICE = {"中央選舉委員會": "https://www.cec.gov.tw/", "內政部": "https://www.moi.gov.tw/", "內政部國土測繪中心": "https://www.nlsc.gov.tw/"}
+
 
 # ---------- 頁面 ----------
 def dump(obj) -> str:
@@ -155,7 +158,7 @@ def json_ld_en(name: str, title: str, desc: str) -> dict:
          "url": url, "inLanguage": "en", "creator": AUTHOR, "license": OGDL, "isAccessibleForFree": True, "temporalCoverage": "1995/2026",
          "spatialCoverage": {"@type": "Place", "name": "Taiwan"}, "variableMeasured": ["vote share", "turnout", "margin", "referendum yes share"],
          "isBasedOn": [{"@type": "Dataset", "name": n, "description": f"Open government data “{n}” from the {who}, released under the Open Government Data License, Version 1.0.", "url": f"https://data.gov.tw/dataset/{i}",
-                        "license": OGDL, "creator": {"@type": "GovernmentOrganization", "name": who}} for (who, n), (_, _, i) in zip(SOURCES_EN, SOURCES)]},
+                        "license": OGDL, "creator": {"@type": "Organization", "name": who, "url": OFFICE[zh]}} for (who, n), (zh, _, i) in zip(SOURCES_EN, SOURCES)]},
     ]}
 
 
@@ -174,7 +177,7 @@ def json_ld(name: str, title: str, desc: str) -> dict:
          "url": url, "inLanguage": "zh-Hant", "creator": AUTHOR, "license": OGDL, "isAccessibleForFree": True, "temporalCoverage": "1995/2026",
          "spatialCoverage": {"@type": "Place", "name": "台灣"}, "variableMeasured": ["得票率", "投票率", "領先差距", "公投同意率"],
          "isBasedOn": [{"@type": "Dataset", "name": n, "description": f"{who}提供的政府開放資料「{n}」，依政府資料開放授權條款第 1 版釋出。", "url": f"https://data.gov.tw/dataset/{i}",
-                        "license": OGDL, "creator": {"@type": "GovernmentOrganization", "name": who}} for who, n, i in SOURCES]},
+                        "license": OGDL, "creator": {"@type": "Organization", "name": who, "url": OFFICE[who]}} for who, n, i in SOURCES]},
     ]}
 
 

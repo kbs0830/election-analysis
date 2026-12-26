@@ -89,6 +89,21 @@ def test_search_and_share(public):
     assert "noindex" not in (ROOT / "deploy" / "_headers").read_text(encoding="utf-8").lower()
 
 
+def test_dataset_creators(public):
+    """Google 的資料集只收 Person 與 Organization 當 creator，用別的型別 Search Console 會報錯。"""
+    def find(x):
+        if isinstance(x, dict):
+            yield from [x] if x.get("@type") == "Dataset" else []
+        for v in x.values() if isinstance(x, dict) else x if isinstance(x, list) else []:
+            yield from find(v)
+
+    for p in public.rglob("*.html"):
+        sets = [d for s in re.findall(r'<script type="application/ld\+json">(.*?)</script>', p.read_text(encoding="utf-8")) for d in find(json.loads(s))]
+        assert len(sets) == (4 if p.name == "index.html" else 0), p
+        for d in sets:
+            assert d["creator"]["@type"] in ("Person", "Organization") and d["creator"]["name"] and d["creator"]["url"].startswith("https://"), d
+
+
 def test_every_file_has_matching_hash(public):
     """頁面與 meta.json 裡的雜湊，跟實際的檔案一個不多一個不少。"""
     sha = json.loads(re.search(r"window\.CUT=(.*)", code(public, "index.html"))[1])["sha"]
