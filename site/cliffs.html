@@ -136,7 +136,7 @@ const map=$("#map"),BACK=F.towns.map(t=>node("path",{d:t[2],"fill-rule":"evenodd
 const box=paths=>{const b=paths.map(p=>p.getBBox()),x=Math.min(...b.map(q=>q.x)),y=Math.min(...b.map(q=>q.y)),X=Math.max(...b.map(q=>q.x+q.width)),Y=Math.max(...b.map(q=>q.y+q.height)),pad=Math.max(X-x,Y-y)*.04;return[x-pad,y-pad,X-x+2*pad,Y-y+2*pad]};
 map.append(...BACK);
 
-function drawCut(){const L=rows(),old=document.activeElement?.closest?.("#map .cut")?.dataset.e,top=F.metric[S.x].list[0][1];let e=EDGE.get(S.e);if(e===undefined||!F.metric[S.x].list.some(r=>r[0]===e))e=L[0]?.e;S.e=e===undefined?"":keyOf(e);
+function drawCut(){const L=rows(),old=document.activeElement?.closest?.("#map .cut")?.dataset.e,top=F.metric[S.x].list[0][1];let e=EDGE.get(S.e);if(e===undefined||!L.some(r=>r.e===e))e=L[0]?.e;S.e=e===undefined?"":keyOf(e);
   BACK.forEach((p,i)=>{p.setAttribute("fill",!S.c||countyOf(i)===S.c?PREF.none:PREF.flat);p.setAttribute("stroke","var(--surface)");p.setAttribute("stroke-width",".8");p.removeAttribute("role")});
   map.setAttribute("viewBox",(S.c?box(BACK.filter((_,i)=>countyOf(i)===S.c)):F.vb).map(v=>+v.toFixed(4)).join(" "));
   const g=node("g",{});

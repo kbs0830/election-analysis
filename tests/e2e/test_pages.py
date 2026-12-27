@@ -1439,6 +1439,21 @@ def test_cliffs(tab, base, tmp_path):
     clean(p, "斷崖")
 
 
+@pytest.mark.parametrize("pick", ["c=高雄市", "f=0"])
+def test_cliffs_link_to_a_filtered_out_cliff(tab, base, pick):
+    """網址指定的斷崖不在篩選結果裡：改看第一條，地圖仍然可以用鍵盤進去。"""
+    p = tab()
+    p.goto(base + "cliffs.html#" + pick)
+    until(p, "document.querySelectorAll('#map .cut').length>0")
+    first, said = p.evaluate("String(rows()[0].e)"), p.inner_text("#h")
+    out = p.evaluate("(()=>{const s=new Set(rows().map(r=>r.e));return keyOf(F.metric.three.list.find(r=>!s.has(r[0]))[0])})()")
+    p.goto("about:blank")
+    p.goto(base + f"cliffs.html#{pick}&e={quote(out)}")
+    until(p, "document.querySelectorAll('#map .cut').length>0")
+    on = p.locator("#map .cut[tabindex='0']")
+    assert on.count() == 1 and on.get_attribute("data-e") == first and p.inner_text("#h") == said and "e=" not in p.evaluate("location.hash")
+
+
 def test_cliff_regions_and_geojson(tab, base, tmp_path):
     p = tab()
     p.goto(base + "cliffs.html#m=zone&b=same&k=4")
