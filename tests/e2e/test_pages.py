@@ -1277,6 +1277,7 @@ def test_needle(tab, base, tmp_path):
     p.focus("#k")
     p.keyboard.press("ArrowRight")
     assert p.evaluate("location.hash") == "#k=11" and "11%" in p.inner_text("#live")
+    until(p, "document.querySelector('#rsay').textContent.includes(num(RUN.M[10]))")  # 拖滑桿時名單晚一點才算，停下來要跟上
     p.click("#call")
     k = p.evaluate("S.k")
     assert p.evaluate("Math.max(...RUN.step[S.k-1].p)>.99") and p.evaluate(f"RUN.step.slice(0,{k - 1}).every(s=>Math.max(...s.p)<=.99)")

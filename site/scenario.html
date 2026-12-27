@@ -143,16 +143,19 @@ function simulate(D,S,C){
   const pvAll=D.pv.reduce((s,x)=>s+x[1],0),na=age(D.ages[0],D.ages[1]),memo=new Map();
   const list=e=>{const key=Math.round(e*10);if(!memo.has(key)){const v=/** @type {Record<string,number>} */({});let used=0,rest=0;for(const [p,n] of D.pv){const i=mainP.indexOf(p);if(i<0)rest+=n;else{v[p]=Math.max(0,n/pvAll*100+step[i]+na[i]+(i===0?-key/20:i===1?key/20:0));used+=v[p]}}
       for(const [p,n] of D.pv)if(!mainP.includes(p))v[p]=n/rest*Math.max(0,100-used);memo.set(key,{seats:share(v,34),v})}return memo.get(key)};
-  const direct=Object.fromEntries(D.ab),n=C.n,wins=D.d.map(()=>[0,0,0,0]),tip=[new Float64Array(m),new Float64Array(m)],reach=[0,0],total=[new Int16Array(n),new Int16Array(n),new Int16Array(n)],most=[0,0,0],gap=[new Float64Array(m),new Float64Array(m)],idx=new Int32Array(m);
-  for(let i=0;i<n;i++){const e=S.e*C.nation[i],pl=list(e).seats,won=[0,0,0],o=i*m;
-    for(let j=0;j<m;j++){const x=base[j],h=(C.eps[o+j]+e)/2,b=x.b-h,g=x.g+h;let k=b>g?0:1,v=b>g?b:g;if(x.w>v){k=2;v=x.w}if(x.rest>v){k=3;v=x.rest}wins[j][k]++;const p=mainP.indexOf(x.ps[k]);if(p>=0)won[p]++;
-      gap[0][j]=x.ps[0]===KMT?b-Math.max(g,x.w,x.rest):-999;gap[1][j]=x.ps[1]===DPP?g-Math.max(b,x.w,x.rest):-999}
-    for(let p=0;p<3;p++){const extra=(direct[mainP[p]]||0)+(pl[mainP[p]]||0),t=won[p]+extra;total[p][i]=t;if(t>=HALF)most[p]++;
-      if(p<2){const need=HALF-extra;if(need>0&&need<=m){const j=kth(gap[p],idx,need);if(gap[p][j]>-900){tip[p][j]++;reach[p]++}}}}}
+  const direct=Object.fromEntries(D.ab),n=C.n,wins=D.d.map(()=>[0,0,0,0]),tip=[new Float64Array(m),new Float64Array(m)],reach=[0,0],total=[new Int16Array(n),new Int16Array(n),new Int16Array(n)],most=[0,0,0],gap=[new Float64Array(m),new Float64Array(m)],still=list(0).seats,won=[0,0,0,0];
+  const fixed=mainP.map(p=>direct[p]||0),b0=Float64Array.from(base,x=>x.b),g0=Float64Array.from(base,x=>x.g),w0=Float64Array.from(base,x=>x.w),r0=Float64Array.from(base,x=>x.rest),own=[0,1].map(p=>Int32Array.from(base.keys()).filter(j=>base[j].ps[p]===mainP[p]));   // own：那一黨自己有人選的選區，第 57 席只會落在這些區
+  const idx=own.map(x=>x.slice()),to=Int8Array.from(base.flatMap(x=>x.ps.map(p=>{const i=mainP.indexOf(p);return i<0?3:i}))),win=new Int32Array(m*4);
+  for(let i=0;i<n;i++){const e=S.e*C.nation[i],pl=S.e?list(e).seats:still,o=i*m;won.fill(0);
+    for(let j=0;j<m;j++){const h=(C.eps[o+j]+e)/2,b=b0[j]-h,g=g0[j]+h,w=w0[j],r=r0[j],q=w>r?w:r;let k=b>g?0:1,v=b>g?b:g;if(w>v){k=2;v=w}if(r>v)k=3;win[j*4+k]++;won[to[j*4+k]]++;
+      gap[0][j]=b-(g>q?g:q);gap[1][j]=g-(b>q?b:q)}
+    for(let p=0;p<3;p++){const extra=fixed[p]+(pl[mainP[p]]||0),t=won[p]+extra;total[p][i]=t;if(t>=HALF)most[p]++;
+      if(p<2){const need=HALF-extra;if(need>0&&need<=own[p].length){tip[p][kth(gap[p],idx[p],need)]++;reach[p]++}}}}
+  wins.forEach((x,j)=>{for(let k=0;k<4;k++)x[k]=win[j*4+k]});
   return{n,wins,tip,reach,total,most,list:list(0),base,mid:mainP}}
-function kth(v,idx,k){   // 第 k 大的是哪一個（快速選擇）
-  const m=v.length;for(let j=0;j<m;j++)idx[j]=j;let lo=0,hi=m-1;k--;
-  while(lo<hi){const x=v[idx[lo+hi>>1]];let i=lo,j=hi;while(i<=j){while(v[idx[i]]>x)i++;while(v[idx[j]]<x)j--;if(i<=j){const t=idx[i];idx[i]=idx[j];idx[j]=t;i++;j--}}if(k<=j)hi=j;else if(k>=i)lo=i;else break}
+function kth(v,idx,k){   // idx 裡面第 k 大的是哪一個（快速選擇）。idx 留著上一次排的順序，每次模擬的順序差不多，所以從第 k 個開始猜很快就找到
+  let lo=0,hi=idx.length-1;k--;
+  while(lo<hi){const x=v[idx[k]];let i=lo,j=hi;while(i<=j){while(v[idx[i]]>x)i++;while(v[idx[j]]<x)j--;if(i<=j){const t=idx[i];idx[i]=idx[j];idx[j]=t;i++;j--}}if(k<=j)hi=j;else if(k>=i)lo=i;else break}
   return idx[k]}
 </script>
 <script>

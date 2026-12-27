@@ -123,35 +123,38 @@ function unpack(F){   // 資料檔 → 陣列（切村里名單的頓號寫成�
   for(let j=0;j<n;j++){logs[v[j]]+=Math.log(el[j])/F.count[v[j]];each[v[j]]+=el[j]*b[v[j]*4+3]/F.count[v[j]]}for(let j=0;j<n;j++)dz[j]=(Math.log(el[j])-logs[v[j]])/.13;
   const cols=[j=>b[j*4],j=>b[j*4+1],j=>logs[j],...F.towns[0][2].map((_,k)=>j=>F.towns[vt[j]][2][k])].map(f=>{const a=Float64Array.from({length:nv},(_,j)=>f(j)),m=a.reduce((s,x)=>s+x,0)/nv,sd=Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/nv);return a.map(x=>(x-m)/sd)});
   const sq=cols[2].map(x=>x*x-1),q=Math.sqrt(sq.reduce((s,x)=>s+x*x,0)/nv);cols.push(sq.map(x=>x/q));
-  const p=cols.length+2,X=new Float64Array(nv*p);for(let j=0;j<nv;j++){X[j*p]=1;cols.forEach((c,k)=>X[j*p+1+k]=c[j])}   // 最後一欄留給「同里裡比較大或比較小的所」
-  return{n,nv,nt:F.towns.length,nc:F.counties.length,p,el,no,v,vt,tc:Int32Array.from(F.towns,t=>t[0]),names,b,each,dz,X,H:F.H,widen:F.widen,races:Object.fromEntries(Object.entries(F.race).map(([k,r])=>[k,r.votes.map(u16)]))}}
+  const own=[0,1,2,cols.length-1],put=[...cols.keys()].filter(k=>!own.includes(k)).concat(own).map(k=>cols[k]),same=1+cols.length-own.length;   // 前 same 欄在同一個鄉鎮裡都一樣（截距、大專、65 歲以上、地區因子），只要每個鄉鎮算一次
+  const p=cols.length+2,X=new Float64Array(nv*p);for(let j=0;j<nv;j++){X[j*p]=1;put.forEach((c,k)=>X[j*p+1+k]=c[j])}   // 最後一欄留給「同里裡比較大或比較小的所」
+  const Xt=new Float64Array(F.towns.length*same);for(let j=0;j<nv;j++)for(let k=0;k<same;k++)Xt[vt[j]*same+k]=X[j*p+k];
+  return{n,nv,nt:F.towns.length,nc:F.counties.length,p,same,Xt,el,no,v,vt,tc:Int32Array.from(F.towns,t=>t[0]),names,b,each,dz,X,H:F.H,widen:F.widen,races:Object.fromEntries(Object.entries(F.race).map(([k,r])=>[k,r.votes.map(u16)]))}}
 /** @param {any} D @param {ArrayLike<number>[]} votes 民進黨、國民黨、民眾黨、（其他）、無效票，每個所一格 */
 function makeNeedle(D,votes){
-  const{n,nv,nt,nc,p,X,H,b:B0}=D,last=p-1,bad=votes[votes.length-1],three=votes.slice(0,3),valid=i=>{let s=0;for(let j=0;j<votes.length-1;j++)s+=votes[j][i];return s};
+  const{n,nv,nt,nc,p,same,X,Xt,H,b:B0}=D,last=p-1,bad=votes[votes.length-1],three=votes.slice(0,3),valid=i=>{let s=0;for(let j=0;j<votes.length-1;j++)s+=votes[j][i];return s};
   const open=new Uint8Array(n),got=new Float64Array((nc+1)*4),left=new Float64Array(nv),zl=new Float64Array(nv),zu=new Float64Array(nv),want=new Float64Array(n);
   const At=new Int32Array(n),YS=new Float64Array(n*3),YU=new Float64Array(n),VV=new Float64Array(n);let m=0,count=0;
+  const tally=q=>({q,s:new Float64Array(nv*q),yy:new Float64Array(nv)}),sum={w:new Float64Array(nv),w2:new Float64Array(nv),c:new Int32Array(nv)},TS=tally(3),TU=tally(1);   // 每個村里已開的所的合計，開一個加一個
   for(let i=0;i<n;i++){const v=D.v[i];want[i]=D.el[i]*B0[v*4+3];left[v]+=want[i];zl[v]+=want[i]*D.dz[i]}
   function report(i){if(open[i])return;open[i]=1;count++;const v=D.v[i],V=valid(i),c=D.tc[D.vt[v]];left[v]-=want[i];zl[v]-=want[i]*D.dz[i];
     for(const g of [c,nc]){for(let a=0;a<3;a++)got[g*4+a]+=three[a][i];got[g*4+3]+=V}if(!V)return;
-    At[m]=i;VV[m]=V;YU[m]=Math.log(V/want[i]);for(let a=0;a<3;a++)YS[m*3+a]=three[a][i]/V-B0[v*4+a];m++}
+    At[m]=i;VV[m]=V;YU[m]=Math.log(V/want[i]);for(let a=0;a<3;a++)YS[m*3+a]=three[a][i]/V-B0[v*4+a];
+    sum.w[v]+=V;sum.w2[v]+=V*V;sum.c[v]++;for(const[T,Y]of /** @type {const} */([[TS,YS],[TU,YU]]))for(let a=0;a<T.q;a++){const y=Y[m*T.q+a];T.s[v*T.q+a]+=V*y;T.yy[v]+=V*y*y}m++}
   /* 同一個里各所的差異，扣掉純偶然還剩多少，用已開、同里兩所以上的現場估。起點 .001 只有 20 個所的分量 */
-  function excess(Y,q,chance){const w=new Float64Array(nv),w2=new Float64Array(nv),s=new Float64Array(nv*q),c=new Int32Array(nv);let Q=0,K=0,df=0;
-    for(let j=0;j<m;j++){const v=D.v[At[j]],V=VV[j];w[v]+=V;w2[v]+=V*V;c[v]++;for(let a=0;a<q;a++)s[v*q+a]+=V*Y[j*q+a]}
-    for(let j=0;j<m;j++){const v=D.v[At[j]];if(c[v]>1)for(let a=0;a<q;a++)Q+=VV[j]*(Y[j*q+a]-s[v*q+a]/w[v])**2}
-    for(let v=0;v<nv;v++)if(c[v]>1){df+=c[v]-1;K+=w[v]-w2[v]/w[v]}return Math.max(0,(Q/chance-df+.001*16e3)/(K+16e3))}
+  function excess({q,s,yy},chance){const{w,w2,c}=sum;let Q=0,K=0,df=0;
+    for(let v=0;v<nv;v++)if(c[v]>1){let x=0;for(let a=0;a<q;a++)x+=s[v*q+a]**2;Q+=Math.max(0,yy[v]-x/w[v]);df+=c[v]-1;K+=w[v]-w2[v]/w[v]}return Math.max(0,(Q/chance-df+.001*16e3)/(K+16e3))}
   /* 每個村里已開的所合成一筆：L＝精度和，其餘是精度加權和；e、n＝一個所的變異 e+n/V */
-  function gather(Y,q,h,e){const s={q,e,L:new Float64Array(nv),Y:new Float64Array(nv*q),Z:new Float64Array(nv),yy:new Float64Array(q*q),zy:new Float64Array(q),zz:0};
-    for(let j=0;j<m;j++){const i=At[j],v=D.v[i],w=1/(e+h.n/VV[j]),z=D.dz[i];s.L[v]+=w;s.Z[v]+=w*z;s.zz+=w*z*z;
-      for(let a=0;a<q;a++){const y=w*Y[j*q+a];s.Y[v*q+a]+=y;s.zy[a]+=y*z;for(let c=0;c<=a;c++)s.yy[a*q+c]+=y*Y[j*q+c]}}return s}
+  function gather(Y,q,h,e){const L=new Float64Array(nv),SY=new Float64Array(nv*q),Z=new Float64Array(nv),yy=new Float64Array(q*q),zy=new Float64Array(q),noise=h.n,of=D.v,dz=D.dz;let zz=0;
+    for(let j=0;j<m;j++){const i=At[j],v=of[i],w=1/(e+noise/VV[j]),z=dz[i],wz=w*z;L[v]+=w;Z[v]+=wz;zz+=wz*z;
+      for(let a=0;a<q;a++){const y=w*Y[j*q+a];SY[v*q+a]+=y;zy[a]+=y*z;for(let c=0;c<=a;c++)yy[a*q+c]+=y*Y[j*q+c]}}return{q,e,L,Y:SY,Z,yy,zy,zz}}
   function inverse(M,k){const A=Float64Array.from(M),I=new Float64Array(k*k);for(let i=0;i<k;i++)I[i*k+i]=1;   // 對稱正定，不用換列
     for(let c=0;c<k;c++){const d=1/A[c*k+c];for(let j=0;j<k;j++){A[c*k+j]*=d;I[c*k+j]*=d}
       for(let i=0;i<k;i++)if(i!==c){const f=A[i*k+c];for(let j=0;j<k;j++){A[i*k+j]-=f*A[c*k+j];I[i*k+j]-=f*I[c*k+j]}}}return I}
   /* 由下往上消掉村里、鄉鎮、縣市，解出 β 與整體尺度 S。G 是 [人口條件, 結果] 的叉積 */
-  function fit(s,h){const q=s.q,k=p+q,G=new Float64Array(k*k),T={A:new Float64Array(nt),x:new Float64Array(nt*k)},C={A:new Float64Array(nc),x:new Float64Array(nc*k)},z=new Float64Array(k);
+  function fit(s,h){const q=s.q,k=p+q,G=new Float64Array(k*k),T={A:new Float64Array(nt),x:new Float64Array(nt*k)},C={A:new Float64Array(nc),x:new Float64Array(nc*k)},z=new Float64Array(k),{L:SL,Z:SZ,Y:SY}=s,TA=T.A,Tx=T.x,vt=D.vt,hv=h.v;
     G[last*k+last]=s.zz;for(let a=0;a<q;a++){G[(p+a)*k+last]=s.zy[a];for(let c=0;c<=a;c++)G[(p+a)*k+p+c]=s.yy[a*q+c]}
-    for(let v=0;v<nv;v++){const L=s.L[v];if(!L)continue;const a=L/(1+h.v*L),t=D.vt[v];for(let j=0;j<last;j++)z[j]=X[v*p+j];z[last]=s.Z[v]/L;for(let j=0;j<q;j++)z[p+j]=s.Y[v*q+j]/L;
+    for(let v=0;v<nv;v++){const L=SL[v];if(!L)continue;const a=L/(1+hv*L),t=vt[v];for(let j=same;j<last;j++)z[j]=X[v*p+j];z[last]=SZ[v]/L;for(let j=0;j<q;j++)z[p+j]=SY[v*q+j]/L;
       for(let i=last;i<k;i++)for(let j=last;j<=i;j++)G[i*k+j]-=L*z[i]*z[j];
-      T.A[t]+=a;for(let i=0;i<k;i++){const g=a*z[i];T.x[t*k+i]+=g;for(let j=0;j<=i;j++)G[i*k+j]+=g*z[j]}}
+      TA[t]+=a;for(let i=same;i<k;i++){const g=a*z[i];Tx[t*k+i]+=g;for(let j=same;j<=i;j++)G[i*k+j]+=g*z[j]}}
+    for(let t=0;t<nt;t++){if(!T.A[t])continue;for(let j=0;j<same;j++)T.x[t*k+j]=T.A[t]*Xt[t*same+j];for(let i=0;i<k;i++)for(let j=0;j<same&&j<=i;j++)G[i*k+j]+=T.x[t*k+i]*Xt[t*same+j]}
     const up=(M,tau,to)=>{for(let t=0;t<M.A.length;t++){const A=M.A[t];if(!A)continue;const f=tau/(1+tau*A),r=1-f*A;for(let i=0;i<k;i++){const g=f*M.x[t*k+i];for(let j=0;j<=i;j++)G[i*k+j]-=g*M.x[t*k+j]}
       if(to){const c=D.tc[t];C.A[c]+=A*r;for(let i=0;i<k;i++)C.x[c*k+i]+=M.x[t*k+i]*r}}};up(T,h.t,true);up(C,h.c,false);
     const P=new Float64Array(p*p);for(let i=0;i<p;i++)for(let j=0;j<=i;j++)P[i*p+j]=P[j*p+i]=G[i*k+j]+(i===j?1/(i?h.b:100):0);
@@ -162,21 +165,23 @@ function makeNeedle(D,votes){
   function predict(f){const{q,k,s,h,T,C,B}=f,out=new Float64Array(nv*q),te=new Float64Array(nt*q),ce=new Float64Array(nc*q);   // 每個村里還沒開的所，變化的期望值
     const level=(M,t,a)=>{let u=M.x[t*k+p+a];for(let j=0;j<p;j++)u-=M.x[t*k+j]*B[j*q+a];return u};
     for(let a=0;a<q;a++){for(let c=0;c<nc;c++)ce[c*q+a]=h.c/(1+h.c*C.A[c])*level(C,c,a);
-      for(let t=0;t<nt;t++){const x=ce[D.tc[t]*q+a];te[t*q+a]=x+h.t/(1+h.t*T.A[t])*(level(T,t,a)-T.A[t]*x)}
-      for(let v=0;v<nv;v++){const L=s.L[v];let u=te[D.vt[v]*q+a];for(let j=0;j<last;j++)u+=X[v*p+j]*B[j*q+a];const z=B[last*q+a];if(L)u+=h.v*L/(1+h.v*L)*(s.Y[v*q+a]/L-u-z*s.Z[v]/L);out[v*q+a]=u+z*zu[v]}}return out}
+      for(let t=0;t<nt;t++){const x=ce[D.tc[t]*q+a];let u=x+h.t/(1+h.t*T.A[t])*(level(T,t,a)-T.A[t]*x);for(let j=0;j<same;j++)u+=Xt[t*same+j]*B[j*q+a];te[t*q+a]=u}
+      for(let v=0;v<nv;v++){if(left[v]<1e-6)continue;const L=s.L[v];let u=te[D.vt[v]*q+a];for(let j=same;j<last;j++)u+=X[v*p+j]*B[j*q+a];const z=B[last*q+a];if(L)u+=h.v*L/(1+h.v*L)*(s.Y[v*q+a]/L-u-z*s.Z[v]/L);out[v*q+a]=u+z*zu[v]}}return out}
   /* Σ w·(村里的值) 還有多不確定：w 每個村里 r 個權重，noise 是所自己的部分；回傳每個縣市與全國（最後）的 r×r，單位是 S */
   function spread(f,w,r,noise){const{k,s,h,T,C,I}=f,d=p+1,rr=r*r,tv=new Float64Array(nt*r*d),cv=new Float64Array(nc*r*d),V=new Float64Array((nc+1)*rr);
     for(let v=0;v<nv;v++){if(!w[v*r+r-1])continue;const L=s.L[v],e=1/(1+h.v*L),t=D.vt[v],o=D.tc[t]*rr,u=h.v*e,zz=zu[v]-(L?(1-e)*s.Z[v]/L:0);
-      for(let a=0;a<r;a++){const x=w[v*r+a],g=x*e,at=(t*r+a)*d;for(let j=0;j<last;j++)tv[at+j]+=g*X[v*p+j];tv[at+last]+=x*zz;tv[at+p]+=g;for(let c=0;c<r;c++)V[o+a*r+c]+=x*w[v*r+c]*u+noise[v]*x*w[v*r+c]}}
+      for(let a=0;a<r;a++){const x=w[v*r+a],g=x*e,at=(t*r+a)*d;for(let j=same;j<last;j++)tv[at+j]+=g*X[v*p+j];tv[at+last]+=x*zz;tv[at+p]+=g;const xx=x*(u+noise[v]);for(let c=0;c<=a;c++)V[o+a*r+c]+=xx*w[v*r+c]}}
+    for(let c=0;c<nc;c++)for(let a=1;a<r;a++)for(let j=0;j<a;j++)V[c*rr+j*r+a]=V[c*rr+a*r+j];
+    for(let t=0;t<nt;t++)for(let a=0;a<r;a++){const at=(t*r+a)*d,g=tv[at+p];if(g)for(let j=0;j<same;j++)tv[at+j]=g*Xt[t*same+j]}
     const down=(M,x,tau,to)=>{for(let t=0;t<M.A.length;t++){const e=1/(1+tau*M.A[t]),u=tau*e,o=(to?D.tc[t]:t)*rr;for(let a=0;a<r;a++)for(let c=0;c<r;c++)V[o+a*r+c]+=x[(t*r+a)*d+p]*x[(t*r+c)*d+p]*u;
       for(let a=0;a<r;a++){const at=(t*r+a)*d,R=x[at+p];for(let j=0;j<p;j++)x[at+j]-=R*u*M.x[t*k+j];if(to){const y=(D.tc[t]*r+a)*d;for(let j=0;j<p;j++)to[y+j]+=x[at+j];to[y+p]+=R*e}}}};down(T,tv,h.t,cv);down(C,cv,h.c,null);
     const all=new Float64Array(r*d);for(let c=0;c<nc;c++){for(let j=0;j<rr;j++)V[nc*rr+j]+=V[c*rr+j];for(let j=0;j<r*d;j++)all[j]+=cv[c*r*d+j]}
     const quad=(o,x,at)=>{for(let c=0;c<r;c++){const y=new Float64Array(p);for(let i=0;i<p;i++)for(let j=0;j<p;j++)y[i]+=I[i*p+j]*x[at+c*d+j];for(let a=0;a<r;a++)for(let i=0;i<p;i++)V[o+a*r+c]+=x[at+a*d+i]*y[i]}};
     for(let c=0;c<nc;c++)quad(c*rr,cv,c*r*d);quad(nc*rr,all,0);return V}
-  let S=null,U=null;
+  let S=null,U=null,fresh=-1;
+  const shares=()=>{if(fresh===m)return;fresh=m;let ch=0;for(let a=0;a<3;a++){const x=got[nc*4+a]/(got[nc*4+3]||1);ch+=x*(1-x)}S=fit(gather(YS,3,H.s,H.s.n*excess(TS,ch||.6)),H.s)};
   function estimate(){   // → {all, county:[…]}，每個是 {share:[三個得票率], cov:[3×3 變異], done:已開的票占多少}
-    let ch=0;for(let a=0;a<3;a++){const x=got[nc*4+a]/(got[nc*4+3]||1);ch+=x*(1-x)}
-    S=fit(gather(YS,3,H.s,H.s.n*excess(YS,3,ch||.6)),H.s);U=fit(gather(YU,1,H.u,H.u.n*excess(YU,1,.28)),H.u);
+    shares();U=fit(gather(YU,1,H.u,H.u.n*excess(TU,.28)),H.u);
     for(let v=0;v<nv;v++)zu[v]=left[v]>1e-6?zl[v]/left[v]:0;
     const ys=predict(S),yu=predict(U),E=Float64Array.from(got),W=new Float64Array(nv),W4=new Float64Array(nv*4),ns=new Float64Array(nv),nu=new Float64Array(nv);
     for(let v=0;v<nv;v++){if(left[v]<1e-6)continue;const V=W[v]=W4[v*4+3]=left[v]*Math.exp(yu[v]);ns[v]=(D.each[v]*S.s.e+H.s.n)/V;nu[v]=(D.each[v]*U.s.e+H.u.n)/V;for(let a=0;a<3;a++)W4[v*4+a]=V*(B0[v*4+a]+ys[v*3+a]);for(const g of [D.tc[D.vt[v]],nc])for(let a=0;a<4;a++)E[g*4+a]+=W4[v*4+a]}
@@ -185,14 +190,14 @@ function makeNeedle(D,votes){
       for(let a=0;a<3;a++)for(let c=0;c<3;c++)cov.push(k2*(S.S[a*3+c]*Vs[g]+U.S[0]*(Vu[o+a*4+c]-y[a]*Vu[o+12+c]-y[c]*Vu[o+a*4+3]+y[a]*y[c]*Vu[o+15]))/T/T);return{share:y,cov,done:got[g*4+3]/T}});
     return{all:out[nc],county:out.slice(0,nc)}}
   /* 跟附近比差很多的所：同里其他已開的所比得票率，同鄉鎮其他已開的所比無效票率與投票率。差異的正常幅度也用已開的票現場估 */
-  function radar(limit=4,min=200){if(!S||m<50)return[];const out=[],push=(j,kind,who,z,x,ref)=>{if(Math.abs(z)>limit&&VV[j]>=min)out.push({i:At[j],kind,who,z,x,ref})},e=S.s.e,n0=H.s.n;
+  function radar(limit=4,min=200){if(m<50)return[];shares();const out=[],push=(j,kind,who,z,x,ref)=>{if(Math.abs(z)>limit&&VV[j]>=min)out.push({i:At[j],kind,who,z,x,ref})},e=S.s.e,n0=H.s.n;
     for(let j=0;j<m;j++){const v=D.v[At[j]],w=1/(e+n0/VV[j]),L=S.s.L[v]-w;if(L<1e-9)continue;let top=null;
       for(let a=0;a<3;a++){const y=YS[j*3+a],r=(S.s.Y[v*3+a]-w*y)/L,z=(y-r)/Math.sqrt(S.S[a*4]*(1/w+1/L));if(!top||Math.abs(z)>Math.abs(top[0]))top=[z,a,y+B0[v*4+a],r+B0[v*4+a]]}push(j,"share",top[1],top[0],top[2],top[3])}
     const town=(kind,x,w,chance)=>{const A=new Float64Array(nt),R=new Float64Array(nt);for(let j=0;j<m;j++){const t=D.vt[D.v[At[j]]];A[t]+=w[j];R[t]+=w[j]*x[j]}
-      const d=[];let Q=0,K=0;for(let j=0;j<m;j++){const t=D.vt[D.v[At[j]]],o=A[t]-w[j];if(o<=0)continue;const ref=(R[t]-w[j]*x[j])/o;d.push([j,x[j]-ref,1/w[j]+1/o,ref])}
-      for(const [,g,c,ref]of d){Q+=g*g-c*chance(ref);K++}const extra=Math.max(0,Q/K);for(const [j,g,c,ref]of d)push(j,kind,-1,g/Math.sqrt(c*chance(ref)+extra),x[j],ref)};
+      const ref=new Float64Array(m),c=new Float64Array(m);let Q=0,K=0;for(let j=0;j<m;j++){const t=D.vt[D.v[At[j]]],o=A[t]-w[j];if(o<=0)continue;ref[j]=(R[t]-w[j]*x[j])/o;c[j]=(1/w[j]+1/o)*chance(ref[j]);Q+=(x[j]-ref[j])**2-c[j];K++}
+      const extra=Math.max(0,Q/K);for(let j=0;j<m;j++)if(c[j])push(j,kind,-1,(x[j]-ref[j])/Math.sqrt(c[j]+extra),x[j],ref[j])};
     const all=new Float64Array(m),r=new Float64Array(m),ex=new Float64Array(m),tu=new Float64Array(m);for(let j=0;j<m;j++){const i=At[j];all[j]=VV[j]+bad[i];r[j]=bad[i]/all[j];ex[j]=D.el[i];tu[j]=Math.min(1,all[j]/ex[j])}
-    town("invalid",r,all,x=>Math.max(x,.001));town("turnout",tu,ex,x=>x*(1-x));return out.sort((a,b)=>Math.abs(b.z)-Math.abs(a.z)||a.i-b.i)}
+    town("invalid",r,all,x=>Math.max(x,.001));town("turnout",tu,ex,x=>x*(1-x));const size=r=>Math.round(Math.abs(r.z)*1e9);return out.sort((a,b)=>size(b)-size(a)||a.i-b.i)}   // 同里兩個所互比，z 只差正負號，去掉浮點誤差才會每次同一個順序
   return{report,estimate,radar,valid,got,get count(){return count},get parts(){return{S,U,At,VV,YS,YU,m,left,zu}}}}
 /** @returns {()=>number} */
 function dice(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296||1e-9}}
@@ -245,14 +250,14 @@ function table(){const s=RUN.step[S.k-1],f=final();$("#tbl").innerHTML=`<tr><th>
   $("#ctbl").innerHTML=`<tr><th>縣市</th><th>已開的票</th><th>最可能第一</th><th>機率</th>${[0,1,2].map(a=>`<th>${label(a)}</th>`).join("")}</tr>`+rows.map(({c,s,p})=>{const e=topOf(p);return`<tr><td>${esc(c)}</td><td>${pc(s.done,0)}</td><td>${dot(e)}${label(e)}</td><td>${sure(p[e])}</td>${[0,1,2].map(a=>`<td>${(s.share[a]*100).toFixed(1)} ± ${(196*Math.sqrt(s.cov[a*4])).toFixed(1)}</td>`).join("")}</tr>`}).join("")}
 const place=i=>{const v=D.v[i],t=F.towns[D.vt[v]];return{c:F.counties[t[0]],t:t[1],v:D.names[v],no:D.no[i]}};
 let rad=null,later=0;
-/* 名單要把已開的所全部重算一次，播放時每秒更新一次就好 */
-function radar(){const key=RUN.key+S.k;if(rad===key)return;rad=key;const N=makeNeedle(D,votes());for(let j=0;j<RUN.M[S.k-1];j++)N.report(RUN.o[j]);N.estimate();const all=N.radar(),L=all.slice(0,12);
+/* 名單要把已開的所全部重算一次：播放時每秒更新一次，拖滑桿時停下來再算 */
+function radar(){const key=RUN.key+S.k;if(rad===key)return;rad=key;const N=makeNeedle(D,votes());for(let j=0;j<RUN.M[S.k-1];j++)N.report(RUN.o[j]);const all=N.radar(),L=all.slice(0,12);
   $("#rsay").textContent=all.length?`已開的 ${num(RUN.M[S.k-1])} 個裡，有 ${num(all.length)} 個跟附近差很多（z 值超過 4，有效票 200 以上），列出差最多的 ${L.length} 個。`:"目前沒有跟附近差很多的投開票所，或是已開的還太少，沒得比。";
   $("#rtbl").innerHTML=L.length?"<tr><th>投開票所</th><th>哪裡不一樣</th><th>這個所</th><th>附近</th><th>z 值</th></tr>"+L.map(r=>{const p=place(r.i);return`<tr><td class="w"><a href="stations.html#t=${encodeURIComponent(p.c+"/"+p.t)}&v=${encodeURIComponent(p.v)}">${esc(p.c)}${esc(p.t+(p.t.length<2?"\u5340":""))}${esc(p.v)} 第 ${p.no} 所</a></td><td>${r.kind==="share"?`${label(r.who)}得票率，跟同里比`:r.kind==="invalid"?"無效票率，跟同鄉鎮比":"投票率，跟同鄉鎮比"}</td><td>${pc(r.x)}</td><td>${pc(r.ref)}</td><td>${r.z>0?"+":"−"}${Math.abs(r.z).toFixed(1)}</td></tr>`}).join(""):""}
 let told="";
-function draw(){if(!RUN||RUN.step.length<S.k)return;const T=RUN.M.length;$("#race").value=S.r;$("#order").value=S.o;$("#speed").value=S.v;$("#k").max=T;$("#k").value=S.k;$("#kv").textContent=pc(share(),0);$("#k").setAttribute("aria-valuetext",`已開 ${pc(share(),0)}`);
+function draw(drag=false){if(!RUN||RUN.step.length<S.k)return;const T=RUN.M.length;$("#race").value=S.r;$("#order").value=S.o;$("#speed").value=S.v;$("#k").max=T;$("#k").value=S.k;$("#kv").textContent=pc(share(),0);$("#k").setAttribute("aria-valuetext",`已開 ${pc(share(),0)}`);
   $("#go").textContent=playing?"暫停":S.k>=T?"從頭播放":"播放";$("#ans").innerHTML=esc(say()).replace(/(機率)(超過 99%|不到 1%|\d+%)/,"$1 <b>$2</b>");
-  dial();curve();table();if(!playing)radar();else if(!later)later=setTimeout(()=>{later=0;radar()},1000);progress();
+  dial();curve();table();if(!playing&&!drag)radar();else{if(drag){clearTimeout(later);later=0}later||=setTimeout(()=>{later=0;radar()},drag?120:1000)}progress();
   const now=playing?Math.floor(S.k/T*10):S.k+RUN.key;if(String(now)!==told){told=String(now);$("#live").textContent=say()}if(!playing)save()}
 function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}const g=k=>q.get(k)||"";S.r=Object.hasOwn(RACE,g("r"))?g("r"):"P";S.o=Object.hasOwn(ORD,g("o"))?g("o"):"size";S.v=["5","20","60"].includes(g("v"))?+g("v"):1;const k=/^\d{1,3}$/.test(g("k"))?+g("k"):BASE.k;S.k=k>=1&&k<=100?k:BASE.k}
 function save(){if(feed)return;const q=new URLSearchParams();for(const k in BASE)if(S[k]!==BASE[k])q.set(k,S[k]);history.replaceState(null,"",q.size?"#"+q:location.pathname+location.search)}
@@ -261,7 +266,7 @@ function tick(t){if(!playing)return;const T=RUN.M.length;if(!clock){clock=t;from
 function stop(){playing=false;draw()}
 function go(k){playing=false;S.k=k;draw()}
 $("#go").onclick=()=>{if(playing){stop();return}if(S.k>=RUN.M.length)S.k=1;playing=true;clock=0;draw();requestAnimationFrame(tick)};
-$("#k").oninput=e=>{const k=+e.target.value;S.k=Math.min(k,Math.max(1,RUN.step.length));playing=false;draw()};
+$("#k").oninput=e=>{const k=+e.target.value;S.k=Math.min(k,Math.max(1,RUN.step.length));playing=false;draw(true)};
 $("#speed").onchange=e=>{S.v=+e.target.value;clock=0;if(!playing)save()};
 $("#race").onchange=e=>{S.r=e.target.value;playing=false;leave();start();draw();check()};$("#order").onchange=e=>{S.o=e.target.value;playing=false;leave();start();draw()};
 for(const id of ["call","flip"])$("#"+id).onclick=()=>{const k=find(id);if(k>=0)go(k+1)};
