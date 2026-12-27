@@ -42,7 +42,7 @@
 
 ```powershell
 .venv\Scripts\python src\update.py --check   # 中選會有沒有我們還沒有的屆次
-.venv\Scripts\python src\update.py           # 抓 → 清理 → 產生網站與 JSON → 驗證（總統、立委、公投）
+.venv\Scripts\python src\update.py           # 抓 → 清理 → 產生網站與 JSON → 驗證（總統、立委、公投；產生資料時最多同時跑 4 支，`--jobs 1` 改成一支一支來）
 ```
 
 資料集、政黨色、輪次、更新組別、畫面文字集中在 `config/datasets.json`，人工註記在 `config/notes.json`，驗證規則在 `src/validate.py`。下面是各步驟個別怎麼跑。
@@ -85,7 +85,7 @@ python -m venv .venv
 .venv\Scripts\python src\fetch_village_map.py         # 村里界、2012–2024 總統、2024 政黨票與六都區域立委村里得票（約 200 MB；要先跑過總統與 4f）
 .venv\Scripts\python src\prepare_village_detail.py   # 每個村里一列，村里地圖用（docs/VILLAGE_MAP.md）
 .venv\Scripts\python src\build_village_geo.py         # 村里界切片與對名報告
-.venv\Scripts\python src\build_village_lisa.py        # 村里群聚檢定（10 萬次置換＋多重比較校正，單核心約 7 分鐘）
+.venv\Scripts\python src\build_village_lisa.py        # 村里群聚檢定（10 萬次置換＋多重比較校正，單核心約 3 分鐘）
 .venv\Scripts\python src\build_village_site.py        # 村里地圖頁的資料 → site/village/*.js（要在 cartogram.py 之後）
 .venv\Scripts\python src\build_local.py             # 地方政治頁的資料 → site/local-power-data.js（要先跑過 fetch_council.py、prepare_village_detail.py、cartogram.py；約 10 秒）
 .venv\Scripts\python src\fetch_station.py           # 2024 每個投開票所的總統票與政黨票（88 個檔、約 194 MB，已有就跳過）
@@ -95,7 +95,7 @@ python -m venv .venv
 .venv\Scripts\python src\build_cliffs.py            # 政治斷崖與自然分區 → site/cliffs-data.js（要在 build_village_geo.py、fetch_demographics.py、cartogram.py 之後；約 30 秒）
 .venv\Scripts\python src\build_causal.py            # 軌道通車與選票 → site/causal-data.js（要在 fetch_village_map.py、fetch_demographics.py 之後；約 1 分鐘）
 .venv\Scripts\python src\fetch_rail.py              # 車站座標 → config/rail_stations.json（只有改車站清單時才要跑）
-.venv\Scripts\python src\build_redistrict.py          # 六都選區抽樣 → site/redraw-data.js（席次頁用；單核心約 1 小時，資料固定是 2024，不用每次跑；中斷了再跑會接著做）
+.venv\Scripts\python src\build_redistrict.py          # 六都選區抽樣 → site/redraw-data.js（席次頁用；6 個核心約 20 分鐘，`--jobs` 改核心數，結果一樣；資料固定是 2024，不用每次跑；中斷了再跑會接著做）
 # 4f. 立委（約 660 個檔案）
 .venv\Scripts\python src\fetch_legislator.py
 .venv\Scripts\python src\prepare_legislator.py

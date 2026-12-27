@@ -4,6 +4,7 @@
   python src/update.py                  總統、立委、公投：抓（已抓過的檔案會跳過）→ 清理 → build_site → export_json → validate
   python src/update.py --only legislator,ref      只跑指定的幾組（president、legislator、ref、local）
   python src/update.py --local          連縣市長／議員／村里長一起跑（四年一輪，2030 才需要；步驟見 docs/ADD_ELECTION.md）
+  python src/update.py --jobs 1         產生資料時一支一支跑（預設最多同時 4 支，先後順序寫在 AFTER）
   python src/update.py --skip-fetch     不連網，用現有的原始檔重產生（改了 registry.py／notes.json 之後用）
 
 2028 總統＋立委：中選會公布資料後直接跑 `python src/update.py` 就會自動納入（見 docs/ADD_ELECTION.md）。
@@ -11,9 +12,11 @@
 import argparse
 import csv
 import json
+import os
 import subprocess
 import sys
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 import requests
@@ -30,6 +33,19 @@ GROUPS: dict[str, tuple[list[str], list[str]]] = {n: (g["fetch"], g["prepare"]) 
 unknown = {d['group'] for d in DATASETS} - set(GROUPS)
 assert not unknown, f"config/datasets.json 的 group 不在 GROUPS：{unknown}"
 DEFAULT = CONFIG["defaultGroups"]
+
+
+# build_site 之後的每一支要等哪幾支先跑完（照每支實際讀、寫的檔案排的）；沒有互相等的會同時跑。這次沒有要跑的，等它的人就用舊的輸出。
+AFTER: dict[str, tuple[str, ...]] = {
+    "swing": (), "cartogram": (), "spatial_econ": (), "build_seats": (), "build_village_geo": (), "admin_history": (),
+    "build_twins": ("cartogram",), "trajectory": ("cartogram", "admin_history"), "bym2": ("cartogram",), "build_referendum": ("cartogram",), "build_local": ("cartogram",),
+    "build_station": ("cartogram",), "build_scenario": ("cartogram", "build_seats"), "build_needle": (),
+    "build_village_lisa": ("build_village_geo",), "build_village_site": ("build_village_geo", "build_village_lisa", "cartogram"),
+    "build_cliffs": ("build_village_geo", "cartogram"), "build_causal": ("cartogram",),
+    "build_bellwether": ("build_village_site", "cartogram"), "build_flow": ("build_village_site", "cartogram"),
+    "build_profile": ("admin_history", "build_village_site", "build_twins", "build_bellwether", "build_flow", "trajectory", "bym2", "build_referendum"),
+    "export_json": ("swing", "cartogram", "spatial_econ"),
+}
 
 
 def get(url: str):
@@ -94,6 +110,34 @@ def run(script: str) -> None:
     subprocess.run([sys.executable, "-X", "utf8", str(SRC / f"{script}.py")], cwd=SRC, check=True)
 
 
+def run_all(names: list[str], jobs: int, after: dict[str, tuple[str, ...]] = AFTER, one=None) -> None:
+    """照 AFTER 的先後順序跑，最多同時 jobs 支；排在前面的先開始。每支的訊息等它跑完再一起印，才不會混在一起。
+    有一支失敗就不再開新的，等已經在跑的結束後丟出錯誤。"""
+    def script(name: str) -> str:
+        r = subprocess.run([sys.executable, "-X", "utf8", str(SRC / f"{name}.py")], cwd=SRC, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8")
+        if r.returncode:
+            raise RuntimeError(f"{name} 失敗（{r.returncode}）\n{r.stdout}")
+        return r.stdout
+
+    one, left, done, busy, bad = one or script, list(names), set(), {}, None
+    with ThreadPoolExecutor(jobs) as pool:
+        while busy or (left and not bad):
+            for n in [n for n in left if all(d in done or d not in names for d in after[n])][:0 if bad else jobs - len(busy)]:
+                left.remove(n)
+                busy[pool.submit(one, n)] = n, time.time()
+            if not busy:
+                raise RuntimeError(f"互相等，跑不下去：{left}")
+            for f in wait(busy, return_when=FIRST_COMPLETED).done:
+                n, t = busy.pop(f)
+                if e := f.exception():
+                    bad = bad or e
+                    continue
+                done.add(n)
+                print(f"\n=== {n}（{time.time() - t:.0f} 秒）===\n{f.result() or ''}", flush=True)
+    if bad:
+        raise bad
+
+
 def stale_demographics(f: Path) -> bool:
     """沒有這個檔，或是舊版、少了後來加的欄位，就要重做。"""
     if not f.exists():
@@ -109,6 +153,7 @@ def main() -> int:
     ap.add_argument("--local", action="store_true", help="連縣市長／議員／村里長一起跑")
     ap.add_argument("--skip-fetch", action="store_true", help="不連網，只用現有原始檔重產生")
     ap.add_argument("--no-validate", action="store_true")
+    ap.add_argument("--jobs", type=int, default=max(1, min(4, (os.cpu_count() or 1) // 2)), help="產生資料時最多同時跑幾支；1＝一支一支來")
     a = ap.parse_args()
 
     if a.check:
@@ -137,28 +182,13 @@ def main() -> int:
         if not a.skip_fetch:
             run("fetch_demographics")
         run("prepare_demographics")
-    for s in ("swing", "cartogram", "build_twins", "spatial_econ", "build_seats"):
-        run(s)
+    # 同時可以開始時，排前面的先跑：後面還有很多支在等的、跑最久的放前面
+    todo = ["cartogram", "build_seats", "swing", "spatial_econ", "build_twins"]
     if (PROCESSED.parent / "raw" / "village_geo").exists():  # 村里界約 50 MB，要先手動跑 fetch_village_map.py
-        run("build_village_geo")
-        run("build_village_lisa")
-        run("build_village_site")
-        run("build_bellwether")
-        run("build_flow")
-        run("admin_history")
-        run("trajectory")
+        todo = ["build_village_geo", "build_village_lisa", "admin_history", "build_village_site", "build_flow", "build_bellwether", *todo, "trajectory"]
     if not stale_demographics(PROCESSED / "demographics.csv"):  # 沒有原住民、遷徙的原始檔時少這幾欄，社經模型頁就沿用舊的
-        run("bym2")
-        run("build_referendum")
-        run("build_local")
-        run("build_station")
-        run("build_scenario")
-        run("build_needle")
-        run("build_cliffs")
-        if all(f.exists() for f in ages):
-            run("build_causal")
-        run("build_profile")
-    run("export_json")
+        todo += ["build_needle", *(["build_causal"] if all(f.exists() for f in ages) else []), "build_cliffs", "bym2", "build_referendum", "build_local", "build_station", "build_scenario", "build_profile"]
+    run_all([*todo, "export_json"], a.jobs)
     if not a.no_validate:
         run("validate")
     print("\n完成。下一步：對一下上面的摘要，commit、push，再更新 election.kbs0830.com（步驟見 README.md）。")
