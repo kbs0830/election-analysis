@@ -63,19 +63,50 @@ def bh(p: np.ndarray, q: float = .05) -> np.ndarray:
     return out
 
 
-lgamma = np.vectorize(math.lgamma, otypes=[float])
+def lgamma(x) -> np.ndarray:
+    """ln Γ(x)，x > 0，整個陣列一起算：先往上推到 10 以上，再用 Stirling 級數（跟 math.lgamma 比，相對誤差在 1e-14 上下）。"""
+    x = np.asarray(x, float)
+    small = x < 10
+    up = np.where(small, x, 1.0)
+    prod = np.ones_like(up)
+    for i in range(10):
+        prod = prod * (up + i)
+    z = np.where(small, x + 10, x)
+    r = 1 / (z * z)
+    tail = (1 / 12 - r * (1 / 360 - r * (1 / 1260 - r * (1 / 1680 - r * (1 / 1188 - r * (691 / 360360 - r / 156)))))) / z
+    return (z - .5) * np.log(z) - z + .5 * math.log(2 * math.pi) + tail - np.where(small, np.log(prod), 0)
+
+
+def choose(k, n) -> np.ndarray:
+    """ln C(n, k)"""
+    return lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1)
 
 
 def bb_log(k, n, mu, s) -> np.ndarray:
     """beta-binomial 的對數機率；s＝a+b，越大越接近一般的二項分布。"""
+    return choose(k, n) + bb_part(k, n, mu, s)
+
+
+def bb_part(k, n, mu, s) -> np.ndarray:
+    """bb_log 裡跟 mu、s 有關的部分；找最大值時 ln C(n, k) 是常數，不用一直重算。s＝inf 就是一般的二項分布。"""
+    if math.isinf(s):
+        return k * np.log(mu) + (n - k) * np.log1p(-mu)
     a, b = mu * s, (1 - mu) * s
-    return lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1) + lgamma(k + a) + lgamma(n - k + b) - lgamma(n + s) + lgamma(s) - lgamma(a) - lgamma(b)
+    return lgamma(k + a) + lgamma(n - k + b) - lgamma(n + s) + lgamma(s) - lgamma(a) - lgamma(b)
 
 
-def bb_tails(k: int, n: int, mu: float, s: float) -> tuple[float, float]:
-    """(P(X ≤ k), P(X ≥ k))"""
-    p = np.exp(bb_log(np.arange(k + 1), n, mu, s))
-    return min(1.0, float(p.sum())), min(1.0, max(0.0, 1 - float(p[:-1].sum())))
+def bb_tails(k: np.ndarray, n: np.ndarray, mu: np.ndarray, s: float) -> np.ndarray:
+    """每個所一列：[P(X ≤ k), P(X ≥ k)]。把每個所的 0…k 接成一長條一起算，再照所加總。"""
+    k, n, mu = np.atleast_1d(k), np.atleast_1d(n), np.atleast_1d(mu)
+    out = []
+    for at in np.array_split(np.arange(len(k)), max(1, len(k) // 2000)):  # 分段，省記憶體
+        size = k[at] + 1
+        first = np.r_[0, np.cumsum(size)[:-1]]
+        j = np.arange(size.sum()) - np.repeat(first, size)
+        p = np.exp(bb_log(j, np.repeat(n[at], size), np.repeat(mu[at], size), s))
+        whole = np.add.reduceat(p, first)
+        out.append(np.column_stack([np.minimum(1, whole), np.clip(1 - (whole - p[first + k[at]]), 0, 1)]))
+    return np.concatenate(out)
 
 
 def layers(share: np.ndarray, w: np.ndarray, keys: list[np.ndarray]) -> list[float]:
@@ -166,11 +197,11 @@ def invalid(k: np.ndarray, n: np.ndarray, town: np.ndarray) -> dict:
     """無效票的正常範圍。回傳預期率、參數、上下尾 p 值、顯著的多與少，另附只用全國平均與一般二項分布會標出幾個。"""
     mu = k.sum() / n.sum()
     K, N = np.bincount(town, k)[town] - k, np.bincount(town, n)[town] - n
-    best = (-np.inf, 0.0, 0.0)
+    best, fixed = (-np.inf, 0.0, 0.0), float(choose(k, n).sum())
     for m in (300, 1000, 3000, 10000):  # 收縮強度：相當於先放幾張全國平均的票
         rate = (K + m * mu) / (N + m)
         lo, hi = math.log(30), math.log(30000)
-        f = lambda t, rate=rate: float(bb_log(k, n, rate, math.exp(t)).sum())
+        f = lambda t, rate=rate: fixed + float(bb_part(k, n, rate, math.exp(t)).sum())
         for _ in range(18):  # 黃金分割找分散程度
             a, b = hi - (hi - lo) * .618, lo + (hi - lo) * .618
             lo, hi = (lo, b) if f(a) > f(b) else (a, hi)
@@ -180,13 +211,13 @@ def invalid(k: np.ndarray, n: np.ndarray, town: np.ndarray) -> dict:
     rate = (K + m * mu) / (N + m)
 
     def flag(r: np.ndarray, s: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        t = np.array([bb_tails(int(a), int(b), float(c), s) for a, b, c in zip(k, n, r)])
+        t = bb_tails(k, n, r, s)
         p = np.minimum(1, 2 * t.min(1))
         ok = bh(p)
         return p, ok & (t[:, 1] < t[:, 0]), ok & (t[:, 0] < t[:, 1])
 
     p, high, low = flag(rate, s)
-    plain = flag(np.full(len(k), mu), 1e9)
+    plain = flag(np.full(len(k), mu), math.inf)
     return {"mu": mu, "m": m, "s": s, "rate": rate, "p": p, "high": high, "low": low, "nominal": int((p < .05).sum()), "plain": int((plain[1] | plain[2]).sum())}
 
 

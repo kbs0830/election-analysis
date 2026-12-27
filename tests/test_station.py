@@ -1,10 +1,11 @@
 """投開票所頁：檢定的公式、四層拆解，以及資料檔自己加得起來。"""
 import json
+import math
 
 import numpy as np
 import pytest
 
-from build_station import FOLDER, OUT, bb_log, bb_tails, bh, chance, chi2_sf, chi2_table, digits, layers, swap
+from build_station import FOLDER, OUT, bb_log, bb_tails, bh, chance, chi2_sf, chi2_table, digits, layers, lgamma, swap
 
 
 def test_chi2_against_known_values():
@@ -17,10 +18,22 @@ def test_chi2_against_known_values():
 def test_beta_binomial():
     p = np.exp(bb_log(np.arange(51), 50, .1, 40.0))
     assert p.sum() == pytest.approx(1) and (p * np.arange(51)).sum() == pytest.approx(5)
-    low, high = bb_tails(5, 50, .1, 40.0)
+    [[low, high]] = bb_tails(5, 50, .1, 40.0)
     assert low + high == pytest.approx(1 + p[5])
     q = np.exp(bb_log(np.arange(3), 2, .5, 1e9))  # s 很大時就是一般的二項分布
     assert q == pytest.approx([.25, .5, .25], abs=1e-4)
+
+
+def test_lgamma_and_tails_match_the_slow_way():
+    x = np.r_[1e-3, .5, 1, 2, 9.999, 10, 10 ** np.linspace(-2, 9, 500)]
+    want = np.array([math.lgamma(v) for v in x])
+    assert (np.abs(lgamma(x) - want) <= 2e-14 * np.maximum(1, np.abs(want))).all()
+    k, n, mu = np.array([0, 5, 30]), np.array([40, 50, 30]), np.array([.02, .1, .5])
+    for s in (40.0, math.inf):  # inf＝一般的二項分布
+        for (low, high), a, b, c in zip(bb_tails(k, n, mu, s), k, n, mu):
+            p = np.exp(bb_log(np.arange(b + 1), b, c, s))
+            assert p.sum() == pytest.approx(1) and low == pytest.approx(p[:a + 1].sum()) and high == pytest.approx(p[a:].sum())
+    assert bb_tails(2, 3, .5, math.inf)[0] == pytest.approx([7 / 8, 1 / 2])
 
 
 def test_bh():

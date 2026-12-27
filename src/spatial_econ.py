@@ -68,11 +68,15 @@ def neighbours(n: int, i: int, k: int, rng: np.random.Generator, perms: int) -> 
     if k * k > n:
         pick = np.argpartition(rng.random((perms, n - 1)), k - 1, axis=1)[:, :k]
     else:
-        pick = np.empty((0, k), int)
-        while len(pick) < perms:
-            new = rng.integers(0, n - 1, (int((perms - len(pick)) * 1.4) + 10, k))
-            s = np.sort(new, axis=1)
-            pick = np.concatenate([pick, new[(s[:, 1:] != s[:, :-1]).all(axis=1)]])[:perms]
+        got: list = []
+        while (more := perms - sum(q.shape[1] for q in got)) > 0:
+            col = rng.integers(0, n - 1, (int(more * 1.4) + 10, k), dtype=np.int32).T.copy()  # 一列一個鄰居，兩兩比有沒有重複，比每組各自排序快
+            same = np.zeros(col.shape[1], bool)
+            for a in range(1, k):
+                for b in range(a):
+                    same |= col[a] == col[b]
+            got.append(col.take(np.flatnonzero(~same)[:more], axis=1))
+        pick = np.concatenate(got, axis=1).T.astype(np.intp)
     return pick + (pick >= i)
 
 
@@ -84,8 +88,8 @@ def lisa(X: np.ndarray, near: list[np.ndarray], rng: np.random.Generator, perms:
         lag[:, i] = Z[:, nb].mean(1)
         up = down = 0
         for part in np.array_split(neighbours(len(near), i, len(nb), rng, perms), max(1, perms // 20_000)):
-            sim = Z[:, part].mean(2)
-            up, down = up + (sim >= lag[:, [i]] - 1e-12).sum(1), down + (sim <= lag[:, [i]] + 1e-12).sum(1)
+            sim = np.array([z.take(part.T).sum(0) for z in Z]) / len(nb)
+            up, down = up + np.count_nonzero(sim >= lag[:, [i]] - 1e-12, axis=1), down + np.count_nonzero(sim <= lag[:, [i]] + 1e-12, axis=1)
         p[:, i] = np.minimum(1, 2 * (1 + np.minimum(up, down)) / (perms + 1))
     return np.char.add(np.where(Z > 0, "H", "L"), np.where(lag > 0, "H", "L")), p
 

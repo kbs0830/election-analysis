@@ -1,4 +1,4 @@
-"""軌道通車與選票：村里層級的事件研究 → site/causal-data.js（site/causal.html 讀）。約 2 分鐘。
+"""軌道通車與選票：村里層級的事件研究 → site/causal-data.js（site/causal.html 讀）。約 1 分鐘。
 
 一個事件＝一批新車站（config/rail_stations.json）。車站 R 公尺內的村里跟同縣市、離得夠遠、通車前條件最像的村里比，看通車後的變化差多少。
 先說好的主要結果（跑之前就定，不看結果改）：R＝1,000 公尺；民進黨、國民黨、其他、投票率四個數字 × 樣本夠的事件，一起做 BH 校正。
@@ -97,8 +97,9 @@ def nearest(p: np.ndarray, s: np.ndarray) -> np.ndarray:
 # ---------- 估計 ----------
 def match(x: np.ndarray, near: np.ndarray, pool: np.ndarray, inv: np.ndarray, k: int = K) -> np.ndarray:
     """near 每個村里在 pool 裡找最像的 k 個 → pool 每個村里的權重（加起來 1）。"""
-    d = x[near][:, None] - x[pool][None]
-    dist = np.einsum("abi,ij,abj->ab", d, inv, d)
+    turn = np.linalg.cholesky(inv)  # 先轉成一般距離，再用 |a−b|² = |a|² + |b|² − 2ab 一次算完
+    a, b = x[near] @ turn, x[pool] @ turn
+    dist = (a ** 2).sum(1)[:, None] + (b ** 2).sum(1) - 2 * (a @ b.T)
     k = min(k, len(pool))
     pick = np.argpartition(dist, k - 1, axis=1)[:, :k]
     return np.bincount(pick.ravel(), minlength=len(pool)) / pick.size
@@ -148,11 +149,11 @@ def simplex(a: np.ndarray, b: np.ndarray, steps: int = 3000) -> np.ndarray:
     n = a.shape[1]
     w = z = np.full(n, 1 / n)
     q, c, s = a.T @ a, a.T @ b, 1.0
-    rate = 1 / np.linalg.eigvalsh(q)[-1]
+    rate, count = 1 / np.linalg.eigvalsh(q)[-1], np.arange(1, n + 1)
     for _ in range(steps):
         v = z - rate * (q @ z - c)
         u = np.sort(v)[::-1]
-        cut = (np.cumsum(u) - 1) / np.arange(1, n + 1)
+        cut = (np.cumsum(u) - 1) / count
         new = np.maximum(v - cut[np.flatnonzero(u > cut)[-1]], 0)
         s2 = (1 + np.sqrt(1 + 4 * s * s)) / 2
         z, w, s = new + (s - 1) / s2 * (new - w), new, s2
@@ -209,12 +210,16 @@ def study(e: dict, ring: tuple[int, int], y: np.ndarray, ok: np.ndarray, at: np.
     w = match_home(v, near, pool, inv, county)
     real, se = effect(y, near, pool, w, base), spread(y, near, pool, w, base, town)
     free = np.flatnonzero(ok & ~blocked)
+    place = at[free]
+    line = np.argsort(place[:, 0], kind="stable")  # 照東西向排好，只看左右 reach 以內的
+    along = place[line, 0]
     cand, reach = [], np.sqrt(((s - s.mean(0)) ** 2).sum(1)).max() + far + 1
     for _ in range(TRY):
         to = at[rng.choice(free)]
         f = shifted(s, to, rng.uniform(0, 2 * np.pi))
-        box = np.flatnonzero((np.abs(at[free] - to) < reach).all(1))  # 只算附近的，省時間
-        df = nearest(at[free[box]], f)
+        some = line[np.searchsorted(along, to[0] - reach):np.searchsorted(along, to[0] + reach, side="right")]
+        box = np.sort(some[(np.abs(place[some] - to) < reach).all(1)])  # 只算附近的，省時間
+        df = nearest(place[box], f)
         a = free[box[(df <= hi) & (df > lo)]]
         if len(near) / 2 <= len(a) <= len(near) * 2:
             out = np.ones(len(free), bool)

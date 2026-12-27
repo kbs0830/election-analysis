@@ -57,34 +57,30 @@ def basis(a: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return r / np.exp(np.log(((v ** 2) * r).sum(1)).mean()), v
 
 
-def fit(y: np.ndarray, x: np.ndarray, r: np.ndarray, v: np.ndarray, rng: np.random.Generator, draws: int = DRAWS, grid: int = 120) -> dict:
+def fit(y: np.ndarray, x: np.ndarray, r: np.ndarray, v: np.ndarray, rng: np.random.Generator, draws: int = DRAWS, grid: int = 120, local: bool = True) -> dict:
+    """local=False：只要係數與散布，不算各地的 u、v（亂數照抽，結果才會一樣）。"""
     X = np.column_stack([x, np.ones(len(y))])
     yy, XX = v.T @ y, v.T @ X
     prior = np.diag(1 / np.r_[np.full(x.shape[1], SD_BETA), SD_BASE] ** 2)
     s0 = np.log((y - X @ np.linalg.lstsq(X, y, rcond=None)[0]).std())
     ls, ph = np.linspace(s0 - 1.2, s0 + 1.2, grid), (np.arange(grid) + .5) / grid
-    lp = np.empty((grid, grid))
-    keep = {}
-    for j, f in enumerate(ph):
-        c = f * r + 1 - f
-        A, b, q = XX.T @ (XX / c[:, None]), XX.T @ (yy / c), yy @ (yy / c)
-        for i, s in enumerate(ls):
-            s2 = np.exp(2 * s)
-            L = np.linalg.cholesky(A / s2 + prior)
-            z = np.linalg.solve(L, b / s2)
-            lp[i, j] = -len(y) * s - .5 * np.log(c).sum() - np.log(np.diag(L)).sum() - .5 * (q / s2 - z @ z) - np.exp(s) / MEAN_SIGMA + s
-            keep[i, j] = L, z
+    c = np.outer(ph, r) + 1 - ph[:, None]
+    A, b, q = np.einsum("jn,na,nb->jab", 1 / c, XX, XX, optimize=True), (yy / c) @ XX, (yy ** 2 / c).sum(1)
+    s2 = np.exp(2 * ls)[:, None, None, None]  # 以下前兩軸是格子：σ、φ
+    L = np.linalg.cholesky(A / s2 + prior)
+    z = np.linalg.solve(L, b[:, :, None] / s2)[..., 0]
+    lp = (-len(y) * ls + ls - np.exp(ls) / MEAN_SIGMA)[:, None] - .5 * np.log(c).sum(1) - np.log(np.diagonal(L, axis1=2, axis2=3)).sum(2) - .5 * (q / s2[..., 0, 0] - (z ** 2).sum(2))
     p = np.exp(lp - lp.max())
     at = rng.choice(grid * grid, draws, p=(p / p.sum()).ravel())
-    beta, u, sig, phi = np.empty((draws, X.shape[1])), np.empty((draws, len(y))), np.empty(draws), np.empty(draws)
-    for d, k in enumerate(at):
-        i, j = divmod(int(k), grid)
-        L, z = keep[i, j]
-        beta[d] = np.linalg.solve(L.T, z + rng.standard_normal(len(z)))
-        sig[d], phi[d] = np.exp(ls[i]), ph[j]
-        c = phi[d] * r + 1 - phi[d]
-        u[d] = phi[d] * r / c * (yy - XX @ beta[d]) + sig[d] * np.sqrt(phi[d] * r * (1 - phi[d]) / c) * rng.standard_normal(len(y))
-    u = u @ v.T
+    i, j = np.divmod(at, grid)
+    k = X.shape[1]
+    e = rng.standard_normal((draws, k + len(y)))  # 每次抽樣：前 k 個給係數，其餘給各地
+    sig, phi = np.exp(ls[i]), ph[j]
+    beta = np.linalg.solve(L[i, j].transpose(0, 2, 1), (z[i, j] + e[:, :k])[..., None])[..., 0]
+    if not local:
+        return {"beta": beta, "sigma": sig, "phi": phi}
+    f, c = phi[:, None], c[j]
+    u = (f * r / c * (yy - beta @ XX.T) + sig[:, None] * np.sqrt(f * r * (1 - f) / c) * e[:, k:]) @ v.T
     return {"beta": beta, "u": u, "v": y - beta @ X.T - u, "sigma": sig, "phi": phi}
 
 
@@ -106,7 +102,7 @@ def check(x: np.ndarray, r: np.ndarray, v: np.ndarray, beta: np.ndarray, sigma: 
     hit, old, got = [], [], []
     for _ in range(times):
         y = x @ beta + 40 + v @ (sigma * np.sqrt(phi * r + 1 - phi) * rng.standard_normal(len(r)))
-        f = fit(y, x, r, v, rng, 1000, 40)
+        f = fit(y, x, r, v, rng, 1000, 40, local=False)
         lo, hi = np.quantile(f["beta"][:, :len(beta)], [.025, .975], axis=0)
         hit.append((lo <= beta) & (beta <= hi))
         m = regress(y, x, np.ones(len(y)), None)
