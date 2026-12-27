@@ -1341,6 +1341,38 @@ def test_needle_feed(tab, base, tmp_path):
     clean(p, "讀進開票檔")
 
 
+def test_needle_feed_without_valid_votes(tab, base, tmp_path):
+    """剛開票時可能還沒有有效票：前面的步驟、整個縣市都是 0，畫面不能壞；一張都沒有就說讀不進去。"""
+    p = tab()
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto(base + "needle.html#k=5")
+    until(p, PAGES["needle.html"])
+    said, rule = p.inner_text("#ans"), p.inner_text("#oksay")
+    f = tmp_path / "zero.json"
+
+    def feed(race, rows):
+        f.write_text(json.dumps({"format": "needle-1", "race": race, "boxes": rows}, ensure_ascii=False), encoding="utf-8")
+        p.set_input_files("#file", f)
+
+    every = p.evaluate("Array.from({length:D.n},(_,i)=>{const q=place(i),V=D.races.L;return[q.c,q.t,q.v,q.no,V[0][i],V[1][i],V[2][i],V[3][i],V[4][i]]})")
+    empty = lambda r: [*r[:4], 0, 0, 0, 0, 5]  # noqa: E731
+    feed("L", [empty(r) for r in every[:150]])
+    until(p, "document.querySelector('#feed').textContent.startsWith('讀不進去')")
+    assert "有效票" in p.inner_text("#feed") and p.inner_text("#ans") == said and p.inner_text("#oksay") == rule and not p.locator("#order").is_disabled()
+    home = [r for r in every if r[0] == "連江縣"]  # 全部開完、全部沒有有效票的縣市
+    feed("L", [*map(empty, home), *map(empty, every[:400]), *(r for r in every[400:2000] if r[0] != "連江縣")])
+    until(p, "RUN.key.startsWith('feed')&&RUN.done")
+    assert p.inner_text("#oksay") != rule and p.input_value("#race") == "L"  # 換了選舉，準不準的說明也要換
+    row = p.locator("#ctbl tr", has_text="連江縣").inner_text()
+    assert row.count("—") == 6 and "黨" not in row
+    for k in range(1, p.evaluate("RUN.M.length") + 1):
+        p.evaluate("k=>go(k)", k)
+        assert p.evaluate("RUN.step[S.k-1].naive.every(Number.isFinite)&&!/NaN/.test($('#curve').innerHTML+$('#dial').innerHTML+JSON.stringify(exportSpec().table)+JSON.stringify(RUN.step[S.k-1].county))")
+        clean(p, f"零有效票 第 {k} 步")
+    assert not errors
+
+
 @pytest.mark.parametrize("h", ["#r=__proto__&o=constructor&v=9&k=999", "#k=0", "#k=-3&r=<b>", "#%"])
 def test_needle_bad_url(tab, base, h):
     p = tab()

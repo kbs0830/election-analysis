@@ -186,7 +186,7 @@ function makeNeedle(D,votes){
     const ys=predict(S),yu=predict(U),E=Float64Array.from(got),W=new Float64Array(nv),W4=new Float64Array(nv*4),ns=new Float64Array(nv),nu=new Float64Array(nv);
     for(let v=0;v<nv;v++){if(left[v]<1e-6)continue;const V=W[v]=W4[v*4+3]=left[v]*Math.exp(yu[v]);ns[v]=(D.each[v]*S.s.e+H.s.n)/V;nu[v]=(D.each[v]*U.s.e+H.u.n)/V;for(let a=0;a<3;a++)W4[v*4+a]=V*(B0[v*4+a]+ys[v*3+a]);for(const g of [D.tc[D.vt[v]],nc])for(let a=0;a<4;a++)E[g*4+a]+=W4[v*4+a]}
     const Vs=spread(S,W,1,ns),Vu=spread(U,W4,4,nu),k2=D.widen**2;   // 得票率的不確定，加上投票率的不確定（各地票數多寡會改變全國比例）
-    const out=Array.from({length:nc+1},(_,g)=>{const T=E[g*4+3],y=[0,1,2].map(a=>E[g*4+a]/T),o=g*16,cov=[];
+    const out=Array.from({length:nc+1},(_,g)=>{const T=E[g*4+3],y=[0,1,2].map(a=>E[g*4+a]/T),o=g*16,cov=[];if(!T)return{share:[0,0,0],cov:Array(9).fill(0),done:0};   // 全部開完、一張有效票都沒有：沒得推
       for(let a=0;a<3;a++)for(let c=0;c<3;c++)cov.push(k2*(S.S[a*3+c]*Vs[g]+U.S[0]*(Vu[o+a*4+c]-y[a]*Vu[o+12+c]-y[c]*Vu[o+a*4+3]+y[a]*y[c]*Vu[o+15]))/T/T);return{share:y,cov,done:got[g*4+3]/T}});
     return{all:out[nc],county:out.slice(0,nc)}}
   /* 跟附近比差很多的所：同里其他已開的所比得票率，同鄉鎮其他已開的所比無效票率與投票率。差異的正常幅度也用已開的票現場估 */
@@ -226,7 +226,7 @@ function start(){const key=vkey();if(RUN?.key===key)return;job++;const mine=job,
       run.step.push({...e,p:chances(e.all),cp:e.county.map(c=>c.done>0||c.cov[0]?chances(c,1000):[0,0,0]),naive:[0,1,2].map(a=>N.got[D.nc*4+a]/N.got[D.nc*4+3])})}while(performance.now()-t0<24);
     document.body.dataset.ms=run.ms.toFixed(1);if(run.step.length>=S.k&&!run.shown){run.shown=true;draw()}if(run.step.length<M.length)setTimeout(work);else{run.done=true;draw()}progress()};work()}
 const progress=()=>{$("#wait").textContent=RUN.done?"":`正在算每一步：${RUN.step.length} / ${RUN.M.length}`;for(const id of ["call","flip"])$("#"+id).disabled=!RUN.done||find(id)<0};
-const topOf=x=>x.indexOf(Math.max(...x));
+const topOf=x=>x.indexOf(Math.max(...x)),blank=s=>!s.done&&!s.cov[0];   // blank：這個縣市沒有有效票
 function find(id){if(!RUN.done)return-1;if(id==="call")return RUN.step.findIndex(s=>Math.max(...s.p)>.99);if(feed)return-1;const end=topOf(RUN.step[RUN.step.length-1].naive);let k=RUN.step.length-1;while(k>0&&topOf(RUN.step[k-1].naive)===end)k--;return k}
 const share=()=>RUN.M[S.k-1]/D.n,ci=(s,a)=>{const h=1.96*Math.sqrt(s.cov[a*4]);return[Math.max(0,s.share[a]-h),Math.min(1,s.share[a]+h)]};
 function say(){const s=RUN.step[S.k-1],n=topOf(s.naive),e=topOf(s.p);return`開了 ${num(RUN.M[S.k-1])} 個投開票所（${pc(share(),0)}）：目前累計${label(n)}領先，${pc(s.naive[n])}；修正後，${label(e)}最後得票最高的機率${sure(s.p[e])}，得票率大約 ${pc(ci(s.all,e)[0])} 到 ${pc(ci(s.all,e)[1])}。`}
@@ -247,7 +247,7 @@ function curve(){const g=$("#curve"),W=Math.max(280,g.clientWidth||360),H=300,L=
 const final=()=>feed||!RUN.done?null:RUN.step[RUN.step.length-1].naive;
 function table(){const s=RUN.step[S.k-1],f=final();$("#tbl").innerHTML=`<tr><th>${S.r==="P"?"候選人":"政黨"}</th><th>最高的機率</th><th>推估</th><th>95% 範圍</th><th>直接累計</th>${feed?"":"<th>最後結果</th>"}</tr>`+[0,1,2].map(a=>`<tr><td>${dot(a)}${label(a)}</td><td>${sure(s.p[a])}</td><td class="big">${pc(s.all.share[a])}</td><td>${ci(s.all,a).map(x=>(x*100).toFixed(1)).join("–")}%</td><td>${pc(s.naive[a])}</td>${feed?"":`<td>${f?pc(f[a],2):"…"}</td>`}</tr>`).join("");
   const rows=F.counties.map((c,j)=>({c,j,s:s.county[j],p:s.cp[j]})),ok=rows.filter(r=>Math.max(...r.p)>.99).length;$("#csay").textContent=`22 個縣市裡，有 ${ok} 個的第一名已經超過 99% 確定。還沒開票的縣市也有推估，但範圍很寬。`;
-  $("#ctbl").innerHTML=`<tr><th>縣市</th><th>已開的票</th><th>最可能第一</th><th>機率</th>${[0,1,2].map(a=>`<th>${label(a)}</th>`).join("")}</tr>`+rows.map(({c,s,p})=>{const e=topOf(p);return`<tr><td>${esc(c)}</td><td>${pc(s.done,0)}</td><td>${dot(e)}${label(e)}</td><td>${sure(p[e])}</td>${[0,1,2].map(a=>`<td>${(s.share[a]*100).toFixed(1)} ± ${(196*Math.sqrt(s.cov[a*4])).toFixed(1)}</td>`).join("")}</tr>`}).join("")}
+  $("#ctbl").innerHTML=`<tr><th>縣市</th><th>已開的票</th><th>最可能第一</th><th>機率</th>${[0,1,2].map(a=>`<th>${label(a)}</th>`).join("")}</tr>`+rows.map(({c,s,p})=>{if(blank(s))return`<tr><td>${esc(c)}</td>${"<td>—</td>".repeat(6)}</tr>`;const e=topOf(p);return`<tr><td>${esc(c)}</td><td>${pc(s.done,0)}</td><td>${dot(e)}${label(e)}</td><td>${sure(p[e])}</td>${[0,1,2].map(a=>`<td>${(s.share[a]*100).toFixed(1)} ± ${(196*Math.sqrt(s.cov[a*4])).toFixed(1)}</td>`).join("")}</tr>`}).join("")}
 const place=i=>{const v=D.v[i],t=F.towns[D.vt[v]];return{c:F.counties[t[0]],t:t[1],v:D.names[v],no:D.no[i]}};
 let rad=null,later=0;
 /* 名單要把已開的所全部重算一次：播放時每秒更新一次，拖滑桿時停下來再算 */
@@ -280,8 +280,10 @@ function take(j){if(j?.format!=="needle-1"||!Object.hasOwn(RACE,j.race)||!Array.
   index??=new Map(Array.from({length:D.n},(_,i)=>{const p=place(i);return[[p.c,p.t,p.v,p.no].join("/"),i]}));const V=Array.from({length:5},()=>new Float64Array(D.n)),order=[],seen=new Set();let lost=0;
   for(const b of j.boxes){const i=Array.isArray(b)?index.get(b.slice(0,4).join("/")):undefined,x=Array.isArray(b)?b.slice(4,9):[];if(i===undefined||seen.has(i)){lost++;continue}if(x.length!==5||!x.every(v=>Number.isInteger(v)&&v>=0&&v<1e5))throw new Error(`第 ${order.length+lost+1} 筆的票數不對`);seen.add(i);order.push(i);x.forEach((v,a)=>V[a][i]=v)}
   if(order.length<100)throw new Error(`對得上的投開票所只有 ${order.length} 個，至少要 100 個`);
-  const step=Math.max(100,Math.ceil(D.n/100)),M=[];for(let m=step;m<order.length;m+=step)M.push(m);M.push(order.length);leave();feed={votes:V,order,marks:M,id:Date.now()};S.r=j.race;S.k=M.length;playing=false;
-  $("#feed").textContent=`讀進 ${num(order.length)} 個投開票所${lost?`，另外 ${num(lost)} 筆對不到或重複，沒有用`:""}。現在畫面上是這個檔案的資料。`;$("#back").hidden=false;$("#order").disabled=true;$("#warn").hidden=true;start();draw()}
+  const first=order.findIndex(i=>V[0][i]+V[1][i]+V[2][i]+V[3][i]>0);if(first<0)throw new Error("還沒有任何有效票");
+  const step=Math.max(100,Math.ceil(D.n/100)),M=[];for(let m=step;m<order.length;m+=step)if(m>first)M.push(m);   // 還沒有有效票的那幾步不畫
+  M.push(order.length);leave();feed={votes:V,order,marks:M,id:Date.now()};S.r=j.race;S.k=M.length;playing=false;start();draw();check();
+  $("#feed").textContent=`讀進 ${num(order.length)} 個投開票所${lost?`，另外 ${num(lost)} 筆對不到或重複，沒有用`:""}。現在畫面上是這個檔案的資料。`;$("#back").hidden=false;$("#order").disabled=true;$("#warn").hidden=true}
 $("#file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{take(JSON.parse(await f.text()))}catch(x){$("#feed").textContent=`讀不進去：${x instanceof SyntaxError?"不是 JSON 檔":x.message}。畫面沒有改變。`}};
 const GROUP={size:"小的投開票所先開",random:"隨機順序",region:"某一黨高的縣市先開"};
 function check(){const C=F.check.filter(c=>c.race===S.r),at=[...new Set(C.map(c=>c.at))],two=f=>at.map(p=>{const L=C.filter(c=>c.at===p&&c.order!=="region");return L.reduce((s,c)=>s+c[f]*c.tracks,0)/L.reduce((s,c)=>s+c.tracks,0)}),x=two("c95").map(v=>Math.round(v*100)),low=C.reduce((a,b)=>b.c95<a.c95?b:a),five=C.find(c=>c.order==="size"&&c.at===.05);
@@ -289,7 +291,7 @@ function check(){const C=F.check.filter(c=>c.race===S.r),at=[...new Set(C.map(c=
   $("#oktbl").innerHTML="<tr><th>開票順序</th><th>已開</th><th>95% 範圍包住</th><th>80% 範圍包住</th><th>修正後誤差</th><th>直接累計誤差</th><th>判定勝負</th><th>判錯</th></tr>"+C.map(c=>`<tr><td>${GROUP[c.order]}</td><td>${pc(c.at,0)}</td><td>${pc(c.c95,0)}</td><td>${pc(c.c80,0)}</td><td>${c.rmse.toFixed(2)}</td><td>${c.naive.toFixed(2)}</td><td>${c.called} / ${c.tracks}</td><td>${c.wrong}</td></tr>`).join("");
   $("#oknote").textContent=`誤差是三組得票率跟最後結果差幾個百分點（均方根）。最弱的是${GROUP[low.order]}、開到 ${pc(low.at,0)} 的時候，95% 範圍只包住 ${pc(low.c95,0)}。這些順序都是同一場選舉的重播，不是 500 場選舉，換一場選舉不保證一樣準。單看各縣市，95% 範圍包住 ${pc(Math.min(...C.map(c=>c.county)),0)} 到 ${pc(Math.max(...C.map(c=>c.county)),0)}；說縣市「超過 99%」的 ${num(C.reduce((s,c)=>s+c.ccalled,0))} 次裡，判錯 ${C.reduce((s,c)=>s+c.cwrong,0)} 次。方法先用 2016 和 2020 年調，但 2024 總統票第一次檢查沒過（小所先開到 50% 時只包住 66%），改了方法再檢查才過，所以總統票不算完全沒看過的考題；政黨票沒有拿來調過。`}
 function exportSpec(){if(!RUN||RUN.step.length<S.k)return null;const s=RUN.step[S.k-1];return{file:"開票之夜重播",title:feed?"開票推估（讀進的檔案）":"開票之夜重播（不是即時開票）",maps:[{title:"推估最後誰領先",svg:$("#dial"),whole:true},{title:"直接累計跟修正後",svg:$("#curve"),whole:true}],lines:[say(),`${RACE[S.r]}，${feed?"讀進的檔案":ORD[S.o]}`],note:"用 2020 年同一個村里的結果修正開票順序。實線是推估，虛線是直接累計。",source:"中央選舉委員會；內政部。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
-  table:{cols:[["地區","全國與 22 縣市"],["已開的票(%)","推估"],...[0,1,2].flatMap(a=>[[`${who()[a][1]}推估(%)`,"得票率"],[`${who()[a][1]}上下(%)`,"95% 範圍"],[`${who()[a][1]}最高的機率(%)`,"推估"]])],rows:[["全國",s.all,s.p],...F.counties.map((c,j)=>[c,s.county[j],s.cp[j]])].map(([c,x,p])=>[c,+(x.done*100).toFixed(1),...[0,1,2].flatMap(a=>[+(x.share[a]*100).toFixed(2),+(196*Math.sqrt(x.cov[a*4])).toFixed(2),+(p[a]*100).toFixed(1)])])}}}
+  table:{cols:[["地區","全國與 22 縣市"],["已開的票(%)","推估"],...[0,1,2].flatMap(a=>[[`${who()[a][1]}推估(%)`,"得票率"],[`${who()[a][1]}上下(%)`,"95% 範圍"],[`${who()[a][1]}最高的機率(%)`,"推估"]])],rows:[["全國",s.all,s.p],...F.counties.map((c,j)=>[c,s.county[j],s.cp[j]])].map(([c,x,p])=>blank(x)?[c,...Array(10).fill("")]:[c,+(x.done*100).toFixed(1),...[0,1,2].flatMap(a=>[+(x.share[a]*100).toFixed(2),+(196*Math.sqrt(x.cov[a*4])).toFixed(2),+(p[a]*100).toFixed(1)])])}}}
 $("#base").textContent=`${num(F.phase0.boxes)} 個投開票所裡有 ${num(F.phase0.same)} 個（${pc(F.phase0.same/F.phase0.boxes)}）直接對得到，其餘是新設或改名的里，用同鄉鎮的平均。投開票所的編號每屆可能不同，所以不用編號對。`;
 let width=innerWidth;addEventListener("resize",()=>{if(width!==innerWidth){width=innerWidth;if(RUN?.step.length>=S.k)curve()}});
 document.addEventListener("prefs",()=>{draw()});
