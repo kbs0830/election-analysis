@@ -1,6 +1,7 @@
 """選區抽樣：小地圖驗證規則，正式結果檢查數字。"""
 import itertools
 import json
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import pytest
@@ -47,6 +48,25 @@ def test_sampler_reaches_every_plan():
         plan = m.step(plan, rng)
         seen |= {frozenset(np.flatnonzero(plan == d).tolist()) for d in (0, 1)}
     assert seen == legal and len(legal) == 6
+
+
+def walked(m, pool=None):
+    out = r.sample(m, np.ones(36), np.ones(36), 1, 400, 400, pool=pool)
+    return out["S"].tobytes(), out["cuts"].tobytes(), out["moved"]
+
+
+def test_same_seed_same_plans(monkeypatch):
+    """改寫抽樣時最容易不小心動到亂數順序：固定種子走 300 步，要停在原本的畫法；分到別的核心也要一樣。"""
+    m = grid(6, 6, lambda x, y: x // 2)
+    rng = np.random.default_rng(7)
+    plan = m.first(rng)
+    for _ in range(300):
+        plan = m.step(plan, rng)
+    assert "".join(map(str, plan.tolist())) == "311100311100331100331100332222332222" and rng.integers(10 ** 6) == 24979
+    monkeypatch.setattr(r, "rhat", lambda x: 1.0)
+    monkeypatch.setattr(r, "ess", lambda x: 1e9)
+    with ProcessPoolExecutor(2) as pool:
+        assert walked(m, pool) == walked(m)
 
 
 def test_shares():

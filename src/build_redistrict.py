@@ -9,11 +9,14 @@
 得票用 2024 總統民進黨與國民黨的村里得票，不是立委選舉的得票：立委選舉的候選人每區不同，換了界線就不知道會是誰選。
 現在的選區：2024 區域立委的村里得票檔（fetch_village_map.py），每個里在哪一區是確定的。
 抽樣偏好「形狀緊湊」的畫法（這是 ReCom 的性質），不是所有合法畫法機會均等。
-每個市算完就存到 dist/redistrict/，中斷了再跑會接著做。用法：python src/build_redistrict.py [--force] [縣市…，預設六都]；單核心共約 1 小時
+每個市算完就存到 dist/redistrict/，中斷了再跑會接著做。用法：python src/build_redistrict.py [--force] [--jobs 核心數] [縣市…，預設六都]；6 個核心約 20 分鐘，用幾個核心結果都一樣
 """
+import argparse
 import json
-import sys
+import os
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from contextlib import nullcontext
 
 import numpy as np
 
@@ -102,35 +105,36 @@ class Map:
         self.a, self.b = e[:, 0], e[:, 1]
         self.cross = (self.town[self.a] != self.town[self.b]).astype(float)
         self.seats, self.slack, self.splits, self.mean = seats, slack, splits, self.pop.sum() / seats
+        names, no = np.unique(self.town, return_inverse=True)
+        self.part, self.towns = no * seats, len(names)
 
     def cuts(self, plan) -> int:
         """行政區一共被切幾刀。"""
-        return len(np.unique(self.town * 1000 + plan)) - len(np.unique(self.town))
+        return int(np.count_nonzero(np.bincount(self.part + plan))) - self.towns
 
     def fine(self, plan) -> bool:
         p = np.bincount(plan, self.pop, self.seats)
         return bool((np.abs(p / self.mean - 1) <= self.slack).all()) and self.cuts(plan) <= self.splits and all(len(parts_in(self, plan, d)) == 1 for d in range(self.seats))
 
     def tree_cut(self, nodes: np.ndarray, rng, k: int = 1, of: int = 2) -> np.ndarray | None:
-        """nodes 這一塊剪出「k 席份」的一半（另一半是 of−k 席）；剪不出平衡的就回 None。回傳被剪下來的節點。"""
-        inside = np.zeros(len(self.pop), bool)
-        inside[nodes] = True
-        e = np.flatnonzero(inside[self.a] & inside[self.b])
+        """nodes 這一塊剪出「k 席份」的一半（另一半是 of−k 席）；剪不出平衡的就回 None。回傳被剪下來的節點。
+        這裡是最花時間的地方：節點先換成 0…n−1 的編號，用 list 不用 dict。亂數的用法與順序不能動，動了結果就會變。"""
+        n = len(nodes)
+        at = np.full(len(self.pop), -1)
+        at[nodes] = np.arange(n)
+        e = np.flatnonzero((at[self.a] >= 0) & (at[self.b] >= 0))
         e = e[np.argsort(rng.random(len(e)) + self.cross[e])]  # 同一個行政區的先連
-        root = {int(i): int(i) for i in nodes}
-
-        def find(i):
+        root = list(range(n))
+        near: list[list] = [[] for _ in range(n)]
+        need = n - 1
+        for a, b, x in zip(at[self.a[e]].tolist(), at[self.b[e]].tolist(), self.cross[e].tolist()):
+            i, j = a, b
             while root[i] != i:
-                root[i] = root[root[i]]
-                i = root[i]
-            return i
-
-        near = defaultdict(list)
-        need = len(nodes) - 1
-        for a, b, x in zip(self.a[e].tolist(), self.b[e].tolist(), self.cross[e].tolist()):
-            ra, rb = find(a), find(b)
-            if ra != rb:
-                root[ra] = rb
+                root[i] = i = root[root[i]]
+            while root[j] != j:
+                root[j] = j = root[root[j]]
+            if i != j:
+                root[i] = j
                 near[a].append((b, x))
                 near[b].append((a, x))
                 need -= 1
@@ -138,28 +142,28 @@ class Map:
                     break
         if need:
             return None
-        start = int(nodes[rng.integers(len(nodes))])
-        order, up = [start], {start: (None, 0.0)}
+        start = int(rng.integers(n))
+        order, up, over = [start], [-1] * n, [0.0] * n  # up＝往起點的上一個，over＝那條線是不是跨行政區
         for i in order:
+            back = up[i]
             for j, x in near[i]:
-                if j not in up:
-                    up[j] = (i, x)
+                if j != back:
+                    up[j], over[j] = i, x
                     order.append(j)
-        size = {i: self.pop[i] for i in order}
+        size = self.pop[nodes].tolist()
         for i in reversed(order[1:]):
-            size[up[i][0]] += size[i]
+            size[up[i]] += size[i]
         whole = size[start]
-        ok = lambda x, n: n * self.mean * (1 - self.slack) <= x <= n * self.mean * (1 + self.slack)  # noqa: E731
-        good = [(i, up[i][1]) for i in order[1:] if ok(size[i], k) and ok(whole - size[i], of - k)]
-        good = [g for g in good if g[1]] or good  # 有沿著行政區界的剪法就用
+        low, high = (k * self.mean * (1 - self.slack), k * self.mean * (1 + self.slack)), ((of - k) * self.mean * (1 - self.slack), (of - k) * self.mean * (1 + self.slack))
+        good = [i for i in order[1:] if low[0] <= size[i] <= low[1] and high[0] <= whole - size[i] <= high[1]]
+        good = [i for i in good if over[i]] or good  # 有沿著行政區界的剪法就用
         if not good:
             return None
-        top = good[rng.integers(len(good))][0]
-        out, i = [top], 0
-        while i < len(out):
-            out += [j for j, _ in near[out[i]] if j != up[out[i]][0]]
-            i += 1
-        return np.array(out)
+        out = [good[rng.integers(len(good))]]
+        for i in out:
+            back = up[i]
+            out += [j for j, _ in near[i] if j != back]
+        return nodes[out]
 
     def first(self, rng) -> np.ndarray:
         """隨機的起點：一次剪下一席。"""
@@ -181,14 +185,16 @@ class Map:
 
     def step(self, plan: np.ndarray, rng) -> np.ndarray:
         """一步 ReCom。剪不出合法的就留在原地（也算一步）。"""
-        d = np.flatnonzero(plan[self.a] != plan[self.b])
+        pa, pb = plan[self.a], plan[self.b]
+        d = np.flatnonzero(pa != pb)
         e = d[rng.integers(len(d))]
-        x, y = plan[self.a[e]], plan[self.b[e]]
-        got = self.tree_cut(np.flatnonzero((plan == x) | (plan == y)), rng)
+        x, y = pa[e], pb[e]
+        both = np.flatnonzero((plan == x) | (plan == y))
+        got = self.tree_cut(both, rng)
         if got is None:
             return plan
         new = plan.copy()
-        new[(plan == x) | (plan == y)] = x
+        new[both] = x
         new[got] = y
         return new if self.cuts(new) <= self.splits else plan
 
@@ -286,25 +292,34 @@ def today(name: str, c: dict, seats: int) -> np.ndarray:
     return np.array(plan)
 
 
-def sample(m: Map, g: np.ndarray, k: np.ndarray, seed: int, block: int = BLOCK, most: int = MOST, thin: int = 1) -> dict:
+def walk(m: Map, g: np.ndarray, k: np.ndarray, plan: np.ndarray, rng, block: int, thin: int) -> tuple:
+    """一條鏈往前走 block 步。亂數跟著鏈走，所以在哪個核心、什麼時候算，結果都一樣。"""
+    s, cuts, moved, old = np.empty((block // thin, m.seats)), np.empty(block // thin), 0, None
+    row, cut = None, 0
+    for t in range(block):
+        new = m.step(plan, rng)
+        moved += new is not plan
+        plan = new
+        if t % thin == thin - 1:
+            if plan is not old:  # 留在原地就不用重算
+                old, row, cut = plan, shares(plan, g, k, m.seats), m.cuts(plan)
+            s[t // thin], cuts[t // thin] = row, cut
+    if not m.fine(plan):
+        raise SystemExit("抽到不合法的畫法")
+    return plan, rng, s, cuts, moved
+
+
+def sample(m: Map, g: np.ndarray, k: np.ndarray, seed: int, block: int = BLOCK, most: int = MOST, thin: int = 1, pool=None) -> dict:
     """跑到收斂為止（每 block 步檢查一次，前 10% 不算）；跑了 most 步還沒收斂就停下來報錯。"""
     rngs = [np.random.default_rng([seed, ch]) for ch in range(CHAINS)]
     plans = [m.first(r) for r in rngs]
     S, C, moved = np.empty((CHAINS, 0, m.seats)), np.empty((CHAINS, 0)), 0
     while S.shape[1] * thin < most:
-        s, cuts = np.empty((CHAINS, block // thin, m.seats)), np.empty((CHAINS, block // thin))
-        for ch, rng in enumerate(rngs):
-            plan = plans[ch]
-            for t in range(block):
-                new = m.step(plan, rng)
-                moved += new is not plan
-                plan = new
-                if t % thin == thin - 1:
-                    s[ch, t // thin], cuts[ch, t // thin] = shares(plan, g, k, m.seats), m.cuts(plan)
-            if not m.fine(plan):
-                raise SystemExit("抽到不合法的畫法")
-            plans[ch] = plan
-        S, C = np.concatenate([S, s], axis=1), np.concatenate([C, cuts], axis=1)
+        jobs = [(m, g, k, plan, rng, block, thin) for plan, rng in zip(plans, rngs)]
+        got = [f.result() for f in [pool.submit(walk, *x) for x in jobs]] if pool else [walk(*x) for x in jobs]
+        plans, rngs, s, cuts, n = (list(x) for x in zip(*got))
+        moved += sum(n)
+        S, C = np.concatenate([S, np.array(s)], axis=1), np.concatenate([C, np.array(cuts)], axis=1)
         rows, steps = S.shape[1], S.shape[1] * thin
         out = {"S": S[:, rows // 10:], "cuts": C[:, rows // 10:], "moved": moved / CHAINS / steps, "steps": steps, "thin": thin}
         out["rhat"] = max(rhat(out["S"][:, :, j]) for j in range(m.seats))
@@ -322,7 +337,8 @@ def summary(r: dict) -> dict:
             "seats": {str(s): (np.bincount((flat + s / 100 > .5).sum(1), minlength=n + 1) / len(flat)).round(4).tolist() for s in SHIFT}}
 
 
-def one(name: str) -> dict:
+def ready(name: str) -> tuple[dict, dict]:
+    """一個市要輸出的基本資料，與三組條件各自要抽的東西（給 sample 的參數）。"""
     c = city(name)
     edges = edges_of(c["rings"])
     pieces = len(parts(len(c["names"]), edges))
@@ -336,20 +352,29 @@ def one(name: str) -> dict:
     wide = max(0.2, float(np.ceil(size * 100) / 100))
     out = {"seats": seats, "slack": SLACK, "wide_slack": wide, "splits": cuts + EXTRA, "chains": CHAINS, "base": round(float(base) * 100, 2), "nodes": len(c["names"]), "link": added, "lost": c["lost"],
            "now": {"share": [round(float(s) * 100, 1) for s in mine], "cuts": cuts, "size": round(size * 100, 1), "broken": broken, "seats": {str(s): int((mine + s / 100 > .5).sum()) for s in SHIFT}}}
-    for key, slack, splits, seed in (("main", SLACK, cuts + EXTRA, 1), ("loose", SLACK, 999, 2), ("wide", wide, cuts + EXTRA, 3)):
-        m.slack, m.splits = slack, splits
-        out[key] = summary(sample(m, c["g"], c["k"], seed, *LONG.get(name, ())))
-        print(" ", key, {k: v for k, v in out[key].items() if k not in ("seats", "band")}, flush=True)
-    return out
+    rules = (("main", SLACK, cuts + EXTRA, 1), ("loose", SLACK, 999, 2), ("wide", wide, cuts + EXTRA, 3))
+    return out, {key: (Map(c["pop"], c["town"], edges, seats, slack, splits), c["g"], c["k"], seed, *LONG.get(name, ())) for key, slack, splits, seed in rules}
 
 
 def main() -> None:
-    names = [a for a in sys.argv[1:] if a != "--force"] or list(CITIES)
-    for n in names:
-        f = PARTS / f"{CITIES[n]}.json"
-        if "--force" in sys.argv or not f.exists():
-            slices.dump(f, one(n))
-    done = {n: slices.read(PARTS / f"{c}.json") for n, c in CITIES.items() if (PARTS / f"{c}.json").exists()}
+    ap = argparse.ArgumentParser()
+    ap.add_argument("city", nargs="*")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2), help="最多用幾個核心；1＝不開別的行程")
+    o = ap.parse_args()
+    file = {n: PARTS / f"{c}.json" for n, c in CITIES.items()}
+    todo = sorted((n for n in o.city or CITIES if o.force or not file[n].exists()), key=lambda n: n not in LONG)  # 最久的新北市先跑
+    # 每組 4 條鏈同時跑，所以同時跑（核心數 ÷ 4）組；等結果的是執行緒，計算在別的行程
+    with (ProcessPoolExecutor(o.jobs) if o.jobs > 1 else nullcontext()) as pool, ThreadPoolExecutor(max(1, o.jobs // CHAINS)) as wait:
+        plan = {n: ready(n) for n in todo}
+        run = {n: {key: wait.submit(lambda a: summary(sample(*a, pool=pool)), a) for key, a in rules.items()} for n, (_, rules) in plan.items()}
+        for n in todo:
+            out = plan[n][0]
+            for key, f in run[n].items():
+                out[key] = f.result()
+                print(n, key, {k: v for k, v in out[key].items() if k not in ("seats", "band")}, flush=True)
+            slices.dump(file[n], out)
+    done = {n: slices.read(f) for n, f in file.items() if f.exists()}
     OUT.write_text("window.REDRAW=" + json.dumps(done, ensure_ascii=False, separators=(",", ":")) + ";", encoding="utf-8", newline="\n")
     print("寫好", "、".join(done))
 
