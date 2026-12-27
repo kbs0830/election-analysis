@@ -5,7 +5,7 @@ import io
 import json
 import re
 import time
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 from xml.etree import ElementTree
 
 import pytest
@@ -781,6 +781,24 @@ def test_local_power_bad_url(tab, base, h):
     until(p, PAGES["local-power.html"])
     assert p.evaluate("[S.m,S.me,S.c]") == ["v", None, ""]
     fits(p, "地方政治")
+
+
+def test_local_power_keeps_the_shared_area(tab, base):
+    """網址帶著選區：開起來要留著，換語言、換縣市也對。"""
+    p = tab()
+    h = "#d=2022-台北市-1"
+    p.goto(base + "local-power.html" + h)
+    until(p, PAGES["local-power.html"])
+    assert unquote(p.evaluate("location.hash")) == h
+    want = "[S.dr,S.dc,A.area[S.da][2]].join()"
+    got = p.evaluate(want)
+    assert got == "6,台北市,1"
+    p.locator("a.lang").first.click()
+    until(p, "location.pathname.includes('/en/')&&typeof S==='object'&&!!S.dc")
+    assert p.evaluate(want).split(",")[0::2] == ["6", "1"] and "d=2022" in p.evaluate("location.hash")
+    p.goto(base + "local-power.html#d=2022-台北市-99")  # 沒有這一區，就不留在網址
+    until(p, PAGES["local-power.html"])
+    assert "d=" not in p.evaluate("location.hash")
 
 
 def test_village_run(tab, base):

@@ -125,7 +125,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const A=F.c,V=F.v,RS=["1998","2002","2005/06","2009/10","2014","2018","2022","2026"],VS=V.dates.map(d=>d.slice(0,4)),BIG=["民主進步黨","中國國民黨","台灣民眾黨"],SHORT=["民進黨","國民黨","民眾黨"],IND=A.parties[0];
 const HEX={"民主進步黨":"#1b8a3c","中國國民黨":"#1d4e9e","台灣民眾黨":"#28a5b5"},col=p=>PREF.party(p,HEX[p]||"#8a8580"),short=p=>p===IND?"無黨籍":SHORT[BIG.indexOf(p)]??p;
 const TI=new Map(F.towns.map((t,i)=>[t[0],i])),county=i=>F.towns[i][0].split("/")[0],full=i=>county(i)+F.towns[i][1],CS=[...new Set(F.towns.map((_,i)=>county(i)))];
-const S={m:"v",y:7,vy:4,c:"",me:null,p:0,dr:7,dc:"",da:0};
+const S={m:"v",y:7,vy:4,c:"",me:null,p:0,dr:7,dc:"",da:0,touched:false};
 const long=i=>V.towns[i][1][4]+V.towns[i][1][5],one=i=>V.towns[i][3][S.vy],ind=c=>A.ind[c][S.y];
 const MODE={
   v:{t:"里長連續 4 屆以上沒有對手",at:[.001,5,10,20],lab:["沒有","不到 5%","5–10%","10–20%","20% 以上"],val:i=>long(i)/V.towns[i][0]*100,tell:i=>`${V.towns[i][0]} 個村里有 ${long(i)} 個連續 4 屆以上沒有對手`},
@@ -136,7 +136,7 @@ const mo=()=>MODE[S.m],bin=v=>v===null?-1:mo().at.filter(e=>v>=e).length,SEQ=()=
 const same=(i,c)=>A.area[i][0]===S.dr&&A.area[i][1]===c,areas=c=>A.area.map((_,i)=>i).filter(i=>same(i,c)),counties=()=>[...new Set(A.area.filter(a=>a[0]===S.dr).map(a=>a[1]))];
 function read(){const q=new URLSearchParams(location.hash.slice(1)),g=k=>q.get(k)||"",d=g("d").split("-"),y=RS.indexOf(g("y")),v=VS.indexOf(g("y"));
   S.m=Object.hasOwn(MODE,g("m"))?g("m"):"v";S.y=S.m==="i"&&y>=0?y:7;S.vy=S.m==="o"&&v>=0?v:4;S.me=TI.get(g("t"))??null;S.c=S.me!==null?county(S.me):CS.includes(g("at"))?g("at"):"";S.p=Math.max(0,["d","k","t"].indexOf(g("p")));
-  S.dr=RS.indexOf(d[0])>=0?RS.indexOf(d[0]):7;const hit=areas(d[1]).find(i=>A.area[i][2]===+d[2]);if(hit===undefined)follow();else{S.dc=d[1];S.da=hit}}
+  S.dr=RS.indexOf(d[0])>=0?RS.indexOf(d[0]):7;const hit=areas(d[1]).find(i=>A.area[i][2]===+d[2]);S.touched=hit!==undefined;if(hit===undefined)follow();else{S.dc=d[1];S.da=hit}}
 function follow(){if(S.me!==null){const i=A.area.findIndex(a=>a[0]===S.dr&&a[5].includes(S.me));if(i>=0){S.dc=A.area[i][1];S.da=i;return}}const cs=counties();S.dc=cs.includes(S.c)?S.c:cs.includes(S.dc)?S.dc:cs[0];S.da=areas(S.dc)[0]}   // 選了鄉鎮，選區跟著換過去
 function save(){PREF.file(S.me===null?"":F.towns[S.me][0],S.me===null?"":full(S.me));if(S.me===null)PREF.at(S.c,true);const q=new URLSearchParams(),a=A.area[S.da];if(S.m!=="v")q.set("m",S.m);if(S.m==="i"&&S.y<7)q.set("y",RS[S.y]);if(S.m==="o"&&S.vy<4)q.set("y",VS[S.vy]);if(S.me!==null)q.set("t",F.towns[S.me][0]);else if(S.c)q.set("at",S.c);if(S.p)q.set("p","dkt"[S.p]);
   if(S.touched)q.set("d",[RS[a[0]],a[1],a[2]].join("-"));const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
