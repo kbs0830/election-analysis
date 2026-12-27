@@ -59,11 +59,11 @@ function card(s){   // → {svg, h, shots:[要另外貼上去的畫布]}
   const col=css(),text=col("--text"),muted=col("--muted"),shots=[];let y=PAD,out="";
   const say=(t,size,color,bold,gap=1.55)=>{for(const l of wrap(t,size,WIDTH-PAD*2,bold)){y+=size*gap;out+=`<text x="${PAD}" y="${y.toFixed(1)}" font-size="${size}" fill="${color}"${bold?' font-weight="600"':""}>${xml(l)}</text>`}};
   say(s.title,38,text,true,1.15);y+=22;
-  const n=s.maps.length,w=(WIDTH-PAD*2-(n-1)*20)/n,ratio=m=>m.svg?(([,,a,b])=>b/a)(m.svg.getAttribute("viewBox").split(/[ ,]+/).map(Number)):m.h/m.w,h=Math.min(1000,Math.max(...s.maps.map(m=>w*ratio(m))));
+  const n=s.maps.length,w=(WIDTH-PAD*2-(n-1)*20)/n,ratio=m=>m.svg?(([,,a,b])=>b/a)(m.svg.getAttribute("viewBox").split(/[ ,]+/).map(Number)):m.h/m.w,h=n?Math.min(1000,Math.max(...s.maps.map(m=>w*ratio(m)))):0;   // 沒有圖的時候只放文字
   if(n>1){y+=22;s.maps.forEach((m,i)=>{out+=`<text x="${PAD+i*(w+20)}" y="${y}" font-size="22" font-weight="600" fill="${text}">${xml(m.title)}</text>`});y+=12}
   s.maps.forEach((m,i)=>{const x=PAD+i*(w+20);out+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${col("--surface")}"/>`;
     if(m.svg)out+=mapSvg(m,x+10,y+10,w-20,h-20,col);else{const k=Math.min(w/m.w,h/m.h);shots.push({m,x:x+(w-m.w*k)/2,y:y+(h-m.h*k)/2,w:m.w*k,h:m.h*k})}});
-  y+=h+14;const L=legend(document.querySelector("#legend"),y,col);out+=L.svg;y=L.y;
+  y+=n?h+14:0;const L=legend(document.querySelector("#legend"),y,col);out+=L.svg;y=L.y;
   if(s.key){const k=s.key.h*1.5;out+=`<svg x="${PAD}" y="${y+16}" width="${s.key.w*1.5}" height="${k}" viewBox="0 0 ${s.key.w} ${s.key.h}">${s.key.body.replace(/var\((--\w+)\)/g,(_,v)=>col(v))}</svg>`;y+=k+24}
   if(s.lines.length){y+=6;for(const l of s.lines)say(l,20,text)}
   if(s.note){y+=6;say(s.note,16,muted)}

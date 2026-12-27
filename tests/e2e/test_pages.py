@@ -1516,6 +1516,18 @@ def test_causal(tab, base, tmp_path):
     clean(p, "軌道通車")
 
 
+@pytest.mark.parametrize("h", ["#m=scm", "#e=airport&m=scm&y=electors", "#e=circular&r=2000"])
+def test_causal_export_without_a_chart(tab, base, tmp_path, h):
+    """沒有圖可以畫的時候，圖卡只放文字，還是要存得下來。"""
+    p = tab()
+    p.goto(base + "causal.html" + h)
+    until(p, "document.querySelectorAll('#sum tr').length===7&&document.querySelector('#ans').textContent.length>10")
+    assert p.locator("#gap").is_hidden()
+    svg = save(p, "svg", tmp_path).read_text(encoding="utf-8")
+    assert not re.search(r"Infinity|NaN", svg) and 200 < int(re.search(r'height="(\d+)"', svg)[1]) < 1000 and p.inner_text("#ans")[:8] in svg
+    assert save(p, "png", tmp_path).stat().st_size > 5000
+
+
 def test_causal_picks_the_line_near_the_town(tab, base):
     """導覽列帶著鄉鎮來，就先看那裡的通車；附近沒有新車站的維持五次合在一起。"""
     p = tab()
