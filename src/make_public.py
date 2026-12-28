@@ -16,6 +16,7 @@ import json
 import re
 import shutil
 import subprocess
+from datetime import date, timedelta
 from urllib.parse import quote
 
 import i18n
@@ -26,6 +27,7 @@ from paths import ROOT
 SITE, DEPLOY = ROOT / "site", ROOT / "deploy"
 URL = "https://election.kbs0830.com/"
 NAME = "台灣選舉地圖"
+REPO = "https://github.com/kbs0830/election-analysis"
 PAGES = {"index.html": "", "twins.html": "twins", "seats.html": "seats", "village.html": "village", "bellwether.html": "bellwether", "flow.html": "flow", "history.html": "history", "model.html": "model", "redraw.html": "redraw", "referendum.html": "referendum", "profile.html": "profile", "catalog.html": "catalog", "local-power.html": "local-power", "stations.html": "stations", "scenario.html": "scenario", "needle.html": "needle", "cliffs.html": "cliffs", "causal.html": "causal"}  # 檔名 → 網址路徑，也是 sitemap 的內容
 CREDIT = ('<br>製作：<a href="https://kbs0830.com">PINGWEI LI（kbs0830.com）</a> · <a href="https://kbs0830.com/tools">其他工具</a> · <a href="https://kbs0830.com/privacy">隱私權</a>'
           # 下面這兩句要跟程式一致，tests/e2e 的 test_privacy_note_is_true 會實際檢查
@@ -275,6 +277,9 @@ def search_files() -> dict[str, bytes]:
     urls = "".join(f"  <url><loc>{URL}{up}{path}</loc>{f'<lastmod>{day[n]}</lastmod>' if day[n] else ''}{alt(path)}</url>\n" for up in ("", "en/") for n, path in PAGES.items())
     return {"robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {URL}sitemap.xml\n".encode(),
             "sitemap.xml": f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n{urls}</urlset>\n'.encode(),
+            # 滑鼠移到站內連結上就先抓那一頁；_headers 的 Speculation-Rules 指到這裡，網頁裡不用放程式
+            "speculation.json": json.dumps({"prefetch": [{"where": {"and": [{"href_matches": "/*"}, *({"not": {"href_matches": f"/*.{x}"}} for x in ("csv", "json", "txt"))]}, "eagerness": "moderate"}]}).encode(),
+            ".well-known/security.txt": f"Contact: {REPO}/issues\nExpires: {date.today() + timedelta(days=365)}T00:00:00Z\nPreferred-Languages: zh-TW, en\nCanonical: {URL}.well-known/security.txt\n".encode(),
             "og.png": (SITE / "og.png").read_bytes(), "og-en.png": (SITE / "og-en.png").read_bytes()}
 
 

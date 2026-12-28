@@ -26,4 +26,10 @@
 .save{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0;font-size:13px;min-height:44px}
 .save button{min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;background:var(--card);color:var(--text);font:inherit;cursor:pointer}
 .save[aria-busy=true] button{opacity:.6}.save span{color:var(--muted)}
+/* 換頁時淡入淡出；瀏覽器不支援、或使用者要求減少動態時就直接換 */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+/* 高對比模式會拿掉背景色：選中的按鈕改用系統的選取色，用底色表示意思的色塊、長條保留原色 */
+@media (forced-colors:active){[aria-pressed=true],[aria-selected=true]{forced-color-adjust:none;background:Highlight!important;border-color:Highlight!important;color:HighlightText!important}
+  [style*=background],.cand .bar,.track,.meter,.meter i{forced-color-adjust:none}}
+@media (prefers-contrast:more){html:root:root{--muted:var(--text);--edge:var(--text)}}
 @media print{.nav,.prefs,.save{display:none}}

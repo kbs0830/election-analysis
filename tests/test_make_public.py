@@ -2,6 +2,7 @@ import copy
 import hashlib
 import json
 import re
+from datetime import UTC, datetime
 
 import pytest
 
@@ -64,6 +65,27 @@ def test_public_page(public):
     assert not (public / "template.html").exists() and (public / "_headers").exists()
     for n in make_public.BASE:  # 一開始就載入的檔也要核對雜湊
         assert re.search(rf'<script src="data/{n}\.js\?v=[^"]+" integrity="sha256-[^"]+"></script>', html)
+
+
+def test_headers(public):
+    """安全標頭、給別人用的檔案、預載規則與 security.txt。"""
+    rules = {}
+    for line in (ROOT / "deploy" / "_headers").read_text(encoding="utf-8").splitlines():
+        if line.startswith("/"):
+            now = rules.setdefault(line.strip(), [])
+        elif line.strip():
+            now.append(line.strip())
+    every = dict(x.split(": ", 1) for x in rules["/*"])
+    assert every["Cross-Origin-Opener-Policy"] == "same-origin" and every["Cross-Origin-Resource-Policy"] == "same-site"
+    assert every["Strict-Transport-Security"].startswith("max-age=31536000") and every["Content-Security-Policy-Report-Only"] == "require-trusted-types-for 'script'"
+    for path in ("/download/*", "/og.png", "/og-en.png"):  # 先拿掉再設，不然兩條規則的值會接在一起
+        assert rules[path] == ["! Cross-Origin-Resource-Policy", "Cross-Origin-Resource-Policy: cross-origin"]
+    assert every["Speculation-Rules"] == '"/speculation.json"' and rules["/speculation.json"] == ["Content-Type: application/speculationrules+json"]
+    assert json.loads((public / "speculation.json").read_text(encoding="utf-8"))["prefetch"][0]["eagerness"] == "moderate"
+    text = (public / ".well-known" / "security.txt").read_text(encoding="utf-8")
+    say = dict(x.split(": ", 1) for x in text.splitlines())
+    left = datetime.fromisoformat(say["Expires"]) - datetime.now(UTC)
+    assert say["Contact"].startswith("https://") and "@" not in text and 360 < left.days <= 365
 
 
 def test_search_and_share(public):

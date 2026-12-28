@@ -1543,6 +1543,34 @@ def test_causal_export_without_a_chart(tab, base, tmp_path, h):
     assert save(p, "png", tmp_path).stat().st_size > 5000
 
 
+@pytest.mark.parametrize("name,pick", [("index.html", "#dsSeg button"), ("cliffs.html", ".tabs button"), ("village.html", "#m button")])
+def test_forced_colors(tab, base, name, pick):
+    """高對比模式：看得出按了哪個鈕，色塊和長條的顏色還在。"""
+    p = tab()
+    p.emulate_media(forced_colors="active")
+    p.goto(base + name)
+    until(p, PAGES.get(name, "cells.length&&document.querySelectorAll('#m button').length>1"))
+    color = "e=>getComputedStyle(e).backgroundColor"
+    on, off = p.locator(pick + "[aria-pressed=true]").first, p.locator(pick + "[aria-pressed=false]").first
+    assert on.evaluate(color) != off.evaluate(color)
+    marks = p.locator("main i[style*=background],main span[style*=background],main .track,main .meter")
+    assert marks.count() and marks.evaluate_all("a=>a.every(e=>getComputedStyle(e).forcedColorAdjust==='none')")
+
+
+def test_view_transition_between_pages(tab, base):
+    """站內換頁有轉場；要求減少動態的人直接換頁。"""
+    p = tab()
+    p.add_init_script("addEventListener('pagereveal',e=>{window.moved=!!e.viewTransition})")
+    for motion, moved in (("no-preference", True), ("reduce", False)):
+        p.emulate_media(reduced_motion=motion)
+        p.goto(base + "seats.html")
+        until(p, PAGES["seats.html"])
+        p.evaluate("()=>{setTimeout(()=>{location.href='model.html'})}")
+        p.wait_for_url("**/model.html*")
+        until(p, PAGES["model.html"])
+        assert p.evaluate("window.moved") is moved, motion
+
+
 def test_causal_picks_the_line_near_the_town(tab, base):
     """導覽列帶著鄉鎮來，就先看那裡的通車；附近沒有新車站的維持五次合在一起。"""
     p = tab()
