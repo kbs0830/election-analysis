@@ -1508,6 +1508,7 @@ def test_personal_vote(tab, base):
     assert 0 < p.locator("#dots circle").count() < before
     p.select_option("#d", "高雄市第3選區")
     assert "李柏毅" in p.inner_text("#ans") and p.locator("#towns tr").count() == 3 and "p=k" in p.url
+    assert "台東" not in p.inner_text("#best") and "花蓮" not in p.inner_text("#best") + p.inner_text("#least")  # 兩張票的選民不同，差距不準
     p.click("#best button >> nth=0")
     assert p.input_value("#p") == "all" and p.input_value("#y") in p.inner_text("#dh") and p.locator("#who tr.me").count() == 1
     p.goto(base + "personal-vote.html#y=1999&p=x&k=9&d=__proto__")

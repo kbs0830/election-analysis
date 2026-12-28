@@ -5,7 +5,7 @@
 - 個人票差＝候選人在選區的得票率 − 所屬政黨在同一批地方的政黨票得票率（百分點）。
 - 12 個鄉鎮市區被切成兩個選區。2024 年用村里政黨票分開（精確，竹北市除外：沒有村里的選區資料）；更早沒有村里政黨票，
   假設同一個鄉鎮市區裡各處的政黨票比例一樣，標成「估計」。誤差拿 2024 年兩種算法比。
-- 區域立委不含原住民選民，政黨票含；兩張票的有效票差很多的選區另外標出來。
+- 區域立委不含原住民選民，政黨票含；政黨票有效票多出一成以上的選區（FAR）只列出來，不進任何統計與排名。
 """
 import csv
 import json
@@ -19,6 +19,7 @@ YEARS = {2008: "2008-01-12", 2012: "2012-01-14", 2016: "2016-01-16", 2020: "2020
 KMT, DPP, NONE = "中國國民黨", "民主進步黨", "無黨籍及未經政黨推薦"
 BIG = (KMT, DPP)
 DRAWS = 2000
+FAR = 1.1  # 政黨票有效票超過區域立委這麼多倍，兩張票的選民差太多（台東、花蓮的原住民選民等），不進統計
 
 
 def rows(folder, theme):
@@ -132,22 +133,27 @@ def place(r):
     return NEW.get(r["county"], r["county"]), tuple(sorted(t[:-1] for t in r["towns"].split("、")))
 
 
+def fair(r):
+    """能拿來統計的選區：兩大黨都有提名，而且兩張票的選民差不多。"""
+    return r["kind"] != "miss" and r["ratio"] <= FAR
+
+
 def add_extra(t):
     """extra＝個人票差再減掉同黨同屆的平均（只算藍綠都有提名的選區），扣掉「小黨沒人選、票往大黨跑」的共同部分。"""
     mean = {}
     for y in YEARS:
         for p in BIG:
-            mean[y, p] = float(np.mean([r["gap"] for r in t if r["year"] == y and r["party"] == p and r["kind"] != "miss"]))
+            mean[y, p] = float(np.mean([r["gap"] for r in t if r["year"] == y and r["party"] == p and fair(r)]))
     for r in t:
-        r["extra"] = r["gap"] - mean[r["year"], r["party"]] if r["party"] in BIG and r["kind"] != "miss" else None
+        r["extra"] = r["gap"] - mean[r["year"], r["party"]] if r["party"] in BIG and fair(r) else None
     return mean
 
 
-def pairs(t):
+def pairs(t, use=fair):
     """只有藍綠各一位（可以有第三人）的選區：(年, 兩黨得票率差, 政黨票差, 現任方向, 分類)。"""
     by = defaultdict(list)
     for r in t:
-        if r["kind"] != "miss" and r["party"] in BIG:
+        if use(r) and r["party"] in BIG:
             by[r["year"], r["district"]].append(r)
     out = []
     for (y, _d), rs in sorted(by.items()):
@@ -189,7 +195,7 @@ def follow(t):
 
 def keep(t):
     """藍綠都有提名的選區裡，其他政黨的候選人（政黨票至少 3%）：留住自己政黨票的幾成。"""
-    return [r for r in t if r["kind"] != "miss" and r["party"] not in BIG and r["list_share"] and r["list_share"] >= 3]
+    return [r for r in t if fair(r) and r["party"] not in BIG and r["list_share"] and r["list_share"] >= 3]
 
 
 def spearman(x, y):
@@ -226,7 +232,7 @@ def stats(t):
     for y in YEARS:
         q = [p for p in ps if p[0] == y]
         a, b = np.array([p[1] for p in q]), np.array([p[2] for p in q])
-        gaps = [np.mean([r["gap"] for r in t if r["year"] == y and r["party"] == p and r["kind"] != "miss"]) for p in BIG]
+        gaps = [np.mean([r["gap"] for r in t if r["year"] == y and r["party"] == p and fair(r)]) for p in BIG]
         years.append({"y": y, "n": len(q), "r2": round(r2(b, a), 3), "ci": boot(lambda i, a=a, b=b: r2(b[i], a[i]), len(q), rng), "gap": [round(float(g), 1) for g in gaps],
                       "inc": round(fit_incumbent(q), 1), "inc_ci": [round(v, 1) for v in boot(lambda i, q=q: fit_incumbent(q, i), len(q), rng)]})
     same, other = follow(t)
@@ -244,7 +250,10 @@ def stats(t):
         bins.append([lo, hi, len(v), *(round(float(q)) for q in np.percentile(v, [25, 50, 75]))])
     rough = {(r["year"], r["district"], r["name"]): r["list_share"] for r in table(exact=False) if r["party"] in BIG and r["estimated"] and r["year"] == 2024}
     err = [abs(r["list_share"] - rough[k]) for r in t if (k := (r["year"], r["district"], r["name"])) in rough and not r["estimated"]]
-    return {"years": years, "n": len(ps), "inc": round(fit_incumbent(ps), 1), "inc_ci": [round(v, 1) for v in boot(lambda i: fit_incumbent(ps, i), len(ps), rng)], "lasting": lasting,
+    every = pairs(t, lambda r: r["kind"] != "miss")
+    wide = [r2([p[2] for p in every if p[0] == y], [p[1] for p in every if p[0] == y]) for y in YEARS]
+    far = [r for r in t if r["rank"] == 1 and r["ratio"] > FAR]
+    return {"every": {"n": len(far), "r2": [round(min(wide), 3), round(max(wide), 3)], "inc": round(fit_incumbent(every), 1)}, "years": years, "n": len(ps), "inc": round(fit_incumbent(ps), 1), "inc_ci": [round(v, 1) for v in boot(lambda i: fit_incumbent(ps, i), len(ps), rng)], "lasting": lasting,
             "keep": {"n": len(ks), "rho": round(rho, 2), "p": round(p, 2), "bins": bins, "median": round(float(np.median([r["share"] / r["list_share"] * 100 for r in ks])))},
             "error": {"n": len(err), "mean": round(float(np.mean(err)), 1), "max": round(max(err), 1)}}
 
@@ -269,7 +278,7 @@ def main():
     dist = {}
     for r in t:
         i = r["info"]
-        d = dist.setdefault((r["year"], r["dist"]), {"y": r["year"], "c": r["county"], "d": r["district"], "k": KINDS.index(r["kind"]), "e": int(r["estimated"]), "m": round(r["margin"], 2), "v": r["total"], "q": round(r["ratio"], 2), "p": [], "no": []})
+        d = dist.setdefault((r["year"], r["dist"]), {"y": r["year"], "c": r["county"], "d": r["district"], "k": KINDS.index(r["kind"]), "e": int(r["estimated"]), "m": round(r["margin"], 2), "v": r["total"], "q": round(r["ratio"], 2), "u": int(r["ratio"] > FAR), "p": [], "no": []})
         d["p"].append([r["name"], parties.index(r["party"]), r["votes"], None if r["list_share"] is None else round(r["list_share"], 2), x1(r["extra"]), int(r["won"]), int(r["incumbent"])])
         d["no"].append((r["cand_no"], r["party"], r["list_share"] is not None))
     for (y, d), out in dist.items():

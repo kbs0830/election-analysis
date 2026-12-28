@@ -25,7 +25,7 @@ def test_every_district():
 
 
 def test_kinds_and_average():
-    """有大黨沒提名的選區不算同黨平均；其他選區裡，每屆每黨的平均剛好是 0。"""
+    """有大黨沒提名、或兩張票選民差太多的選區不算同黨平均；其他選區裡，每屆每黨的平均剛好是 0。"""
     extra = defaultdict(list)
     for d in D["dist"]:
         who = [p[1] for p in d["p"]]
@@ -36,10 +36,16 @@ def test_kinds_and_average():
             assert sum(p[2] / d["v"] * 100 - p[3] for p in (a, b)) == pytest.approx((100 - a[3] - b[3]) - rest / d["v"] * 100, abs=.02)
             assert all(p[2] / d["v"] < .1 for p in d["p"] if p is not a and p is not b)
         for p in d["p"]:
-            assert (p[4] is not None) == (d["k"] != 2 and p[1] in (KMT, DPP))
+            assert (p[4] is not None) == (d["k"] != 2 and not d["u"] and p[1] in (KMT, DPP))
             if p[4] is not None:
                 extra[d["y"], p[1]].append(p[4])
     assert len(extra) == 10 and all(abs(np.mean(v)) < .06 for v in extra.values())
+
+
+def test_unlike_electorates_are_left_out():
+    """台東、花蓮每一屆都要排除：政黨票含原住民選民，區域立委不含。"""
+    out = {(d["y"], d["d"]) for d in D["dist"] if d["u"]}
+    assert {(y, c) for y in m.YEARS for c in ("台東縣", "花蓮縣")} <= out and len(out) == D["stats"]["every"]["n"] < 20
 
 
 def test_csv_matches_page():
