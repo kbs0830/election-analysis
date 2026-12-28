@@ -84,6 +84,7 @@ def test_headers(public):
     assert every["Strict-Transport-Security"].startswith("max-age=31536000") and every["Content-Security-Policy-Report-Only"] == "require-trusted-types-for 'script'"
     for path in ("/download/*", "/og.png", "/og-en.png"):  # 先拿掉再設，不然兩條規則的值會接在一起
         assert rules[path] == ["! Cross-Origin-Resource-Policy", "Cross-Origin-Resource-Policy: cross-origin"]
+    assert rules["/llms.txt"] == rules["/en/llms.txt"] == ["Content-Type: text/plain; charset=utf-8"]  # 沒寫編碼，瀏覽器會照系統語言猜
     assert every["Speculation-Rules"] == '"/speculation.json"' and rules["/speculation.json"] == ["Content-Type: application/speculationrules+json"]
     assert json.loads((public / "speculation.json").read_text(encoding="utf-8"))["prefetch"][0]["eagerness"] == "moderate"
     text = (public / ".well-known" / "security.txt").read_text(encoding="utf-8")
