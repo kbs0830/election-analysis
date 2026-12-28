@@ -41,9 +41,9 @@ AFTER: dict[str, tuple[str, ...]] = {
     "build_twins": ("cartogram",), "trajectory": ("cartogram", "admin_history"), "bym2": ("cartogram",), "build_referendum": ("cartogram",), "build_local": ("cartogram",),
     "build_station": ("cartogram",), "build_scenario": ("cartogram", "build_seats"), "build_needle": (),
     "build_village_lisa": ("build_village_geo",), "build_village_site": ("build_village_geo", "build_village_lisa", "cartogram"),
-    "build_cliffs": ("build_village_geo", "cartogram"), "build_causal": ("cartogram",), "build_personal": (),
+    "build_cliffs": ("build_village_geo", "cartogram"), "build_causal": ("cartogram",), "build_personal": (), "build_turf": ("build_village_geo",),
     "build_bellwether": ("build_village_site", "cartogram"), "build_flow": ("build_village_site", "cartogram"),
-    "build_profile": ("admin_history", "build_village_site", "build_twins", "build_bellwether", "build_flow", "trajectory", "bym2", "build_referendum", "build_personal"),
+    "build_profile": ("admin_history", "build_village_site", "build_twins", "build_bellwether", "build_flow", "trajectory", "bym2", "build_referendum", "build_personal", "build_turf"),
 }
 AFTER["export_json"] = tuple(AFTER)  # 最後自己跑：它用 git status 記下有沒有還沒提交的修改，別支寫檔寫到一半會被當成修改
 
@@ -187,7 +187,7 @@ def main() -> int:
     if (PROCESSED.parent / "raw" / "village_geo").exists():  # 村里界約 50 MB，要先手動跑 fetch_village_map.py
         todo = ["build_village_geo", "build_village_lisa", "admin_history", "build_village_site", "build_flow", "build_bellwether", *todo, "trajectory"]
     if not stale_demographics(PROCESSED / "demographics.csv"):  # 沒有原住民、遷徙的原始檔時少這幾欄，社經模型頁就沿用舊的
-        todo += ["build_needle", *(["build_causal"] if all(f.exists() for f in ages) else []), "build_cliffs", "bym2", "build_referendum", "build_local", "build_station", "build_scenario", "build_personal", "build_profile"]
+        todo += ["build_needle", *(["build_causal"] if all(f.exists() for f in ages) else []), "build_cliffs", "bym2", "build_referendum", "build_local", "build_station", "build_scenario", "build_personal", "build_turf", "build_profile"]
     run_all([*todo, "export_json"], a.jobs)
     if not a.no_validate:
         run("validate")

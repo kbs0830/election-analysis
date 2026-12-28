@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>得票集中度 · 誰的票靠一個地方</title>
+<meta name="description" content="2010 到 2026 年五屆區域議員、2008 到 2024 年五屆區域立委，看每位候選人的票是集中在一兩個鄉鎮市區，還是到處都有；同黨候選人有沒有各守一塊；離最強的里愈遠，票掉多快。資料：中央選舉委員會。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:28px 0 6px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{min-height:44px;border:1px solid var(--edge);border-radius:999px;background:var(--card);padding:0 14px;font-size:14.5px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px 24px}
+.sets label{display:grid;gap:2px;font-size:14px}.sets b{font-variant-numeric:tabular-nums}
+.sets input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--accent)}
+.sets select{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;width:100%}
+.sets .check{display:flex;gap:8px;align-items:center;min-height:44px}.check input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px}
+.ans{font-size:17px;min-height:3.4em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}svg text{font:13px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.card{background:var(--surface);border-radius:10px;padding:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-size:13px}tr:first-child th{border-top:0}td.big{font-weight:600}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.reset{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.bar .sets{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}td.w{white-space:normal;min-width:9em}#mech th,#mech td{white-space:normal}
+td button{border:0;background:none;color:var(--accent);font:inherit;text-align:left;text-decoration:underline;padding:4px 0;min-height:28px;cursor:pointer}
+tr.me td{background:var(--card);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.card svg text{font-size:13px;fill:var(--text)}.card svg text.m{fill:var(--muted)}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="theme.css">
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <nav class="nav" aria-label="全站"><button aria-expanded="false" aria-controls="nav-all"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.2h12v1.6H2zM2 7.2h12v1.6H2zM2 11.2h12v1.6H2z"/></svg>選單</button><div id="nav-all"><div><button aria-expanded="false" aria-controls="nav-0">地圖</button><b>地圖</b><ul id="nav-0"><li><a href="index.html">全台與鄉鎮<small>縣市長、總統、立委、公投、議員</small></a></li><li><a href="village.html">村里地圖<small>里長選舉與 2012–2024 總統</small></a></li><li><a href="stations.html">投開票所<small>同一個里，隔壁投票所差多少</small></a></li><li><a href="cliffs.html">政治斷崖<small>只隔一條村里界，選舉結果差很多的地方</small></a></li><li><a href="causal.html">軌道通車<small>新車站開了，附近的選票有沒有變</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-1">地方</button><b>地方</b><ul id="nav-1"><li><a href="profile.html">鄉鎮選舉檔案<small>一頁看完一個地方，可以列印</small></a></li><li><a href="history.html">三十年走勢<small>哪一屆開始轉向</small></a></li><li><a href="flow.html">票去哪了<small>沒出來投，還是改投別人</small></a></li><li><a href="twins.html">投票雙胞胎<small>跟你家投票最像的鄉鎮</small></a></li><li><a href="bellwether.html">選舉章魚哥<small>哪裡最像全國</small></a></li><li><a href="local-power.html">地方政治<small>議員配票、婦女名額、里長對手</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-2">選制</button><b>選制</b><ul id="nav-2"><li><a href="seats.html">國會席次模擬<small>換選舉制度，席次差多少</small></a></li><li><a href="personal-vote.html">候選人個人票<small>比自己政黨多拿或少拿幾點</small></a></li><li><a href="turf.html" aria-current="page">得票集中度<small>誰的票靠一個地方，誰到處都有</small></a></li><li><a href="scenario.html">情境沙盤<small>支持度變幾個百分點，誰會過半</small></a></li><li><a href="needle.html">開票之夜重播<small>只開 5% 的票，看得出誰會贏嗎</small></a></li><li><a href="redraw.html">六都 48 席重畫<small>現在的選區跟隨機畫的比</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-3">議題與資料</button><b>議題與資料</b><ul id="nav-3"><li><a href="referendum.html">23 案公投<small>哪些只是藍綠對決</small></a></li><li><a href="model.html">社經條件能解釋多少<small>人口條件與鄰居的影響</small></a></li><li><a href="catalog.html">開放資料目錄<small>下載 CSV 與引用格式</small></a></li></ul></div></div></nav>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>得票集中度</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">有人的票幾乎都來自一個鄉鎮市區，有人到哪裡都差不多。集中度就是：要把這個人幾成的票搬到別的鄉鎮市區，分布才會跟全部選票一樣。0% 代表到處一樣。</p>
+  <p class="ans" id="main"></p>
+  <div class="bar"><div class="sets">
+    <label>哪種選舉<select id="t"><option value="T">區域議員</option><option value="L">區域立委</option></select></label>
+    <label>哪一屆<select id="y"></select></label>
+    <label>看哪一區<select id="d"></select></label>
+  </div></div>
+  <p class="ans" id="ans" aria-live="polite"></p>
+  <div class="grid">
+    <section>
+      <h2 style="margin-top:0" id="h"></h2>
+      <div class="card"><svg id="dots" role="img"></svg></div>
+      <p class="note">一個點是一位候選人，愈右邊票愈集中。點一下就看那一區。上下錯開只是為了不要疊在一起。只列有 3 個以上鄉鎮市區的選區、得票率 3% 以上的候選人。</p>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
+    </section>
+    <section>
+      <h2 style="margin-top:0" id="dh"></h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="每位候選人的票從哪裡來"><table id="heat"></table></div>
+      <p class="note">每一列加起來是 100%：這位候選人的票有幾成來自那個鄉鎮市區。顏色愈深，比「全部選票」那一列高愈多。同黨的排在一起，方便看有沒有各守一塊。</p>
+      <p id="pairs"></p>
+    </section>
+  </div>
+  <h2>議員的票比立委集中很多</h2>
+  <p id="sizesay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="鄉鎮市區數相同時的集中度"><table id="size"></table></div>
+  <p class="note">表裡是中位數，括號是中間一半的人。鄉鎮市區愈多，愈容易算出集中，所以分開比。</p>
+  <p id="evensay"></p>
+  <h2>同黨候選人會各守一塊嗎？</h2>
+  <p id="samesay"></p>
+  <h2>票集中的人比較容易當選嗎？</h2>
+  <p id="wonsay"></p>
+  <h2>哪個政黨的票比較集中？</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="各政黨候選人的集中度"><table id="party"></table></div>
+  <p class="note" id="partynote"></p>
+  <h2>離最強的里愈遠，票掉多快？</h2>
+  <p id="farsay"></p>
+  <div class="grid">
+    <section><div class="sets"><label>2024 年六都立委候選人<select id="n"></select></label></div><div class="card" style="margin-top:8px"><svg id="near" role="img"></svg></div><p class="note" id="nearnote"></p></section>
+    <section><div class="scroll" tabindex="0" role="region" aria-label="離最強的里每一圈平均多幾點"><table id="rings"></table></div><p class="note">最強的那個里自己不算，不然一定會高。「隨便挑一個里」是把起點換成隨機的里，重做 200 次，95% 落在這個範圍。</p></section>
+  </div>
+  <h2>這些數字是怎麼算的</h2>
+  <p class="note"><b>資料</b>：區域議員是 2009／2010、2014、2018、2022、2026 年五屆，區域立委是 2008 到 2024 年五屆。原住民選區沒有鄉鎮市區的候選人得票，沒有算。更早的議員選舉有幾個縣市缺鄉鎮市區的得票，也沒有算。<br>
+  <b>集中度</b>：候選人的票在各鄉鎮市區的比例，跟全部有效票的比例相減，取絕對值加起來除以 2。只用同一張選票，沒有兩張票選民不同的問題。下載檔另外附 KL 散度，兩種算法排出來的順序差不多。<br>
+  <b>重疊</b>：兩位候選人的票在各鄉鎮市區的比例，取比較小的加起來。0% 是完全分開，100% 是完全一樣。<br>
+  <b>離最強的里多遠</b>：每個里先算候選人得票率減自己政黨的政黨票，再把國民黨和民進黨兩位候選人相減、除以 2。小黨支持者多的里，兩邊都會比政黨票高，相減才會消掉。距離是里的中心點之間的直線。政黨票含原住民選民，區域立委不含，所以兩張票的有效票差一成以上的里不算。<span id="left"></span></p>
+  <p class="note">限制：這裡只知道票從哪裡來，不知道為什麼。資料裡沒有候選人的戶籍或出生地，所以「最強的里」不一定是故鄉，也看不出有沒有樁腳。縣市長選舉是全縣市一起選，跟議員、立委的選區大小差太多，沒有放進來比。</p>
+  <footer>核對：每位候選人各鄉鎮市區的票加起來，等於中選會公布的選區總票數。<br>資料：中央選舉委員會選舉資料庫。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，只呈現資料，非官方公告。</footer>
+</main>
+<script src="turf-data.js"></script>
+<script>
+if(!window.TURF){document.getElementById("ans").innerHTML='資料載入失敗。<button class="reset" data-reload>重新整理</button>';throw new Error("turf-data.js")}
+const $=s=>document.querySelector(s),F=window.TURF,T=F.stats,HEX={"中國國民黨":"#1d4e9e","民主進步黨":"#1b8a3c"},NAME={"中國國民黨":"國民黨","民主進步黨":"民進黨","台灣民眾黨":"民眾黨","無黨籍及未經政黨推薦":"無黨籍"},BASE={t:"T",y:"2026",d:"",n:"0"},S={...BASE};
+/* 選區 {k 議員T/立委L,y 年,c 縣市,no 選區,s 應選,u 鄉鎮,v 各鄉鎮有效票,p 候選人 [姓名,政黨,[各鄉鎮得票],得票率,集中度,當選,現任],d 選區名} */
+const D=F.dist.map(q=>({k:q[0],y:q[1],c:q[2],no:q[3],s:q[4],u:q[5],v:q[6],p:q[7],d:q[8]}));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),sg=(x,d=1)=>(Math.abs(x)<.5/10**d?"":x>0?"+":"−")+Math.abs(x).toFixed(d),party=j=>NAME[F.parties[j]]??F.parties[j],col=j=>HEX[F.parties[j]]?PREF.party(F.parties[j],HEX[F.parties[j]]):PREF.nocmp,sum=a=>a.reduce((x,y)=>x+y,0),opt=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`;
+const years=()=>[...new Set(D.filter(d=>d.k===S.t).map(d=>d.y))].sort((a,b)=>b-a),here=()=>D.filter(d=>d.k===S.t&&d.y===+S.y).sort((a,b)=>a.c===b.c?a.no-b.no:a.c.localeCompare(b.c,"zh-Hant")),one=()=>here().find(d=>d.d===S.d),group=j=>({"中國國民黨":0,"民主進步黨":1,"無黨籍及未經政黨推薦":3})[F.parties[j]]??2,GN=["國民黨","民進黨","其他政黨","無黨籍"];
+function dots(L){const s=$("#dots"),W=Math.max(270,s.clientWidth||520),h=84,l=74,r=14,H=h*4+46,X=80,x=v=>l+(W-l-r)*Math.min(v,X)/X;let o="";
+  for(let v=0;v<=X;v+=20)o+=`<line x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="6" y2="${h*4+4}" stroke="var(--edge)" stroke-width=".6"/><text class="m" x="${x(v).toFixed(1)}" y="${h*4+22}" text-anchor="middle">${v}%</text>`;
+  o+=`<text x="${((l+W-r)/2).toFixed(1)}" y="${H-4}" text-anchor="middle">集中度</text>`;
+  for(let g=0;g<4;g++){const P=L.flatMap(d=>d.p.filter(p=>group(p[1])===g).map(p=>({d,p}))).sort((a,b)=>a.p[4]-b.p[4]),mid=g*h+h/2+4,used=[];o+=`<text x="0" y="${mid+4}">${GN[g]}</text>`;
+    const at=P.map(({d,p})=>{const cx=x(p[4]);let k=0;for(;k<9;k++){const y=mid+(k%2?-1:1)*Math.ceil(k/2)*8;if(!used.some(q=>q[1]===y&&Math.abs(q[0]-cx)<8)){used.push([cx,y]);return{d,p,cx,y}}}return{d,p,cx,y:mid}});
+    o+=at.sort((a,b)=>(a.d.d===S.d?1:0)-(b.d.d===S.d?1:0)).map(({d,p,cx,y})=>{const me=d.d===S.d;return`<circle data-d="${esc(d.d)}" cx="${cx.toFixed(1)}" cy="${y}" r="${me?7:4.5}" fill="${col(p[1])}" fill-opacity="${me||!S.d?.85:.3}" stroke="${me?"var(--text)":"var(--surface)"}" stroke-width="${me?2.5:1}"><title>${esc(d.d)} ${esc(p[0])}：${p[4].toFixed(1)}%</title></circle>`}).join("")}
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o;s.setAttribute("aria-label",`${S.y} 年 ${sum(L.map(d=>d.p.length))} 位候選人的得票集中度，依政黨分成四排`)}
+const overlap=(a,b)=>{const A=sum(a),B=sum(b);return sum(a.map((v,i)=>Math.min(v/A,b[i]/B)))*100};
+function area(){const d=one(),box=$("#dh").parentElement;box.hidden=!d;if(!d)return;$("#dh").textContent=`${d.y} ${d.d}`;
+  const V=sum(d.v),P=[...d.p].sort((a,b)=>group(a[1])-group(b[1])||a[1]-b[1]||b[3]-a[3]);
+  $("#heat").innerHTML=`<tr><th>候選人</th>${d.u.map(u=>`<th>${esc(u)}</th>`).join("")}<th>集中度</th></tr><tr class="me"><td>全部選票</td>${d.v.map(v=>`<td>${Math.round(v/V*100)}%</td>`).join("")}<td>—</td></tr>`+P.map(p=>{const A=sum(p[2]);return`<tr><td class="w"><i class="dot" style="background:${col(p[1])}"></i>${esc(p[0])}（${esc(party(p[1]))}）${p[5]?"當選":""}</td>${p[2].map((v,i)=>{const g=v/A-d.v[i]/V;return`<td style="background:color-mix(in srgb,var(--accent) ${Math.round(Math.max(0,Math.min(1,g/.5))*45)}%,transparent)">${Math.round(v/A*100)}%</td>`}).join("")}<td class="big">${p[4].toFixed(1)}%</td></tr>`}).join("");
+  const Q=P.flatMap((a,i)=>P.slice(i+1).filter(b=>b[1]===a[1]&&group(a[1])!==3).map(b=>[a,b,overlap(a[2],b[2])])).sort((a,b)=>a[2]-b[2]);
+  $("#pairs").innerHTML=Q.length?`同黨裡最分開的一對是${esc(Q[0][0][0])}和${esc(Q[0][1][0])}（${esc(party(Q[0][0][1]))}），票的分布重疊 <b>${Math.round(Q[0][2])}%</b>。`:"這一區沒有同黨的兩位候選人可以比。"}
+function near(){const c=F.near[+S.n],s=$("#near"),W=Math.max(270,s.clientWidth||520),H=300,l=44,r=14,t=26,b=42,X=Math.max(4,Math.ceil(Math.max(...c[5].map(q=>q[1])))),lo=Math.min(-5,Math.floor(Math.min(...c[5].map(q=>q[2])))),hi=Math.max(5,Math.ceil(Math.max(...c[5].map(q=>q[2])))),x=v=>l+(W-l-r)*v/X,y=v=>t+(H-t-b)*(hi-v)/(hi-lo);let o="";
+  for(const v of[...new Set([lo,0,hi])])o+=`<line x1="${l}" x2="${W-r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--edge)" stroke-width="${v?.6:1.8}"/><text class="m" x="${l-6}" y="${(y(v)+4).toFixed(1)}" text-anchor="end">${sg(v,0)}</text>`;
+  for(const v of[0,X/2,X])o+=`<text class="m" x="${x(v).toFixed(1)}" y="${H-b+18}" text-anchor="${v===X?"end":"middle"}">${v}</text>`;
+  o+=`<text x="4" y="14">比自己的平均多幾點</text><text x="${((l+W-r)/2).toFixed(1)}" y="${H-6}" text-anchor="middle">離最強的里幾公里</text>`+c[5].map(q=>`<circle cx="${x(q[1]).toFixed(1)}" cy="${y(q[2]).toFixed(1)}" r="${q[1]?4.5:8}" fill="${col(c[2])}" fill-opacity=".6" stroke="${q[1]?"var(--surface)":"var(--text)"}"><title>${esc(q[0])}：${sg(q[2])} 點</title></circle>`).join("");
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o;s.setAttribute("aria-label",`${c[1]}在 ${c[5].length} 個里比自己的平均多幾點，依離最強的里的距離排`);
+  $("#nearnote").textContent=`${c[0]}，${c[1]}（${party(c[2])}）。最強的里是${c[4]}，畫得比較大。一個點是一個里。`}
+function draw(){const Y=years();if(!Y.includes(+S.y))S.y=String(Y[0]);if(S.d&&!one())S.d="";$("#y").innerHTML=Y.map(y=>`<option value="${y}">${y}</option>`).join("");$("#d").innerHTML=opt("","選一個選區")+here().map(d=>opt(d.d,d.d)).join("");for(const k in S)$("#"+k).value=S[k];
+  const L=here(),d=one(),all=L.flatMap(d=>d.p.map(p=>({d,p}))).sort((a,b)=>b.p[4]-a.p[4]);$("#h").textContent=S.t==="T"?`${S.y} 年區域議員候選人的集中度`:`${S.y} 年區域立委候選人的集中度`;
+  if(d){const p=[...d.p].sort((a,b)=>b[4]-a[4])[0],A=sum(p[2]),i=p[2].indexOf(Math.max(...p[2]));$("#ans").innerHTML=`${d.y} 年${esc(d.d)}，票最集中的是${esc(p[0])}（${esc(party(p[1]))}）：<b>${Math.round(p[2][i]/A*100)}%</b> 的票來自${esc(d.u[i])}，那裡只占全區選票的 ${Math.round(d.v[i]/sum(d.v)*100)}%。`}
+  else{const{d:e,p}=all[0];$("#ans").innerHTML=`圖上 ${all.length} 位候選人，一般的集中度是 <b>${all[all.length>>1].p[4].toFixed(1)}%</b>。最高的是${esc(e.d)}的${esc(p[0])}（${esc(party(p[1]))}），${p[4].toFixed(1)}%。`}
+  dots(L);area();near();save()}
+function still(){const cell=q=>q&&q[1]?`${q[1][1].toFixed(1)}%（${q[1][0].toFixed(1)}–${q[1][2].toFixed(1)}）`:"—",[t3,t4]=T.size,[wt,wl]=[T.won.T1,T.won.L],zero=c=>c[0]<=0&&c[1]>=0,R=T.rings,E=T.even[1],o=T.inside,a=T.again;
+  $("#main").innerHTML=`<b>選舉制度差很多。</b>一樣是 4 個鄉鎮市區的選區，選好幾席的議員，集中度一般是 ${t4[1][1][1].toFixed(1)}%；只選一席的立委是 ${t4[3][1][1].toFixed(1)}%，只選一席的議員也只有 ${t4[2][1][1].toFixed(1)}%。`;
+  $("#sizesay").innerHTML=`選好幾席時，只要抓住一部分人就能當選；只選一席時，要拿到全區最多票。只選一席的議員很少（${T.n.S[1]} 位候選人），但數字跟立委接近，比較像是制度的差別，不是議員和立委的差別。`;
+  $("#size").innerHTML=`<tr><th>選區有幾個鄉鎮市區</th><th>議員，選好幾席</th><th>議員，只選一席</th><th>立委，只選一席</th></tr>`+T.size.map(q=>`<tr><td>${q[0]==="6+"?"6 個以上":q[0]+" 個"}</td><td>${cell(q[1])}</td><td>${cell(q[2])}</td><td>${cell(q[3])}</td></tr>`).join("");
+  $("#evensay").innerHTML=`得票率高的人本來就比較難集中。只比得票率 ${E[0]}% 到 ${E[1]}% 的候選人，議員還是比較高：<b>${E[2][1][1].toFixed(1)}%</b> 對 <b>${E[3][1][1].toFixed(1)}%</b>。`;
+  $("#samesay").innerHTML=`<b>平均來說只有一點點。</b>在同一個選區裡，同黨兩位候選人的重疊，比不同黨的平均少 ${Math.abs(o[1]).toFixed(1)} 點（95% 區間 ${Math.abs(o[2][1]).toFixed(1)} 到 ${Math.abs(o[2][0]).toFixed(1)} 點，${o[0]} 個選區）。有些選區分得很開，可以在上面選一區看；整體不是每一區都這樣。`;
+  $("#wonsay").innerHTML=`<b>議員看不出來。</b>同一區、同一黨裡，當選人的集中度比落選的${wt[1]>=0?"高":"低"} ${Math.abs(wt[1]).toFixed(1)} 點，95% 區間（${sg(wt[2][0])} 到 ${sg(wt[2][1])}）${zero(wt[2])?"包含 0":"不包含 0"}。當選人四年後在同一縣市再選，連任的 ${a[0]} 人平均 ${a[2].toFixed(1)}%，落選的 ${a[1]} 人 ${a[3].toFixed(1)}%，也分不出來。<br>立委當選人比落選的低 ${Math.abs(wl[1]).toFixed(1)} 點，但這有一部分是算法造成的：票拿得多，分布自然會接近全部選票。`;
+  $("#party").innerHTML=`<tr><th>政黨</th><th>議員候選人</th><th>集中度</th><th>立委候選人</th><th>集中度</th></tr>`+T.party.map(q=>`<tr><td>${esc(NAME[q[0]]??q[0])}</td><td>${q[1][0]}</td><td>${cell(q[1])}</td><td>${q[2][0]}</td><td>${cell(q[2])}</td></tr>`).join("");
+  $("#partynote").textContent=`民眾黨和時代力量的議員候選人比較平均，但各只有 ${T.party[2][1][0]} 和 ${T.party[3][1][0]} 位，人數太少，不能直接說是政黨的差別。`;
+  $("#farsay").innerHTML=`<b>最強的里附近，票也比較多，但差距不大。</b>1 公里內平均多 ${R[0][3].toFixed(1)} 點，3 到 5 公里剩 ${R[3][3].toFixed(1)} 點，再遠就沒有了。整區都很平均的候選人也算在裡面，所以這是平均，不是每個人都這樣。`;
+  $("#rings").innerHTML=`<tr><th>離最強的里</th><th>候選人</th><th>平均多幾點</th><th>隨便挑一個里</th></tr>`+R.map(q=>`<tr><td>${q[1]>=100?`${q[0]} 公里以上`:`${q[0]}–${q[1]} 公里`}</td><td>${q[2]}</td><td class="big">${sg(q[3])}</td><td>${sg(q[4][0])} 到 ${sg(q[4][1])}</td></tr>`).join("");
+  $("#left").textContent=`有大黨沒提名、或這種里太多的選區整區不算：${T.left.join("、")}。`;
+  $("#n").innerHTML=F.near.map((c,i)=>opt(i,`${c[0]} ${c[1]}（${party(c[2])}）`)).join("")}
+function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}const g=k=>q.get(k)||"";S.t=g("t")==="L"?"L":"T";S.y=years().includes(+g("y"))?g("y"):String(years()[0]);S.d=here().some(d=>d.d===g("d"))?g("d"):"";S.n=/^\d+$/.test(g("n"))&&F.near[+g("n")]?String(+g("n")):"0";
+  const [c,t]=g("at").split("/");if(!g("d")&&t)S.d=here().find(d=>d.c===c&&d.u.some(u=>u.slice(0,-1)===t||u===t))?.d??""}
+function save(){const q=new URLSearchParams();if(S.t!=="T")q.set("t",S.t);if(+S.y!==years()[0])q.set("y",S.y);if(S.d)q.set("d",S.d);if(S.n!=="0")q.set("n",S.n);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+for(const k in S)$("#"+k).onchange=e=>{S[k]=e.target.value;draw()};
+$("#dots").onclick=e=>{const c=e.target.closest("[data-d]");if(c){S.d=c.dataset.d;draw()}};
+function exportSpec(){const rows=here().flatMap(d=>d.p.map(p=>{const i=p[2].indexOf(Math.max(...p[2]));return[d.y,d.d,d.s,p[0],F.parties[p[1]],sum(p[2]),p[3],p[4],d.u[i],+(p[2][i]/sum(p[2])*100).toFixed(1),p[5]?"是":"否"]}));
+  return{file:`得票集中度-${S.t==="T"?"區域議員":"區域立委"}-${S.y}`,title:$("#h").textContent,maps:[{title:"每位候選人的集中度",svg:$("#dots"),whole:true}],lines:[$("#ans").textContent],note:"集中度是要搬走幾成的票，分布才會跟全部選票一樣；0% 代表到處一樣。",source:"中央選舉委員會。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+    table:{cols:[["年","西元"],["選區","當時的名稱"],["應選","席"],["候選人","姓名"],["政黨","推薦政黨"],["得票","張"],["得票率","%"],["集中度","%，0 是到處一樣"],["票最多的鄉鎮市區","這位候選人得票最多的地方"],["票最多處占比","%，占這位候選人得票"],["當選","是或否"]],rows}}}
+let width=innerWidth;addEventListener("resize",()=>{if(width!==innerWidth){width=innerWidth;draw()}});document.addEventListener("prefs",draw);addEventListener("hashchange",()=>{read();draw()});still();read();draw();
+</script>
+</body>
+</html>

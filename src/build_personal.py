@@ -13,13 +13,13 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
+import electorate
 from paths import PROCESSED, RAW, ROOT
 
 YEARS = {2008: "2008-01-12", 2012: "2012-01-14", 2016: "2016-01-16", 2020: "2020-01-11", 2024: "2024-01-13"}
 KMT, DPP, NONE = "中國國民黨", "民主進步黨", "無黨籍及未經政黨推薦"
 BIG = (KMT, DPP)
 DRAWS = 2000
-FAR = 1.1  # 政黨票有效票超過區域立委這麼多倍，兩張票的選民差太多（台東、花蓮的原住民選民等），不進統計
 
 
 def rows(folder, theme):
@@ -135,7 +135,7 @@ def place(r):
 
 def fair(r):
     """能拿來統計的選區：兩大黨都有提名，而且兩張票的選民差不多。"""
-    return r["kind"] != "miss" and r["ratio"] <= FAR
+    return r["kind"] != "miss" and electorate.alike(r["ratio"], 1)
 
 
 def add_extra(t):
@@ -252,7 +252,7 @@ def stats(t):
     err = [abs(r["list_share"] - rough[k]) for r in t if (k := (r["year"], r["district"], r["name"])) in rough and not r["estimated"]]
     every = pairs(t, lambda r: r["kind"] != "miss")
     wide = [r2([p[2] for p in every if p[0] == y], [p[1] for p in every if p[0] == y]) for y in YEARS]
-    far = [r for r in t if r["rank"] == 1 and r["ratio"] > FAR]
+    far = [r for r in t if r["rank"] == 1 and not electorate.alike(r["ratio"], 1)]
     return {"every": {"n": len(far), "r2": [round(min(wide), 3), round(max(wide), 3)], "inc": round(fit_incumbent(every), 1)}, "years": years, "n": len(ps), "inc": round(fit_incumbent(ps), 1), "inc_ci": [round(v, 1) for v in boot(lambda i: fit_incumbent(ps, i), len(ps), rng)], "lasting": lasting,
             "keep": {"n": len(ks), "rho": round(rho, 2), "p": round(p, 2), "bins": bins, "median": round(float(np.median([r["share"] / r["list_share"] * 100 for r in ks])))},
             "error": {"n": len(err), "mean": round(float(np.mean(err)), 1), "max": round(max(err), 1)}}
@@ -272,13 +272,13 @@ TYPE = {"duel": "兩大黨對決", "third": "兩大黨都有人選，另有人�
 def main():
     t = table()
     add_extra(t)
-    parties = sorted({r["party"] for r in t}, key=lambda p: (p not in BIG, -sum(r["party"] == p for r in t)))
+    parties = sorted({r["party"] for r in t}, key=lambda p: (p not in BIG, -sum(r["party"] == p for r in t), p))
     x1 = lambda v: None if v is None else round(v, 1)  # noqa: E731
     votes = {y: town_votes(y) for y in YEARS}
     dist = {}
     for r in t:
         i = r["info"]
-        d = dist.setdefault((r["year"], r["dist"]), {"y": r["year"], "c": r["county"], "d": r["district"], "k": KINDS.index(r["kind"]), "e": int(r["estimated"]), "m": round(r["margin"], 2), "v": r["total"], "q": round(r["ratio"], 2), "u": int(r["ratio"] > FAR), "p": [], "no": []})
+        d = dist.setdefault((r["year"], r["dist"]), {"y": r["year"], "c": r["county"], "d": r["district"], "k": KINDS.index(r["kind"]), "e": int(r["estimated"]), "m": round(r["margin"], 2), "v": r["total"], "q": round(r["ratio"], 2), "u": int(not electorate.alike(r["ratio"], 1)), "p": [], "no": []})
         d["p"].append([r["name"], parties.index(r["party"]), r["votes"], None if r["list_share"] is None else round(r["list_share"], 2), x1(r["extra"]), int(r["won"]), int(r["incumbent"])])
         d["no"].append((r["cand_no"], r["party"], r["list_share"] is not None))
     for (y, d), out in dist.items():
