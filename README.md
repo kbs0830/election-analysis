@@ -124,7 +124,7 @@ node src\og_image.mjs
 測試（合成資料，不需要下載任何東西；GitHub Actions 也跑同一組）：
 
 ```powershell
-.venv\Scripts\pip install -r requirements-dev.txt
+.venv\Scripts\pip install --require-hashes -r requirements-dev.lock   # 跟 CI 同一批版本；改了 requirements*.txt 要跑 src\lock.py 重新產生
 .venv\Scripts\python -m ruff check src tests
 .venv\Scripts\python src/check_js.py         # 網頁程式的型別檢查（TypeScript，要有 Node；約 8 秒）
 .venv\Scripts\python -m pytest -q
@@ -296,7 +296,7 @@ node src\og_image.mjs
 ## 測試
 
 ```powershell
-.venv\Scripts\pip install -r requirements-e2e.txt
+.venv\Scripts\pip install --require-hashes -r requirements-e2e.lock
 .venv\Scripts\python -m pytest --ignore=tests/e2e   # 資料與發布檔
 $env:E2E_CHANNEL="chrome"; .venv\Scripts\python -m pytest tests/e2e   # 十四個頁面在瀏覽器裡跑，用本機的 Chrome（約 3 分鐘）
 ```
