@@ -1,4 +1,35 @@
-# 選舉數據分析 · Election Data Analysis
+# 台灣選舉數據分析 · Taiwan Election Data
+
+**[打開網站](https://election.kbs0830.com)** · **[English site](https://election.kbs0830.com/en/)** · [下載資料](https://election.kbs0830.com/catalog) · [怎麼引用](CITATION.cff) · [回報錯誤](CONTRIBUTING.md)
+
+用公開資料看 1994–2026 年的台灣選舉：368 個鄉鎮市區、7,781 個村里、17,795 個投開票所，18 個中英文互動頁。只回顧已經公布的結果，不做民調，也不預測選舉。
+
+| 選舉地圖 Election map | 政治斷崖 Political cliffs | 開票之夜重播 Election night replay |
+|---|---|---|
+| <a href="https://election.kbs0830.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/map-dark.jpg"><img src="docs/assets/map-light.jpg" alt="2024 總統選舉各鄉鎮市區領先政黨地圖" width="300"></picture></a> | <a href="https://election.kbs0830.com/cliffs"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/cliffs-dark.jpg"><img src="docs/assets/cliffs-light.jpg" alt="相鄰村里得票差最多的 200 條界線" width="300"></picture></a> | <a href="https://election.kbs0830.com/needle"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/needle-dark.jpg"><img src="docs/assets/needle-light.jpg" alt="用 2024 年真實結果重播開票，修正開票順序的影響" width="300"></picture></a> |
+
+## 幾個發現 · Highlights
+
+| 發現 | Finding | |
+|---|---|---|
+| 2021 年四案公投，各地同意率的高低有 98–99% 能從藍綠版圖看出來；2018 年五案同性婚姻與性平教育公投只有 10–19%。 | The party map accounts for 98–99% of the variation in Yes shares across townships in the four 2021 referendums, but only 10–19% in the five 2018 votes on same-sex marriage and gender education. | [公投](https://election.kbs0830.com/referendum) · [EN](https://election.kbs0830.com/en/referendum) |
+| 五次軌道通車，車站 1 公里內的村里跟條件相近的村里比，20 項檢定都看不出選票因此改變。看不出影響，不等於證明沒有影響。 | Across five rail openings, none of 20 tests shows a vote change within 1 km of the new stations. That is not proof of no effect. | [軌道通車](https://election.kbs0830.com/causal) · [EN](https://election.kbs0830.com/en/causal) |
+| 相鄰兩個村里的差距，中位數只有 3.9 點；最陡的 200 條界線至少差 48.7 點，其中 129 條兩邊的原住民比例差很多。 | Neighbouring villages differ by a median of 3.9 points. The 200 steepest borders differ by at least 48.7, and 129 of them separate places with very different Indigenous shares. | [政治斷崖](https://election.kbs0830.com/cliffs) · [EN](https://election.kbs0830.com/en/cliffs) |
+| 把各地原本的高低算進去後，17,795 個投開票所裡，無效票率異常的在總統票剩 1 個、政黨票剩 16 個。 | After allowing for ordinary local differences, 1 of 17,795 polling stations has an unusual share of invalid ballots in the presidential vote, and 16 in the party-list vote. | [投開票所](https://election.kbs0830.com/stations) · [EN](https://election.kbs0830.com/en/stations) |
+
+## English overview
+
+An independent project that analyses Taiwan’s elections and referendums from 1994 to 2026 using open data from the Central Election Commission, the Ministry of the Interior and the Ministry of Finance. Every page is available in [English](https://election.kbs0830.com/en/).
+
+- **Static and offline.** Download the repository and open `site/index.html`; no server or installation is needed (Chinese version).
+- **Checked against official totals.** `src/validate.py` compares the processed data with the figures published by the Central Election Commission.
+- **Open data.** 13 CSV files with field descriptions and SHA-256 in the [catalogue](https://election.kbs0830.com/en/catalog), also described in [Croissant](https://election.kbs0830.com/croissant.json) and [Frictionless](https://election.kbs0830.com/datapackage.json) formats.
+- **Limits.** Patterns across townships or villages do not show how individuals voted. Nothing here is a poll or a forecast.
+- **Reproduce.** Python 3.14; the steps are in 「怎麼跑」 below (in Chinese). Code: MIT. Data: Open Government Data License, version 1.0.
+
+---
+
+## 關於這個專案
 
 自己無聊研究的個人專案（**不是學校專案**）：用 Python 分析台灣選舉，把每個分析寫成部落格文章。
 今年（2026）是九合一地方選舉，先從上一屆（2022）縣市長選舉開始。
