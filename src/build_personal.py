@@ -262,7 +262,7 @@ def boot2(a, b, rng):
     """兩組相關係數的差與 95% 區間。"""
     c = lambda v: np.corrcoef(v.T)[0, 1]  # noqa: E731
     d = [c(a[rng.integers(0, len(a), len(a))]) - c(b[rng.integers(0, len(b), len(b))]) for _ in range(DRAWS)]
-    return {"diff": round(float(c(a) - c(b)), 2), "ci": [round(float(q), 2) for q in np.percentile(d, [2.5, 97.5])]}
+    return {"diff": round(round(float(c(a)), 2) - round(float(c(b)), 2), 2), "ci": [round(float(q), 2) for q in np.percentile(d, [2.5, 97.5])]}
 
 
 KINDS = ("duel", "third", "miss")
