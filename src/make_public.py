@@ -20,6 +20,7 @@ from datetime import date, timedelta
 from urllib.parse import quote
 
 import i18n
+import open_data
 import slices
 from datasets import DIST
 from paths import ROOT
@@ -391,7 +392,12 @@ def main() -> None:
         x = build(lang, sums)
         pages = {n: switch(n, b.decode()).encode() for n, b in x.items() if n.endswith(".html")}
         files |= {n: b for n, b in x.items() if n not in pages}  # 資料檔兩種語言共用
+        c = read_js((SITE / "catalog-data.js").read_text(encoding="utf-8"))[1]
+        word = lambda s: (TABLE.get(s, "catalog.html") if i18n.CJK.search(s) else None) or s  # noqa: E731  沒翻到的會記在 TABLE.missing，下面就停下來
+        files["llms.txt" if lang == "zh" else "en/llms.txt"] = open_data.llms(c, {n: b.decode() for n, b in pages.items()}, PAGES, lang, word).encode()
         if lang == "en":
+            for name, make in (("croissant.json", open_data.croissant), ("datapackage.json", open_data.datapackage)):
+                files[name] = json.dumps(make(c, SITE, word), ensure_ascii=False, indent=1).encode()
             files |= english(pages)
             if TABLE.missing:
                 raise SystemExit("還沒翻成英文（補在 i18n/en.json）：\n" + "\n".join(f"{v[0]}｜{k}" for k, v in TABLE.missing.items()))

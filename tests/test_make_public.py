@@ -1,12 +1,16 @@
 import copy
+import csv
 import hashlib
+import io
 import json
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
+import i18n
 import make_public
+import open_data
 import slices
 from paths import ROOT
 
@@ -86,6 +90,41 @@ def test_headers(public):
     say = dict(x.split(": ", 1) for x in text.splitlines())
     left = datetime.fromisoformat(say["Expires"]) - datetime.now(UTC)
     assert say["Contact"].startswith("https://") and "@" not in text and 360 < left.days <= 365
+
+
+def test_open_data_descriptions(public):
+    """croissant.json、datapackage.json 跟實際發布的檔案一致：雜湊、大小、欄名、型別；每個說明都有英文。"""
+    catalog = json.loads((public / "data" / "catalog.json").read_text(encoding="utf-8"))
+    cr, dp = (json.loads((public / f"{n}.json").read_text(encoding="utf-8")) for n in ("croissant", "datapackage"))
+    assert cr["conformsTo"] == "http://mlcommons.org/croissant/1.0" and cr["license"].startswith("https://") and dp["$schema"].endswith("2.0/datapackage.json")
+    assert len(cr["distribution"]) == len(cr["recordSet"]) == len(dp["resources"]) == len(catalog["files"]) == 13
+    good = {"integer": int, "number": float, "date": date.fromisoformat, "string": str}
+    for obj, sets, res in zip(cr["distribution"], cr["recordSet"], dp["resources"]):
+        raw = (public / obj["contentUrl"].removeprefix(make_public.URL)).read_bytes()
+        assert (public / res["path"]).read_bytes() == raw and ".." not in res["path"]
+        assert hashlib.sha256(raw).hexdigest() == obj["sha256"] == res["hash"].removeprefix("sha256:") and len(raw) == res["bytes"] == int(obj["contentSize"].split()[0])
+        head, *rows = csv.reader(io.StringIO(raw.decode(res["encoding"]), newline=""))
+        fields = res["schema"]["fields"]
+        assert head == [f["name"] for f in fields] == [f["source"]["extract"]["column"] for f in sets["field"]] and all(f["source"]["fileObject"]["@id"] == obj["@id"] for f in sets["field"])
+        for i, (f, g) in enumerate(zip(fields, sets["field"])):
+            assert open_data.KINDS[f["type"]] == g["dataType"] and not i18n.CJK.search(f["title"]) and len(f["description"].split(" / ")) == 2  # 漏翻的話，產生的時候就會停下來
+            for r in rows:
+                assert not r[i] or good[f["type"]](r[i]) is not None
+    ids = [x["@id"] for x in [*cr["distribution"], *cr["recordSet"], *(f for s in cr["recordSet"] for f in s["field"])]]
+    assert len(ids) == len(set(ids))
+    assert open_data.kind(["1", "", "-2"]) == "integer" and open_data.kind(["1", "2.5"]) == "number" and open_data.kind(["", ""]) == "string" and open_data.kind(["1", "無"]) == "string"
+
+
+def test_llms_txt(public):
+    """中英文各一份：每一頁、每個檔都有，連結都指得到東西，英文版沒有中文。"""
+    for name, up in (("llms.txt", ""), ("en/llms.txt", "en/")):
+        text = (public / name).read_text(encoding="utf-8")
+        links = re.findall(r"\]\((https://[^)]+)\)", text)
+        paths = [x.removeprefix(make_public.URL) for x in links]
+        assert text.startswith("# ") and "\n> " in text and len(paths) == len(set(paths)) == len(make_public.PAGES) + 13 + 2
+        known = {up + v: up + k for k, v in make_public.PAGES.items()}
+        assert all((public / known.get(x, x)).is_file() for x in paths) and set(known) <= set(paths)
+    assert not i18n.CJK.search(text)
 
 
 def test_search_and_share(public):

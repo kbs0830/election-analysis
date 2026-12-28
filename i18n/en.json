@@ -1647,6 +1647,8 @@
  "開票進度.json": "count-progress.json",
  "格式不對，要跟「下載目前進度的 JSON」一樣": "wrong format, it must match “Download the current count as JSON”",
  "第 {0} 筆的票數不對": "the votes in row {0} are not valid",
+ "（Croissant）、": " (Croissant), ",
+ "（Frictionless）。": " (Frictionless).",
  "還沒有任何有效票": "there are no valid votes yet",
  "對得上的投開票所只有 {0} 個，至少要 100 個": "only {0} stations could be matched, at least 100 are needed",
  "，另外 {0} 筆對不到或重複，沒有用": ", and {0} rows were unmatched or repeated and not used",
