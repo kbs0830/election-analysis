@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>候選人個人票 · 靠自己，還是靠政黨</title>
+<meta name="description" content="2008 到 2024 年五屆區域立委，每位候選人的得票率跟同一天的政黨票比，多拿或少拿幾點；現任有沒有優勢、選情接近時小黨有沒有被棄保。73 個選區都可以查。資料：中央選舉委員會。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:28px 0 6px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{min-height:44px;border:1px solid var(--edge);border-radius:999px;background:var(--card);padding:0 14px;font-size:14.5px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px 24px}
+.sets label{display:grid;gap:2px;font-size:14px}.sets b{font-variant-numeric:tabular-nums}
+.sets input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--accent)}
+.sets select{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;width:100%}
+.sets .check{display:flex;gap:8px;align-items:center;min-height:44px}.check input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px}
+.ans{font-size:17px;min-height:3.4em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}svg text{font:13px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.card{background:var(--surface);border-radius:10px;padding:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-size:13px}tr:first-child th{border-top:0}td.big{font-weight:600}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.reset{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.bar .sets{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}td.w{white-space:normal;min-width:9em}#mech th,#mech td{white-space:normal}
+td button{border:0;background:none;color:var(--accent);font:inherit;text-align:left;text-decoration:underline;padding:4px 0;min-height:28px;cursor:pointer}
+tr.me td{background:var(--card);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.card svg text{font-size:13px;fill:var(--text)}.card svg text.m{fill:var(--muted)}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="theme.css">
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <nav class="nav" aria-label="全站"><button aria-expanded="false" aria-controls="nav-all"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.2h12v1.6H2zM2 7.2h12v1.6H2zM2 11.2h12v1.6H2z"/></svg>選單</button><div id="nav-all"><div><button aria-expanded="false" aria-controls="nav-0">地圖</button><b>地圖</b><ul id="nav-0"><li><a href="index.html">全台與鄉鎮<small>縣市長、總統、立委、公投、議員</small></a></li><li><a href="village.html">村里地圖<small>里長選舉與 2012–2024 總統</small></a></li><li><a href="stations.html">投開票所<small>同一個里，隔壁投票所差多少</small></a></li><li><a href="cliffs.html">政治斷崖<small>只隔一條村里界，選舉結果差很多的地方</small></a></li><li><a href="causal.html">軌道通車<small>新車站開了，附近的選票有沒有變</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-1">地方</button><b>地方</b><ul id="nav-1"><li><a href="profile.html">鄉鎮選舉檔案<small>一頁看完一個地方，可以列印</small></a></li><li><a href="history.html">三十年走勢<small>哪一屆開始轉向</small></a></li><li><a href="flow.html">票去哪了<small>沒出來投，還是改投別人</small></a></li><li><a href="twins.html">投票雙胞胎<small>跟你家投票最像的鄉鎮</small></a></li><li><a href="bellwether.html">選舉章魚哥<small>哪裡最像全國</small></a></li><li><a href="local-power.html">地方政治<small>議員配票、婦女名額、里長對手</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-2">選制</button><b>選制</b><ul id="nav-2"><li><a href="seats.html">國會席次模擬<small>換選舉制度，席次差多少</small></a></li><li><a href="personal-vote.html" aria-current="page">候選人個人票<small>比自己政黨多拿或少拿幾點</small></a></li><li><a href="scenario.html">情境沙盤<small>支持度變幾個百分點，誰會過半</small></a></li><li><a href="needle.html">開票之夜重播<small>只開 5% 的票，看得出誰會贏嗎</small></a></li><li><a href="redraw.html">六都 48 席重畫<small>現在的選區跟隨機畫的比</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-3">議題與資料</button><b>議題與資料</b><ul id="nav-3"><li><a href="referendum.html">23 案公投<small>哪些只是藍綠對決</small></a></li><li><a href="model.html">社經條件能解釋多少<small>人口條件與鄰居的影響</small></a></li><li><a href="catalog.html">開放資料目錄<small>下載 CSV 與引用格式</small></a></li></ul></div></div></nav>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>候選人個人票</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">立委選舉一次投兩張票：一張選人，一張選黨。把候選人的得票率減掉自己政黨在同一區的政黨票，看他比政黨多拿或少拿幾點。</p>
+  <p class="ans" id="main"></p>
+  <div class="bar"><div class="sets">
+    <label>哪一屆<select id="y"></select></label>
+    <label>哪個政黨<select id="p"><option value="all">全部</option><option value="k">國民黨</option><option value="d">民進黨</option><option value="o">其他政黨</option></select></label>
+    <label>哪種選區<select id="k"><option value="all">全部</option><option value="0">兩大黨對決</option><option value="1">另有人得票一成以上</option><option value="2">有大黨沒提名</option></select></label>
+    <label>看哪一區<select id="d"></select></label>
+  </div></div>
+  <p class="ans" id="ans" aria-live="polite"></p>
+  <div class="grid">
+    <section>
+      <h2 style="margin-top:0" id="h"></h2>
+      <div class="card"><svg id="dots" role="img"></svg></div>
+      <div class="legend" id="legend"></div>
+      <p class="note">一個點是一位候選人。在斜線上面，代表比自己政黨的政黨票多；下面代表比較少。點一下就看那一區。沒有政黨、或政黨沒有參加不分區的候選人沒得比，不在圖上。</p>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
+    </section>
+    <section>
+      <h2 style="margin-top:0" id="dh"></h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="這一區的候選人"><table id="who"></table></div>
+      <p class="note" id="dnote"></p>
+      <h3>各鄉鎮市區</h3>
+      <div class="scroll" tabindex="0" role="region" aria-label="各鄉鎮市區的得票率與政黨票"><table id="towns"></table></div>
+    </section>
+  </div>
+  <h2>光看政黨票，能猜到多少？</h2>
+  <p id="r2say"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="各屆政黨票能解釋的比例"><table id="years"></table></div>
+  <p class="note">只算國民黨和民進黨各有一位候選人的選區，比的是兩黨差距。「能解釋」是兩黨得票差距的高低，有多少比例跟政黨票差距一致（R²）。括號是重抽 2,000 次的 95% 區間。</p>
+  <h2>現任比較吃香嗎？</h2>
+  <p id="incsay"></p>
+  <p class="note">現任本來就是上次的贏家，可能原本就比較強，所以這不等於「當過立委」帶來的效果。</p>
+  <h2>是人的票，還是地方的票？</h2>
+  <p id="lastsay"></p>
+  <h2>誰比政黨多拿最多，誰少拿最多</h2>
+  <p>只看兩大黨對決、沒有第三人拿到一成的選區。大黨候選人多半會比政黨票高，因為小黨常常沒人選區域立委，支持者只好選別人；所以這裡再減掉同黨同屆的平均，才拿來排。</p>
+  <div class="grid">
+    <section><h3>高出最多的 15 位當選人</h3><div class="scroll" tabindex="0" role="region" aria-label="高出最多的當選人"><table id="best"></table></div></section>
+    <section><h3>低最多但還是當選的 15 位</h3><div class="scroll" tabindex="0" role="region" aria-label="低最多但還是當選的人"><table id="least"></table></div></section>
+  </div>
+  <h2>選情越接近，小黨候選人的票越會跑掉嗎？</h2>
+  <p id="keepsay"></p>
+  <div class="card"><svg id="keep" role="img"></svg></div>
+  <div class="scroll" tabindex="0" role="region" aria-label="前兩名差距與留住的票"><table id="bins"></table></div>
+  <p class="note">只算兩大黨都有提名的選區，看其他政黨的候選人，而且政黨票至少 3%。「留住幾成」是候選人得票率除以自己政黨的政黨票，100% 就是一樣多；超過 250% 的畫在最上面。前兩名差距用的是開票結果，不是投票前選民以為的差距；小黨候選人很強的時候，自己也會讓前兩名更接近。</p>
+  <h2>這些數字是怎麼算的</h2>
+  <p class="note"><b>資料</b>：2008、2012、2016、2020、2024 年五屆，每屆 73 個區域立委選區，跟同一天的不分區政黨票。原住民立委是另外的選區，沒有算。<br>
+  <b>選區怎麼分</b>：「有大黨沒提名」是國民黨或民進黨在那一區沒有候選人。資料裡沒有寫原因，所以不判斷是不是禮讓，也不把哪幾個黨算成同一邊。這種選區的候選人會多拿到別黨的票，不能當成個人票，排名和平均都不算。<br>
+  <b>一個鄉鎮市區分在兩個選區</b>：每屆有 12 個。2024 年用村里的政黨票分開，只有竹北市沒有資料；其他屆沒有村里的政黨票，先假設同一個鄉鎮市區裡各地一樣，標「估計」。<span id="err"></span><br>
+  <b>原住民選民</b>：政黨票有算進去，區域立委沒有。台東、花蓮的政黨票比區域立委票多三到四成，這兩縣的差距不太準。</p>
+  <p class="note">限制：這是整個選區的比較，不知道每個人怎麼投。多拿的票可能是個人魅力、對手太弱、地方經營，或別黨支持者投過來，這裡分不出來。1996 年以來的總統和縣市長選舉沒有同一天的政黨票可以對照（只有 2008 年以後的立委有），所以沒有放進來比。</p>
+  <footer>核對：每位候選人各鄉鎮市區的票加起來，等於中選會公布的選區總票數；各選區的政黨票加起來，等於全國總數。<br>資料：中央選舉委員會選舉資料庫。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，只呈現資料，非官方公告。</footer>
+</main>
+<script src="personal-vote-data.js"></script>
+<script>
+if(!window.PERSONAL){document.getElementById("ans").innerHTML='資料載入失敗。<button class="reset" data-reload>重新整理</button>';throw new Error("personal-vote-data.js")}
+const $=s=>document.querySelector(s),F=window.PERSONAL,T=F.stats,D=F.dist,YS=[2024,2020,2016,2012,2008],SHORT=["國民黨","民進黨","無黨籍"],HEX=["#1d4e9e","#1b8a3c"],KN=["兩大黨對決","兩大黨都有人選，另有人得票一成以上","有大黨沒提名"],BASE={y:"2024",p:"all",k:"all",d:""},S={...BASE};
+/* 選區 {y 年,c 縣市,d 選區,k 種類,e 估計,m 前兩名差距,v 有效票,q 政黨票÷區域票,p 候選人 [姓名,政黨,得票,政黨票%,比同黨平均多幾點,當選,現任],t 鄉鎮 [名稱,分在兩區,有效票,[各人得票],[各人政黨票%]]} */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),num=n=>n.toLocaleString("en-US"),sg=(x,d=1)=>(Math.abs(x)<.5/10**d?"":x>0?"+":"−")+Math.abs(x).toFixed(d),party=j=>SHORT[j]??F.parties[j],col=j=>j===0?PREF.party("中國國民黨",HEX[0]):j===1?PREF.party("民主進步黨",HEX[1]):PREF.nocmp,share=(d,p)=>p[2]/d.v*100,range=c=>`${sg(c[0])} 到 ${sg(c[1])}`,opt=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`;
+const year=()=>D.filter(d=>d.y===+S.y).sort((a,b)=>a.c===b.c?a.d.localeCompare(b.d,"zh-Hant",{numeric:true}):a.c.localeCompare(b.c,"zh-Hant")),one=()=>D.find(d=>d.y===+S.y&&d.d===S.d),group=j=>j===0?"k":j===1?"d":"o";
+const shown=()=>year().filter(d=>S.k==="all"||d.k===+S.k).flatMap(d=>d.p.filter(p=>p[3]!==null&&(S.p==="all"||group(p[1])===S.p)).map(p=>({d,p})));
+function dots(L){const s=$("#dots"),W=Math.max(270,s.clientWidth||520),H=Math.min(W,480),l=44,r=22,t=32,b=44,M=80,x=v=>l+(W-l-r)*v/M,y=v=>t+(H-t-b)*(1-v/M);let o="";
+  for(let v=0;v<=M;v+=20)o+=`<line x1="${l}" x2="${W-r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--edge)" stroke-width=".6"/><text class="m" x="${l-6}" y="${(y(v)+4).toFixed(1)}" text-anchor="end">${v}%</text><text class="m" x="${x(v).toFixed(1)}" y="${H-b+18}" text-anchor="middle">${v}%</text>`;
+  o+=`<line x1="${x(0)}" y1="${y(0)}" x2="${x(M)}" y2="${y(M)}" stroke="var(--muted)" stroke-dasharray="5 4"/><text x="${((l+W-r)/2).toFixed(1)}" y="${H-6}" text-anchor="middle">政黨票得票率</text><text x="${l-36}" y="${t-14}">候選人得票率</text>`;
+  const Z=[...L].sort((a,b)=>(a.d.d===S.d?1:0)-(b.d.d===S.d?1:0));
+  o+=Z.map(({d,p})=>{const me=d.d===S.d;return`<circle data-d="${esc(d.d)}" cx="${x(Math.min(M,p[3])).toFixed(1)}" cy="${y(Math.min(M,share(d,p))).toFixed(1)}" r="${me?8:5}" fill="${col(p[1])}" fill-opacity="${me||!S.d?.85:.35}" stroke="${me?"var(--text)":"var(--surface)"}" stroke-width="${me?2.5:1}"><title>${esc(d.d)} ${esc(p[0])}：${sg(share(d,p)-p[3])} 點</title></circle>`}).join("");
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o;const up=L.filter(({d,p})=>share(d,p)>p[3]).length;s.setAttribute("aria-label",`${S.y} 年 ${L.length} 位候選人的得票率與政黨票，${up} 位比政黨票高`);
+  $("#legend").innerHTML=[[0,"國民黨"],[1,"民進黨"],[3,"其他政黨"]].map(([j,n])=>`<span><i style="background:${col(j)}"></i>${n}</span>`).join("")}
+function area(){const d=one(),box=$("#dh").parentElement;box.hidden=!d;if(!d)return;
+  $("#dh").textContent=`${d.y} ${d.d}`;
+  $("#who").innerHTML=`<tr><th>候選人</th><th>得票率</th><th>政黨票</th><th>差幾點</th></tr>`+d.p.map(p=>`<tr${p[5]?' class="me"':""}><td class="w">${esc(p[0])}（${esc(party(p[1]))}）${p[5]?"當選":""}${p[6]?"・現任":""}</td><td>${share(d,p).toFixed(1)}%</td><td>${p[3]===null?"—":p[3].toFixed(1)+"%"}</td><td>${p[3]===null?"—":sg(share(d,p)-p[3])}</td></tr>`).join("");
+  $("#dnote").textContent=`${KN[d.k]}。前兩名差 ${d.m.toFixed(1)} 點。`+(d.e?"這一區有鄉鎮市區分在兩個選區，政黨票是估計。":"")+(d.q>1.1?`政黨票的有效票是區域立委的 ${d.q.toFixed(2)} 倍，可能是原住民選民多，或很多人區域立委投了無效票，差距不太準。`:"");
+  const P=d.p.map((p,i)=>i).filter(i=>d.p[i][2]/d.v>=.05).slice(0,4);
+  $("#towns").innerHTML=`<tr><th>鄉鎮市區</th>${P.map(i=>`<th>${esc(d.p[i][0])}</th>`).join("")}</tr>`+d.t.map(t=>`<tr><td>${esc(t[0])}${t[1]?"（部分）":""}</td>${P.map(i=>{const v=t[3][i]/t[2]*100;return`<td>${v.toFixed(1)}%${t[4][i]===null?"":`（${sg(v-t[4][i])}）`}</td>`}).join("")}</tr>`).join("")}
+function draw(){const Y=year();if(S.d&&!one())S.d="";$("#d").innerHTML=opt("","選一個選區")+Y.map(d=>opt(d.d,d.d)).join("");for(const k in S)$("#"+k).value=S[k];
+  const L=shown(),d=one(),up=L.filter(({d,p})=>share(d,p)>p[3]).length;$("#h").textContent=`${S.y} 年，選人的票跟選黨的票`;
+  if(d){const w=d.p.find(p=>p[5]);$("#ans").innerHTML=`${d.y} 年${esc(d.d)}：${esc(w[0])}（${esc(party(w[1]))}）以 <b>${share(d,w).toFixed(1)}%</b> 當選，`+(w[3]===null?"沒有自己的政黨票可以比。":`比自己政黨的政黨票${share(d,w)>=w[3]?"多":"少"} <b>${Math.abs(share(d,w)-w[3]).toFixed(1)}</b> 點`+(w[4]===null?"。":`；跟同黨同屆的平均比，${w[4]>=0?"高":"低"} <b>${Math.abs(w[4]).toFixed(1)}</b> 點。`))}
+  else $("#ans").innerHTML=L.length?`圖上 ${L.length} 位候選人，<b>${up}</b> 位的得票率比自己政黨的政黨票高。選一個選區，看那裡的候選人。`:"這個條件下沒有候選人，換一個看看。";
+  dots(L);area();keep();save()}
+function keep(){const s=$("#keep"),W=Math.max(270,s.clientWidth||900),H=300,l=52,r=14,t=16,b=44,X=50,M=250,x=v=>l+(W-l-r)*Math.min(v,X)/X,y=v=>t+(H-t-b)*(1-Math.min(v,M)/M),K=D.filter(d=>d.k<2).flatMap(d=>d.p.filter(p=>p[1]>1&&p[3]>=3).map(p=>[d,p,share(d,p)/p[3]*100]));let o="";
+  for(const v of[0,50,100,150,200,250])o+=`<line x1="${l}" x2="${W-r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--edge)" stroke-width="${v===100?1.8:.6}"/><text class="m" x="${l-6}" y="${(y(v)+4).toFixed(1)}" text-anchor="end">${v}%</text>`;
+  for(const v of[0,10,20,30,40,50])o+=`<text class="m" x="${x(v).toFixed(1)}" y="${H-b+18}" text-anchor="middle">${v}</text>`;
+  o+=`<text x="${((l+W-r)/2).toFixed(1)}" y="${H-6}" text-anchor="middle">前兩名差幾點</text>`+K.map(([d,p,v])=>`<circle cx="${x(d.m).toFixed(1)}" cy="${y(v).toFixed(1)}" r="5" fill="var(--accent)" fill-opacity=".6" stroke="var(--surface)"><title>${d.y} ${esc(d.d)} ${esc(p[0])}（${esc(party(p[1]))}）：${Math.round(v)}%</title></circle>`).join("");
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o;s.setAttribute("aria-label",`${K.length} 位小黨候選人：前兩名差距與留住的政黨票，看不出一致的方向`)}
+function still(){const Y=T.years,lo=Y.reduce((a,b)=>b.r2<a.r2?b:a),hi=Y.reduce((a,b)=>b.r2>a.r2?b:a),[same,other,gap]=T.lasting,k=T.keep,pc=v=>Math.round(v*100)+"%",none=gap.ci[0]<=0&&gap.ci[1]>=0;
+  $("#main").innerHTML=`<b>政黨票很重要，但不是全部。</b>兩黨差距的高低，有 ${pc(lo.r2)} 到 ${pc(hi.r2)} 光看政黨票就猜得到。現任的那一方，差距平均多 ${T.inc} 點。`;
+  $("#r2say").innerHTML=`最高是 ${hi.y} 年的 <b>${pc(hi.r2)}</b>，最低是 ${lo.y} 年的 <b>${pc(lo.r2)}</b>，2024 年是 ${pc(Y.at(-1).r2)}。各屆的區間大多重疊，看不出一路變高或變低。`;
+  $("#years").innerHTML=`<tr><th>年</th><th>選區</th><th>政黨票能解釋</th><th>國民黨平均多</th><th>民進黨平均多</th><th>現任多幾點</th></tr>`+Y.map(q=>`<tr><td>${q.y}</td><td>${q.n}</td><td>${pc(q.r2)}（${pc(q.ci[0])}–${pc(q.ci[1])}）</td><td>${sg(q.gap[0])} 點</td><td>${sg(q.gap[1])} 點</td><td>${sg(q.inc)}（${range(q.inc_ci)}）</td></tr>`).join("");
+  $("#incsay").innerHTML=`政黨票差距一樣時，由現任立委參選的那一黨，兩黨差距平均多 <b>${T.inc}</b> 點（95% 區間 ${T.inc_ci[0]} 到 ${T.inc_ci[1]} 點，五屆共 ${T.n} 個選區）。五屆分開看，每一屆都是現任比較高。`;
+  $("#lastsay").innerHTML=`同一個人在同一區連選兩屆，兩次「比同黨平均多幾點」的相關是 <b>${same.r}</b>（${same.n} 組）；同一黨在同一區換人選，也有 <b>${other.r}</b>（${other.n} 組）。`+(none?`兩者只差 ${gap.diff}，95% 區間（${sg(gap.ci[0],2)} 到 ${sg(gap.ci[1],2)}）包含 0，<b>分不出來</b>是跟著人走，還是那個地方本來就這樣。`:`兩者差 ${gap.diff}，換人之後明顯比較不像。`);
+  $("#keepsay").innerHTML=`<b>這份資料看不出來。</b>${k.n} 位候選人，一般留住自己政黨票的 ${k.median}%。前兩名差距跟留住幾成的等級相關是 ${k.rho}；同一屆裡隨機打亂，有 ${pc(k.p)} 會一樣大或更大。看不出來不等於沒有棄保，只有 ${k.n} 位可以比，小的影響看不到。`;
+  $("#bins").innerHTML=`<tr><th>前兩名差距</th><th>候選人</th><th>留住幾成（中位數）</th><th>中間一半的人</th></tr>`+k.bins.map(q=>`<tr><td>${q[1]>100?`${q[0]} 點以上`:`${q[0]}–${q[1]} 點`}</td><td>${q[2]}</td><td>${q[4]}%</td><td>${q[3]}%–${q[5]}%</td></tr>`).join("");
+  $("#err").textContent=`拿 2024 年兩種算法比，兩大黨的政黨票平均差 ${T.error.mean} 點，最多差 ${T.error.max} 點。`;
+  const W=D.filter(d=>d.k===0).flatMap(d=>d.p.filter(p=>p[5]&&p[4]!==null).map(p=>[d,p])).sort((a,b)=>b[1][4]-a[1][4]),row=([d,p])=>`<tr><td class="w"><button data-y="${d.y}" data-d="${esc(d.d)}">${d.y} ${esc(d.d)}</button></td><td class="w">${esc(p[0])}（${party(p[1])}）</td><td>${sg(share(d,p)-p[3])}</td><td>${sg(p[4])}</td></tr>`,hd="<tr><th>選區</th><th>當選人</th><th>比政黨票</th><th>比同黨平均</th></tr>";$("#best").innerHTML=hd+W.slice(0,15).map(row).join("");$("#least").innerHTML=hd+W.slice(-15).reverse().map(row).join("");
+  $("#y").innerHTML=YS.map(y=>`<option value="${y}">${y}</option>`).join("")}
+function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}const g=k=>q.get(k)||"",ok=(k,L)=>L.includes(g(k))?g(k):BASE[k];S.y=ok("y",YS.map(String));S.p=ok("p",["all","k","d","o"]);S.k=ok("k",["all","0","1","2"]);S.d=D.some(d=>d.y===+S.y&&d.d===g("d"))?g("d"):"";
+  const [c,t]=g("at").split("/");if(!g("d")&&t)S.d=D.find(d=>d.y===+S.y&&d.c===c&&d.t.some(q=>q[0].slice(0,-1)===t||q[0]===t))?.d??""}
+function save(){const q=new URLSearchParams();for(const k in S)if(S[k]!==BASE[k])q.set(k,S[k]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+for(const k in S)$("#"+k).onchange=e=>{S[k]=e.target.value;draw()};
+$("#dots").onclick=e=>{const c=e.target.closest("[data-d]");if(c){S.d=c.dataset.d;draw()}};
+for(const id of["#best","#least"])$(id).onclick=e=>{const b=e.target.closest("button[data-d]");if(!b)return;Object.assign(S,BASE,{y:b.dataset.y,d:b.dataset.d});draw();$("#dh").scrollIntoView({block:"center"})};
+function exportSpec(){const rows=year().flatMap(d=>d.p.map(p=>[d.y,d.d,p[0],F.parties[p[1]],p[2],+share(d,p).toFixed(2),p[3]??"",p[3]===null?"":+(share(d,p)-p[3]).toFixed(2),p[4]??"",p[5]?"是":"否",p[6]?"是":"否",KN[d.k],d.e?"估計":"直接加總"]));
+  return{file:`候選人個人票-${S.y}`,title:`${S.y} 年，選人的票跟選黨的票`,maps:[{title:"候選人得票率與政黨票得票率",svg:$("#dots"),whole:true}],lines:[$("#ans").textContent],note:"斜線上面代表比自己政黨的政黨票多。整個選區的比較，不代表個別選民。",source:"中央選舉委員會。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+    table:{cols:[["年","西元"],["選區","當時的名稱"],["候選人","姓名"],["政黨","推薦政黨"],["得票","張"],["得票率","%"],["政黨票得票率","%，同一個選區"],["個人票差","得票率減政黨票得票率，百分點"],["比同黨平均","百分點；有大黨沒提名的選區不算"],["當選","是或否"],["現任","投票當時是不是立委"],["選區類型","依兩大黨有沒有提名"],["政黨票分法","直接加總或估計"]],rows}}}
+let width=innerWidth;addEventListener("resize",()=>{if(width!==innerWidth){width=innerWidth;draw()}});document.addEventListener("prefs",draw);addEventListener("hashchange",()=>{read();draw()});still();read();draw();
+</script>
+</body>
+</html>

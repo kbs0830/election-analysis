@@ -2,7 +2,7 @@
 
 **[打開網站](https://election.kbs0830.com)** · **[English site](https://election.kbs0830.com/en/)** · [下載資料](https://election.kbs0830.com/catalog) · [怎麼引用](CITATION.cff) · [回報錯誤](CONTRIBUTING.md)
 
-用公開資料看 1994–2026 年的台灣選舉：368 個鄉鎮市區、7,781 個村里、17,795 個投開票所，18 個中英文互動頁。只回顧已經公布的結果，不做民調，也不預測選舉。
+用公開資料看 1994–2026 年的台灣選舉：368 個鄉鎮市區、7,781 個村里、17,795 個投開票所，19 個中英文互動頁。只回顧已經公布的結果，不做民調，也不預測選舉。
 
 | 選舉地圖 Election map | 政治斷崖 Political cliffs | 開票之夜重播 Election night replay |
 |---|---|---|
@@ -23,7 +23,7 @@ An independent project that analyses Taiwan’s elections and referendums from 1
 
 - **Static and offline.** Download the repository and open `site/index.html`; no server or installation is needed (Chinese version).
 - **Checked against official totals.** `src/validate.py` compares the processed data with the figures published by the Central Election Commission.
-- **Open data.** 13 CSV files with field descriptions and SHA-256 in the [catalogue](https://election.kbs0830.com/en/catalog), also described in [Croissant](https://election.kbs0830.com/croissant.json) and [Frictionless](https://election.kbs0830.com/datapackage.json) formats.
+- **Open data.** 14 CSV files with field descriptions and SHA-256 in the [catalogue](https://election.kbs0830.com/en/catalog), also described in [Croissant](https://election.kbs0830.com/croissant.json) and [Frictionless](https://election.kbs0830.com/datapackage.json) formats.
 - **Limits.** Patterns across townships or villages do not show how individuals voted. Nothing here is a poll or a forecast.
 - **Reproduce.** Python 3.14; the steps are in 「怎麼跑」 below (in Chinese). Code: MIT. Data: Open Government Data License, version 1.0.
 
@@ -47,7 +47,7 @@ An independent project that analyses Taiwan’s elections and referendums from 1
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外十七頁：軌道通車（`causal.html`，新車站開了以後附近的選票有沒有變；結果是看不出來）、政治斷崖（`cliffs.html`，只隔一條村里界卻差很多的地方；忘掉縣市界重新分區）、開票之夜重播（`needle.html`，用 2024 年結果重播、修正開票順序，不是即時開票）、情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外十八頁：候選人個人票（`personal-vote.html`，立委候選人比自己政黨的政黨票多拿或少拿幾點）、軌道通車（`causal.html`，新車站開了以後附近的選票有沒有變；結果是看不出來）、政治斷崖（`cliffs.html`，只隔一條村里界卻差很多的地方；忘掉縣市界重新分區）、開票之夜重播（`needle.html`，用 2024 年結果重播、修正開票順序，不是即時開票）、情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -125,6 +125,7 @@ python -m venv .venv
 .venv\Scripts\python src\build_needle.py            # 開票之夜重播的資料與 500 種順序的檢查 → site/needle-data.js（要在 fetch_station.py、fetch_village_map.py 之後，要有 node；約 1 分鐘；--fit 重估變異）
 .venv\Scripts\python src\build_cliffs.py            # 政治斷崖與自然分區 → site/cliffs-data.js（要在 build_village_geo.py、fetch_demographics.py、cartogram.py 之後；約 30 秒）
 .venv\Scripts\python src\build_causal.py            # 軌道通車與選票 → site/causal-data.js（要在 fetch_village_map.py、fetch_demographics.py 之後；約 1 分鐘）
+.venv\Scripts\python src\build_personal.py          # 候選人個人票 → site/personal-vote-data.js、data/processed/leg_cands.csv（之後要跑 build_profile.py 更新下載檔）
 .venv\Scripts\python src\fetch_rail.py              # 車站座標 → config/rail_stations.json（只有改車站清單時才要跑）
 .venv\Scripts\python src\build_redistrict.py          # 六都選區抽樣 → site/redraw-data.js（席次頁用；6 個核心約 20 分鐘，`--jobs` 改核心數，結果一樣；資料固定是 2024，不用每次跑；中斷了再跑會接著做）
 # 4f. 立委（約 660 個檔案）
@@ -248,6 +249,15 @@ node src\og_image.mjs
 - 年齡層投給誰沒有資料，頁面要使用者自己假設，不從鄉鎮資料反推。
 - 瀏覽器先抽好 5,000 次偏離（約 50 毫秒，只做一次），之後調滑桿每次約 25 毫秒。
 
+`src/build_personal.py` → `site/personal-vote.html`，候選人個人票（2008–2024 五屆 × 73 區，1,623 位候選人）：
+
+- 兩黨候選人差距的高低，有 47%（2020）到 68%（2008）能從同一天的政黨票看出來；各屆區間大多重疊，看不出趨勢。
+- 政黨票差距一樣時，現任那一方平均多 7.2 點（95% 區間 5.6–8.7）；現任本來就是贏家，不能當成因果。
+- 同一人連選兩屆的相關 0.52，同黨換人也有 0.40，差距的區間包含 0，分不出是人還是地方。
+- 選情接近時小黨有沒有被棄保：75 位候選人，等級相關 0.03（p 0.84），**看不出來**。
+- 每屆 12 個鄉鎮市區被切成兩區。2024 年用村里政黨票分開（竹北市除外），其他屆是估計；兩種算法在 2024 年平均差 0.4 點、最多 1.1 點。
+- 沒有標「禮讓」，也沒有把政黨合併成陣營：資料裡看不出來，只標哪些選區有大黨沒提名。總統、縣市長三腳督沒有同一天的政黨票可以對照，沒有做。
+
 `src/build_causal.py` → `site/causal.html`，軌道通車與選票：
 
 - 結論：**看不出影響**。5 次通車 × 4 個數字（民進黨、國民黨、其他、投票率）、車站 1 公里內，20 個檢定校正後 0 個過關（單看也是 0 個 p ≤ 0.05）。五次合計民進黨 +0.1、國民黨 −0.1、投票率 +0.3 點；得票率平均不到 0.7 點的影響本來就看不到。
@@ -318,7 +328,7 @@ node src\og_image.mjs
 
 - 沒有另外做研究；百分位、章魚哥名次、外縣市雙胞胎在這裡算，算法同原本那一頁。
 - 縣市長、議員、區域立委：那個黨在當地沒有候選人時線會斷開，不是 0%。
-- `site/catalog.html`、線上的 `data/catalog.json`：13 個 CSV 的年份、欄位、SHA-256 與引用格式。檔案在 `site/download/`、`site/history/`；`.gitattributes` 讓換行不被改掉，不然 SHA-256 會對不上。
+- `site/catalog.html`、線上的 `data/catalog.json`：14 個 CSV 的年份、欄位、SHA-256 與引用格式。檔案在 `site/download/`、`site/history/`；`.gitattributes` 讓換行不被改掉，不然 SHA-256 會對不上。
 
 ## 存圖與下載資料
 

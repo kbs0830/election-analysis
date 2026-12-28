@@ -98,7 +98,7 @@ def test_open_data_descriptions(public):
     catalog = json.loads((public / "data" / "catalog.json").read_text(encoding="utf-8"))
     cr, dp = (json.loads((public / f"{n}.json").read_text(encoding="utf-8")) for n in ("croissant", "datapackage"))
     assert cr["conformsTo"] == "http://mlcommons.org/croissant/1.0" and cr["license"].startswith("https://") and dp["$schema"].endswith("2.0/datapackage.json")
-    assert len(cr["distribution"]) == len(cr["recordSet"]) == len(dp["resources"]) == len(catalog["files"]) == 13
+    assert len(cr["distribution"]) == len(cr["recordSet"]) == len(dp["resources"]) == len(catalog["files"]) == 14
     good = {"integer": int, "number": float, "date": date.fromisoformat, "string": str}
     for obj, sets, res in zip(cr["distribution"], cr["recordSet"], dp["resources"]):
         raw = (public / obj["contentUrl"].removeprefix(make_public.URL)).read_bytes()
@@ -122,7 +122,7 @@ def test_llms_txt(public):
         text = (public / name).read_text(encoding="utf-8")
         links = re.findall(r"\]\((https://[^)]+)\)", text)
         paths = [x.removeprefix(make_public.URL) for x in links]
-        assert text.startswith("# ") and "\n> " in text and len(paths) == len(set(paths)) == len(make_public.PAGES) + 13 + 2
+        assert text.startswith("# ") and "\n> " in text and len(paths) == len(set(paths)) == len(make_public.PAGES) + 14 + 2
         known = {up + v: up + k for k, v in make_public.PAGES.items()}
         assert all((public / known.get(x, x)).is_file() for x in paths) and set(known) <= set(paths)
     assert not i18n.CJK.search(text)
@@ -174,7 +174,7 @@ def test_every_file_has_matching_hash(public):
     assert slices.read(public / "data" / "meta.json")["sha256"] == {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in real.items()}
 
 
-@pytest.mark.parametrize("name", ["twins", "seats", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs", "causal"])
+@pytest.mark.parametrize("name", ["twins", "seats", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs", "causal", "personal-vote"])
 def test_single_pages(public, name):
     html = (public / f"{name}.html").read_text(encoding="utf-8")
     data = (public / f"{name}-data.js").read_bytes()

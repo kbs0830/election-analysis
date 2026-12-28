@@ -152,6 +152,7 @@ def downloads(p: dict, vtable: pd.DataFrame) -> list[dict]:
     add("turnout_town.csv", "總統、縣市長選舉的選舉人數與投票數（鄉鎮市區）", table("town_turnout.csv", base).assign(選舉=lambda d: d.dataset.map({"P": "總統", "M": "縣市長"}))[["選舉", *order, *(a for a, _ in turn)]], [("選舉", "總統或縣市長"), day, *PLACE, *turn], CEC, "1994–2026")
     for f, name, title, years in (("leg_pv.csv", "party_list", "不分區立委政黨票", "2008–2024"), ("leg_town.csv", "legislator", "區域立委各黨得票", "1995–2024"), ("council_town.csv", "council", "縣市議員各黨得票", "1994–2026")):
         add(f"{name}_town.csv", f"{title}（鄉鎮市區）", table(f, base)[[*order, "政黨", "得票"]], [day, *PLACE, ("政黨", "同一黨有好幾位候選人時加在一起"), votes], CEC, years)
+    add("legislator_candidates.csv", "區域立委候選人得票與政黨票", pd.read_csv(PROCESSED / "leg_cands.csv", encoding="utf-8-sig"), [day, ("縣市", "選舉當時的名稱"), ("選區", "第幾選區；全縣市一個選區的是 1"), ("候選人", "姓名"), ("政黨", "推薦政黨；沒有的是無黨籍及未經政黨推薦"), votes, ("得票率", "%"), ("政黨票得票率", "%，自己政黨在同一個選區的不分區政黨票；沒有的留空"), ("個人票差", "百分點，得票率減政黨票得票率"), ("當選", "是或否"), ("現任", "投票當時是不是立委"), ("選區類型", "依國民黨、民進黨有沒有提名"), ("政黨票分法", "估計：有鄉鎮市區分在兩個選區，政黨票照區域立委有效票分")], f"{CEC}；本站計算", "2008–2024")
     ref = table("ref_town.csv", {**base, "case": "案號", "agree": "同意票", "disagree": "不同意票"})
     add("referendum_town.csv", "全國性公投（鄉鎮市區）", ref[["投票日", "案號", "縣市", "鄉鎮市區", "同意票", "不同意票", *(a for a, _ in turn)]], [day, ("案號", "2022 年第 1 案是 18 歲公民權修憲複決"), *PLACE, ("同意票", "張"), ("不同意票", "張"), *turn], CEC, "2004–2026")
     cases = table("ref_cases.csv", {"date": "投票日", "case": "案號", "type": "種類", "result": "結果", "topic": "主文"})
