@@ -1,4 +1,4 @@
-// 直接拿 site/needle.html 的推估程式來跑。node src/needle_check.mjs check|fit|estimate < 資料（build_needle.py 會呼叫）
+// 直接拿 site/needle.html 的推估程式來跑。node src/needle_check.mjs check|fit|estimate|radar < 資料（build_needle.py 會呼叫）
 //   check：500 組開票順序（小所先 250、隨機 250），另加地區先開 250 組，看 95%／80% 範圍有沒有包住最後結果，跟直接累計比誤差
 //   fit：兩次歷史變化各自用最大概似估層級變異，輸出每一次的值與較大的那個
 import { readFileSync } from "node:fs";
@@ -70,5 +70,7 @@ function fit(sets) {
   return { each, larger: Object.fromEntries(["s", "u"].map(w => [w, Object.fromEntries(Object.keys(each[0][w]).map(k => [k, +Math.max(...each.map(e => e[w][k])).toPrecision(2)]))])) };
 }
 function estimate({ F, race, order }) { const D = unpack(F), N = makeNeedle(D, D.races[race]); for (const i of order) N.report(i); return N.estimate(); }
+/** 跟附近比差很多的所；votes 可以換成別的票數（模擬讀進來的檔案） */
+function radar({ F, race, order, votes }) { const D = unpack(F), N = makeNeedle(D, votes ?? D.races[race]); for (const i of order) N.report(i); return N.radar(); }
 
-console.log(JSON.stringify(process.argv[2] === "check" ? check(input[0]) : process.argv[2] === "fit" ? fit(input) : estimate(input)));
+console.log(JSON.stringify(process.argv[2] === "check" ? check(input[0]) : process.argv[2] === "fit" ? fit(input) : process.argv[2] === "radar" ? radar(input) : estimate(input)));

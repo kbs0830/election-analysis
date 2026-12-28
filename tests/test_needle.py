@@ -115,6 +115,20 @@ def test_layers_equal_solving_everything_at_once(race, seed):
 
 
 @node
+def test_radar_when_everyone_nearby_voted():
+    """同鄉鎮其他已開的所投票率都是 100%（讀進來的檔案才會有）：投票率特別低的那個所還是要列出來。"""
+    votes = VOTES["P"].copy()
+    town = np.flatnonzero(VT[V] == VT[V[0]])
+    odd = int(town[np.argmax(EL[town])])
+    full = town[town != odd]
+    votes[0, full] += EL[full] - votes[:, full].sum(0)
+    votes[:, odd] = np.floor(votes[:, odd] * .5)
+    order = np.unique(np.r_[town, np.arange(0, len(EL), 40)]).tolist()
+    found = [r for r in run("radar", {"F": F, "race": "P", "order": order, "votes": votes.tolist()}) if r["i"] == odd and r["kind"] == "turnout"]
+    assert len(found) == 1 and found[0]["ref"] == pytest.approx(1) and found[0]["x"] < .6 and found[0]["z"] < -4
+
+
+@node
 def test_everything_counted_is_the_official_result():
     js = run("estimate", {"F": F, "race": "P", "order": list(range(len(EL)))})
     assert VOTES["P"][:3].sum(1).tolist() == [5586019, 4671021, 3690466]  # 中選會公告

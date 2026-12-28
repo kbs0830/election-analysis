@@ -194,8 +194,8 @@ function makeNeedle(D,votes){
     for(let j=0;j<m;j++){const v=D.v[At[j]],w=1/(e+n0/VV[j]),L=S.s.L[v]-w;if(L<1e-9)continue;let top=null;
       for(let a=0;a<3;a++){const y=YS[j*3+a],r=(S.s.Y[v*3+a]-w*y)/L,z=(y-r)/Math.sqrt(S.S[a*4]*(1/w+1/L));if(!top||Math.abs(z)>Math.abs(top[0]))top=[z,a,y+B0[v*4+a],r+B0[v*4+a]]}push(j,"share",top[1],top[0],top[2],top[3])}
     const town=(kind,x,w,chance)=>{const A=new Float64Array(nt),R=new Float64Array(nt);for(let j=0;j<m;j++){const t=D.vt[D.v[At[j]]];A[t]+=w[j];R[t]+=w[j]*x[j]}
-      const ref=new Float64Array(m),c=new Float64Array(m);let Q=0,K=0;for(let j=0;j<m;j++){const t=D.vt[D.v[At[j]]],o=A[t]-w[j];if(o<=0)continue;ref[j]=(R[t]-w[j]*x[j])/o;c[j]=(1/w[j]+1/o)*chance(ref[j]);Q+=(x[j]-ref[j])**2-c[j];K++}
-      const extra=Math.max(0,Q/K);for(let j=0;j<m;j++)if(c[j])push(j,kind,-1,(x[j]-ref[j])/Math.sqrt(c[j]+extra),x[j],ref[j])};
+      const ref=new Float64Array(m).fill(-1),c=new Float64Array(m);let Q=0,K=0;for(let j=0;j<m;j++){const t=D.vt[D.v[At[j]]],o=A[t]-w[j];if(o<=0)continue;ref[j]=(R[t]-w[j]*x[j])/o;c[j]=(1/w[j]+1/o)*chance(ref[j]);Q+=(x[j]-ref[j])**2-c[j];K++}
+      const extra=Math.max(0,Q/K);for(let j=0;j<m;j++)if(ref[j]>-1&&c[j]+extra>0)push(j,kind,-1,(x[j]-ref[j])/Math.sqrt(c[j]+extra),x[j],ref[j])};
     const all=new Float64Array(m),r=new Float64Array(m),ex=new Float64Array(m),tu=new Float64Array(m);for(let j=0;j<m;j++){const i=At[j];all[j]=VV[j]+bad[i];r[j]=bad[i]/all[j];ex[j]=D.el[i];tu[j]=Math.min(1,all[j]/ex[j])}
     town("invalid",r,all,x=>Math.max(x,.001));town("turnout",tu,ex,x=>x*(1-x));const size=r=>Math.round(Math.abs(r.z)*1e9);return out.sort((a,b)=>size(b)-size(a)||a.i-b.i)}   // 同里兩個所互比，z 只差正負號，去掉浮點誤差才會每次同一個順序
   return{report,estimate,radar,valid,got,get count(){return count},get parts(){return{S,U,At,VV,YS,YU,m,left,zu}}}}
