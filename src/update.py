@@ -44,8 +44,8 @@ AFTER: dict[str, tuple[str, ...]] = {
     "build_cliffs": ("build_village_geo", "cartogram"), "build_causal": ("cartogram",),
     "build_bellwether": ("build_village_site", "cartogram"), "build_flow": ("build_village_site", "cartogram"),
     "build_profile": ("admin_history", "build_village_site", "build_twins", "build_bellwether", "build_flow", "trajectory", "bym2", "build_referendum"),
-    "export_json": ("swing", "cartogram", "spatial_econ"),
 }
+AFTER["export_json"] = tuple(AFTER)  # 最後自己跑：它用 git status 記下有沒有還沒提交的修改，別支寫檔寫到一半會被當成修改
 
 
 def get(url: str):

@@ -85,11 +85,11 @@ def write_sums(dist: Path) -> None:
 
 
 def source() -> dict:
-    """產生這批資料的程式版本；有還沒提交的修改就標出來。"""
+    """產生這批資料的程式版本；有還沒提交的修改就標出來。用 diff 比內容：git status 在 Windows 會把只差換行的檔案也算進去。"""
     def git(*a: str) -> str:
         return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
     try:
-        return {"sourceCommit": git("rev-parse", "HEAD"), "sourceDirty": bool(git("status", "--porcelain", "--untracked-files=no"))}
+        return {"sourceCommit": git("rev-parse", "HEAD"), "sourceDirty": bool(git("diff", "--name-only", "HEAD"))}
     except (OSError, subprocess.CalledProcessError):
         return {"sourceCommit": None, "sourceDirty": True}

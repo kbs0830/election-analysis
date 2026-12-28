@@ -1,9 +1,11 @@
 """一鍵更新的並行排程：先後順序對、同時跑的不超過上限、有一支失敗就停下來。"""
+import subprocess
 import threading
 import time
 
 import pytest
 
+import slices
 from update import AFTER, run_all
 
 
@@ -41,6 +43,45 @@ def test_stops_after_a_failure():
     assert ran == ["a"]
     with pytest.raises(RuntimeError, match="互相等"):
         run_all(["a", "b"], 2, {"a": ("b",), "b": ("a",)}, one)
+
+
+def test_export_runs_alone():
+    """export_json 會用 git status 記下有沒有還沒提交的修改，這時候不能有別支正在改寫進 git 的檔案。"""
+    busy, lock, seen = set(), threading.Lock(), []
+
+    def one(name):
+        with lock:
+            busy.add(name)
+        time.sleep(.01)
+        with lock:
+            if name == "export_json":
+                seen.append(set(busy))
+            busy.discard(name)
+
+    names = [n for n in AFTER if n != "export_json"]
+    run_all(["export_json", *names], len(AFTER), one=one)
+    run_all(["export_json", *names[::2]], len(AFTER), one=one)  # 有幾支這次不跑
+    assert seen == [{"export_json"}] * 2
+
+
+def test_source_dirty_means_content_changed(tmp_path, monkeypatch):
+    """重跑後內容一樣、只有換行不同，不算有修改；內容真的改了（不管有沒有 git add）才算。"""
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a], cwd=tmp_path, check=True, capture_output=True)
+
+    monkeypatch.setattr(slices, "ROOT", tmp_path)
+    f = tmp_path / "a.js"
+    git("init", "-q")
+    git("config", "core.autocrlf", "true")
+    f.write_bytes(b"1\r\n2\r\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "a")
+    f.write_bytes(b"1\n2\n")
+    assert slices.source()["sourceDirty"] is False
+    f.write_bytes(b"1\n3\n")
+    assert slices.source()["sourceDirty"] is True
+    git("add", ".")
+    assert slices.source()["sourceDirty"] is True
 
 
 def test_steps_exist():
