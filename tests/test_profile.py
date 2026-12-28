@@ -55,7 +55,7 @@ def test_villages_add_up_to_towns():
 
 
 def test_catalog_describes_the_files():
-    assert len(C["files"]) == 15
+    assert len(C["files"]) == 16
     for f in C["files"]:
         b = (bp.SITE / f["file"]).read_bytes()
         t = pd.read_csv(io.BytesIO(b), encoding="utf-8-sig")

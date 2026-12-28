@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>人口與立委席次 · 誰該多一席，誰該少一席</title>
+<meta name="description" content="區域立委 73 席照各縣市人口分。用中選會的算法和 2017 到 2026 年每年 11 月底的人口重算，看哪些縣市會多一席或少一席，還差幾人；另外推估下次重分配的 2029 年 11 月。附 368 個鄉鎮市區 8 年的人口變化。資料：內政部戶政司、中央選舉委員會。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:28px 0 6px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{min-height:44px;border:1px solid var(--edge);border-radius:999px;background:var(--card);padding:0 14px;font-size:14.5px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px 24px}
+.sets label{display:grid;gap:2px;font-size:14px}.sets b{font-variant-numeric:tabular-nums}
+.sets input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--accent)}
+.sets select{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;width:100%}
+.sets .check{display:flex;gap:8px;align-items:center;min-height:44px}.check input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px}
+.ans{font-size:17px;min-height:3.4em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}svg text{font:13px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.card{background:var(--surface);border-radius:10px;padding:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-size:13px}tr:first-child th{border-top:0}td.big{font-weight:600}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.reset{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.bar .sets{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}td.w{white-space:normal;min-width:9em}#mech th,#mech td{white-space:normal}
+td button{border:0;background:none;color:var(--accent);font:inherit;text-align:left;text-decoration:underline;padding:4px 0;min-height:28px;cursor:pointer}
+tr.me td{background:var(--card);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.card svg text{font-size:13px;fill:var(--text)}.card svg text.m{fill:var(--muted)}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="theme.css">
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <nav class="nav" aria-label="全站"><button aria-expanded="false" aria-controls="nav-all"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.2h12v1.6H2zM2 7.2h12v1.6H2zM2 11.2h12v1.6H2z"/></svg>選單</button><div id="nav-all"><div><button aria-expanded="false" aria-controls="nav-0">地圖</button><b>地圖</b><ul id="nav-0"><li><a href="index.html">全台與鄉鎮<small>縣市長、總統、立委、公投、議員</small></a></li><li><a href="village.html">村里地圖<small>里長選舉與 2012–2024 總統</small></a></li><li><a href="stations.html">投開票所<small>同一個里，隔壁投票所差多少</small></a></li><li><a href="cliffs.html">政治斷崖<small>只隔一條村里界，選舉結果差很多的地方</small></a></li><li><a href="causal.html">軌道通車<small>新車站開了，附近的選票有沒有變</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-1">地方</button><b>地方</b><ul id="nav-1"><li><a href="profile.html">鄉鎮選舉檔案<small>一頁看完一個地方，可以列印</small></a></li><li><a href="history.html">三十年走勢<small>哪一屆開始轉向</small></a></li><li><a href="flow.html">票去哪了<small>沒出來投，還是改投別人</small></a></li><li><a href="twins.html">投票雙胞胎<small>跟你家投票最像的鄉鎮</small></a></li><li><a href="bellwether.html">選舉章魚哥<small>哪裡最像全國</small></a></li><li><a href="local-power.html">地方政治<small>議員配票、婦女名額、里長對手</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-2">選制</button><b>選制</b><ul id="nav-2"><li><a href="seats.html">國會席次模擬<small>換選舉制度，席次差多少</small></a></li><li><a href="personal-vote.html">候選人個人票<small>比自己政黨多拿或少拿幾點</small></a></li><li><a href="turf.html">得票集中度<small>誰的票靠一個地方，誰到處都有</small></a></li><li><a href="drift.html" aria-current="page">人口與立委席次<small>哪些縣市該多一席、少一席</small></a></li><li><a href="scenario.html">情境沙盤<small>支持度變幾個百分點，誰會過半</small></a></li><li><a href="needle.html">開票之夜重播<small>只開 5% 的票，看得出誰會贏嗎</small></a></li><li><a href="redraw.html">六都 48 席重畫<small>現在的選區跟隨機畫的比</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-3">議題與資料</button><b>議題與資料</b><ul id="nav-3"><li><a href="referendum.html">23 案公投<small>哪些只是藍綠對決</small></a></li><li><a href="model.html">社經條件能解釋多少<small>人口條件與鄰居的影響</small></a></li><li><a href="catalog.html">開放資料目錄<small>下載 CSV 與引用格式</small></a></li></ul></div></div></nav>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>人口與立委席次</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">區域立委一共 73 席，照各縣市的人口分，每縣市至少 1 席。現在的分法用的是 2017 年 11 月底的人口。人口會搬家，這裡用同一套算法重算。</p>
+  <p class="ans" id="main"></p>
+  <div class="bar"><div class="sets">
+    <label>用哪時候的人口<select id="w"></select></label>
+    <label>看哪個縣市<select id="c"></select></label>
+  </div></div>
+  <p class="ans" id="ans" aria-live="polite"></p>
+  <div class="grid">
+    <section>
+      <h2 style="margin-top:0" id="h"></h2>
+      <p class="note" id="kind"></p>
+      <div class="scroll" tabindex="0" role="region" aria-label="各縣市照人口算的席次"><table id="seats"></table></div>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
+    </section>
+    <section>
+      <h2 style="margin-top:0">一席代表多少人</h2>
+      <div class="card"><svg id="per" role="img"></svg></div>
+      <p class="note">長條是照左邊的席次，每一席代表多少人；虛線是全國平均。每縣市至少 1 席，所以連江、澎湖、金門、台東這些人口少的縣市，一席代表的人少很多。</p>
+      <p id="gapsay"></p>
+    </section>
+  </div>
+  <h2>推估準不準？拿過去試一次</h2>
+  <p id="backsay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="用過去的資料試推估"><table id="back"></table></div>
+  <p class="note">「差幾席」是推估的分法跟實際人口算出來的分法，有幾席放錯縣市。只有四次可以試，而且時間有重疊，不能當成很精確的準確率。</p>
+  <h2>8 年來，哪些鄉鎮市區的人變多了？</h2>
+  <p id="townsay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="人口成長最快與最慢的鄉鎮市區比較"><table id="groups"></table></div>
+  <p class="note">表裡是中位數。人口是 2015 年底到 2023 年底，投票率和得票率是 2016 年到 2024 年的總統選舉。選民搬進搬出和原本的人改變想法，這裡分不出來。</p>
+  <h3 id="th"></h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="這個縣市各鄉鎮市區的人口變化"><table id="towns"></table></div>
+  <h2>這些數字是怎麼算的</h2>
+  <p class="note"><b>算法</b>：先把全國人口除以 73，得到人口基數。不到基數的縣市各 1 席。剩下的人口除以剩下的席次，重算一次基數；每個縣市的人口除以新的基數，整數部分就是席次，還沒分完的依餘數大小一席一席補。人口要扣除原住民，因為原住民立委另外選。法律只寫照人口比例、每縣市至少 1 席，詳細算法是中選會訂的，以後可能會改。<br>
+  <b>核對</b>：2017 年 11 月底的人口照這個算法，22 個縣市都跟現行席次一樣，沒有差任何一席。<br>
+  <b>哪一天的人口</b>：選罷法第 37 條規定，用立委任期屆滿前 2 年 2 個月月底的人口，所以是 11 月底。第 35 條規定，名額從第七屆選區公告起每 10 年重新檢討，公告是 2007 年 1 月 31 日，上次檢討是 2017 年。照條文推算，下次檢討在 2027 年，趕得上的是 2032 年的選舉，用 2029 年 11 月底的人口。這是照條文推的，還沒有找到中選會公告下次的時程。<br>
+  <b>推估</b>：先看最近 3 年各縣市占全國人口的比例怎麼變，假設再變 3 年。「減半」是只變一半，「占比不變」是都不變。機率是把過去推估的誤差隨機加回去，重算 5,000 次。三個離島固定 1 席，誤差沒有拿來用。<br>
+  <b>一席代表的人差多少</b>：<span id="offsay"></span></p>
+  <p class="note">限制：這裡只算人口，不預測誰會當選。推估假設最近的變化會繼續，新的建設、產業或戶籍規定都可能讓它不準。席次變了之後選區怎麼畫，要由中選會提案、立法院同意，這裡沒有做。</p>
+  <footer>資料：內政部戶政司「現住人口數按性別及原住民身分分」、「村里戶數、單一年齡人口」；中央選舉委員會選舉資料庫。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，只呈現資料，非官方公告。</footer>
+</main>
+<script src="drift-data.js"></script>
+<script>
+if(!window.DRIFT){document.getElementById("ans").innerHTML='資料載入失敗。<button class="reset" data-reload>重新整理</button>';throw new Error("drift-data.js")}
+const $=s=>document.querySelector(s),F=window.DRIFT,O=F.order,WAY={trend:"推估 2029 年 11 月：最近 3 年的變化照舊",half:"推估 2029 年 11 月：變化減半",same:"推估 2029 年 11 月：各縣市占比不變"},SHORT={trend:"照舊",half:"減半",same:"占比不變"},BASE={w:"2026",c:""},S={...BASE};
+/* 每一種 {base 兩次基數,extra 靠餘數多一席,pop 人口,seats 席次,more 再多幾人多一席,less 再少幾人少一席,gap 每席人口最多÷最少,off 失衡 %,odds 各席次的機率（只有推估有）} */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),num=n=>n.toLocaleString("en-US"),sg=(x,d=1)=>(Math.abs(x)<.5/10**d?"":x>0?"+":"−")+Math.abs(x).toFixed(d),opt=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`,guess=()=>S.w in WAY,cur=()=>guess()?F.to[S.w]:F.years[S.w],diff=(R,s)=>O.filter(c=>(R.seats[c]-F.now[c])*s>0),names=L=>L.join("、");
+const odds=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} 席 ${v}%`).join("、");
+function bars(R){const s=$("#per"),W=Math.max(270,s.clientWidth||460),h=22,l=62,r=66,H=O.length*h+30,per=c=>R.pop[c]/R.seats[c],M=Math.max(...O.map(per)),x=v=>l+(W-l-r)*v/M,avg=O.reduce((a,c)=>a+R.pop[c],0)/73;
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=`<line x1="${x(avg).toFixed(1)}" x2="${x(avg).toFixed(1)}" y1="0" y2="${H-24}" stroke="var(--text)" stroke-dasharray="4 4"/><text x="${x(avg).toFixed(1)}" y="${H-6}" text-anchor="middle">平均 ${num(Math.round(avg))}</text>`+O.map((c,i)=>`<text x="${l-6}" y="${i*h+16}" text-anchor="end"${c===S.c?' font-weight="700"':""}>${esc(c)}</text><rect x="${l}" y="${i*h+4}" width="${Math.max(1,x(per(c))-l).toFixed(1)}" height="${h-7}" rx="3" fill="var(--accent)" fill-opacity="${!S.c||c===S.c?.85:.35}"/><text class="m" paint-order="stroke" stroke="var(--surface)" stroke-width="4" x="${(x(per(c))+5).toFixed(1)}" y="${i*h+16}">${num(Math.round(per(c)))}</text>`).join("");
+  s.setAttribute("aria-label",`22 個縣市每一席代表多少人，最多是最少的 ${R.gap} 倍`)}
+function draw(){for(const k in S)$("#"+k).value=S[k];const R=cur(),up=diff(R,1),down=diff(R,-1),g=guess();
+  $("#h").textContent=g?"推估 2029 年 11 月底":`${S.w} 年 11 月底的人口`;$("#kind").innerHTML=g?"<b>這是推估，不是官方數字，也不是預測誰會當選。</b>假設寫在頁面下方。":"<b>這是實際的戶籍人口照公式算。</b>席次要等下次重分配才會真的改變。";
+  if(S.c){const c=S.c,n=R.seats[c],m=R.more[c],q=R.less[c];$("#ans").innerHTML=(g?`推估 2029 年，${esc(c)}`:`照 ${S.w} 年的人口，${esc(c)}`)+`是 <b>${n}</b> 席，現在是 ${F.now[c]} 席。`+(m?`別的縣市都不變的話，再多 ${num(m)} 人就多 1 席`:"人口加倍也不會多 1 席")+(q?`，再少 ${num(q)} 人就少 1 席。`:n===1?"，1 席是最低，不會再少。":"。")+(g?`機率：${odds(R.odds[c])}。`:"")}
+  else $("#ans").innerHTML=up.length?(g?"照這個推估，":`照 ${S.w} 年的人口，`)+`<b>${esc(names(up))}</b>會多 1 席，<b>${esc(names(down))}</b>會少 1 席。`:`照 ${S.w} 年的人口，跟現行的分法一樣。`;
+  $("#seats").innerHTML=`<tr><th>縣市</th><th>人口</th><th>現在</th><th>重算</th>${g?"<th>機率</th>":"<th>再多幾人多 1 席</th><th>再少幾人少 1 席</th>"}</tr>`+O.map(c=>{const d=R.seats[c]-F.now[c];return`<tr${c===S.c?' class="me"':""}><td><button data-c="${esc(c)}">${esc(c)}</button></td><td>${num(R.pop[c])}</td><td>${F.now[c]}</td><td class="${d?"big":""}">${R.seats[c]}${d?`（${sg(d,0)}）`:""}</td>${g?`<td class="w">${odds(R.odds[c])}</td>`:`<td>${R.more[c]?num(R.more[c]):"—"}</td><td>${R.less[c]?num(R.less[c]):"—"}</td>`}</tr>`}).join("");
+  const per=c=>R.pop[c]/R.seats[c],L=[...O].sort((a,b)=>per(b)-per(a));$("#gapsay").innerHTML=`最多的是${esc(L[0])}，一席代表 ${num(Math.round(per(L[0])))} 人；最少的是${esc(L.at(-1))}，${num(Math.round(per(L.at(-1))))} 人，差 <b>${Math.round(R.gap)}</b> 倍。`;
+  bars(R);town();save()}
+function town(){const c=S.c||O[0],p=(a,b)=>sg((b/a-1)*100)+"%",L=F.towns.filter(t=>t[0]===c).sort((a,b)=>b[3]/b[2]-a[3]/a[2]);$("#th").textContent=`${c}各鄉鎮市區`;
+  $("#towns").innerHTML=`<tr><th>鄉鎮市區</th><th>2023 年人口</th><th>人口</th><th>20–39 歲</th><th>65 歲以上</th></tr>`+L.map(t=>`<tr><td>${esc(t[1])}</td><td>${num(t[3])}</td><td>${p(t[2],t[3])}</td><td>${p(t[4],t[5])}</td><td>${p(t[6],t[7])}</td></tr>`).join("")}
+function still(){const A=F.years[2026],E=F.to.trend,u=diff(A,1),d=diff(A,-1),G=F.groups,GN={up:"成長最快的 20 個",mid:"其他",down:"減少最多的 20 個"},T=[...F.towns].sort((a,b)=>b[3]/b[2]-a[3]/a[2]),n=q=>q[0]+q[1]+" "+sg((q[3]/q[2]-1)*100,0)+"%",more=diff(E,1).filter(c=>!u.includes(c)),less=diff(E,-1).filter(c=>!d.includes(c));
+  $("#main").innerHTML=`<b>照現在的人口，${esc(names(u))}該多 1 席，${esc(names(d))}該少 1 席。</b>推估到 2029 年，${esc(names(more))}也可能多 1 席、${esc(names(less))}少 1 席，但還說不準。`;
+  $("#w").innerHTML=`<optgroup label="實際人口，照公式算">`+Object.keys(F.years).sort((a,b)=>+b-+a).map(y=>`<option value="${y}">${y} 年 11 月底${y==="2017"?"（現行席次的依據）":""}</option>`).join("")+`</optgroup><optgroup label="推估">`+Object.keys(WAY).map(k=>opt(k,WAY[k])).join("")+"</optgroup>";$("#c").innerHTML=opt("","全部縣市")+O.map(c=>opt(c,c)).join("");
+  const B=F.back.trend;$("#backsay").innerHTML=`用當時前 3 年的變化往後推 3 年，再跟實際人口比。「照舊」的四次裡，席次 <b>${B.filter(q=>!q[3]).length}</b> 次全對，其他每次錯 ${Math.max(...B.map(q=>q[3]))} 席；縣市人口平均差 ${Math.min(...B.map(q=>q[2])).toFixed(1)}% 到 ${Math.max(...B.map(q=>q[2])).toFixed(1)}%。`;
+  $("#back").innerHTML=`<tr><th>從哪年推到哪年</th>${Object.keys(WAY).map(k=>`<th>${SHORT[k]}：差幾席</th><th>人口平均差</th>`).join("")}</tr>`+B.map((q,i)=>`<tr><td>${q[0]} → ${q[1]}</td>${Object.keys(WAY).map(k=>{const v=F.back[k][i];return`<td>${v[3]}</td><td>${v[2].toFixed(1)}%</td>`}).join("")}</tr>`).join("");
+  $("#townsay").innerHTML=`增加最多的是${esc(T.slice(0,3).map(n).join("、"))}；減少最多的是${esc(T.slice(-3).reverse().map(n).join("、"))}。成長快的地方，投票率和民進黨得票率的變化都跟其他地方差不多；國民黨得票率增加得比較少。`;
+  $("#groups").innerHTML=`<tr><th>鄉鎮市區</th><th>人口</th><th>20–39 歲</th><th>65 歲以上</th><th>投票率</th><th>民進黨</th><th>國民黨</th></tr>`+G.map(q=>`<tr><td>${GN[q[0]]}</td>${q.slice(2,5).map(v=>`<td>${sg(v)}%</td>`).join("")}${q.slice(5).map(v=>`<td>${sg(v)} 點</td>`).join("")}</tr>`).join("");
+  $("#offsay").textContent=`用現在的人口看現行席次，有 ${F.stale.off}% 的席次放在跟人口比例不合的縣市；照現在的人口重算，是 ${A.off}%。不會變成 0，因為每縣市至少 1 席，席次也不能切開。這個數字叫 Loosemore–Hanby 指數，只比到縣市，沒有比 73 個選區。`}
+function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}const g=k=>q.get(k)||"",c=g("c")||g("at").split("/")[0];S.w=Object.hasOwn(WAY,g("w"))||Object.hasOwn(F.years,g("w"))?g("w"):BASE.w;S.c=O.includes(c)?c:""}
+function save(){const q=new URLSearchParams();for(const k in S)if(S[k]!==BASE[k])q.set(k,S[k]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+for(const k in S)$("#"+k).onchange=e=>{S[k]=e.target.value;draw()};
+$("#seats").onclick=e=>{const b=e.target.closest("[data-c]");if(b){S.c=S.c===b.dataset.c?"":b.dataset.c;draw()}};
+function exportSpec(){const R=cur(),g=guess();return{file:`立委席次-${g?"推估2029-"+S.w:S.w}`,title:$("#h").textContent,maps:[{title:"一席代表多少人",svg:$("#per"),whole:true}],lines:[$("#ans").textContent],note:g?"推估，不是官方數字；假設最近 3 年的人口變化會繼續。":"實際戶籍人口照中選會的算法計算，不是官方公告的席次。",source:"內政部戶政司、中央選舉委員會。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+    table:{cols:[["縣市","現在的名稱"],["非原住民人口",g?"人，推估":"人，11 月底"],["現行席次","席"],["重算席次","席"],["再多幾人多一席","別的縣市不變；空白是加倍也不會變"],["再少幾人少一席","別的縣市不變；空白是不會再少，或減半也不會變"]],rows:O.map(c=>[c,R.pop[c],F.now[c],R.seats[c],R.more[c]??"",R.less[c]??""])}}}
+let width=innerWidth;addEventListener("resize",()=>{if(width!==innerWidth){width=innerWidth;draw()}});document.addEventListener("prefs",draw);addEventListener("hashchange",()=>{read();draw()});still();read();draw();
+</script>
+</body>
+</html>

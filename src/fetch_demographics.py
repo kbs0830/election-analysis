@@ -13,7 +13,9 @@ OUT = RAW / "demographics"
 API = "https://data.gov.tw/api/v2/rest/dataset"
 # 前兩次總統選舉前一個月的村里年齡：軌道通車頁要看人口有沒有換
 FILES = {"age_10412.csv": (32973, "10412"), "age_10812.csv": (77132, "10812"), "income_112.csv": (103066, "112年度"), "education_112.csv": (8409, "112"), "age_11212.csv": (77132, "11212"), "indigenous_11212.csv": (77145, "11212"),
-         **{f"move_112{m:02}.csv": (77144, f"112{m:02}") for m in range(1, 13)}}
+         **{f"move_112{m:02}.csv": (77144, f"112{m:02}") for m in range(1, 13)},
+         # 立委名額照「任期屆滿前二年二個月月底」的非原住民人口分，也就是 11 月底；106 年的在舊的資料集
+         "indigenous_10611.csv": (32974, "10611"), **{f"indigenous_{y}11.csv": (77145, f"{y}11") for y in range(107, 116)}}
 MAX_BYTES = 60 * 1024 * 1024
 
 
