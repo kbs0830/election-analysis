@@ -1500,6 +1500,34 @@ def test_cliffs_bad_url(tab, base, h):
     clean(p, h)
 
 
+# 量看得見的文字與方塊離內容邊界多遠。故意的不算：表格、圖、選單、清單按鈕、可以左右滑的列、浮在地圖上的東西；地圖頁手機版的地圖與表格是滿版
+EDGES = r"""()=>{const m=document.querySelector('main'),b=m.getBoundingClientRect(),c=getComputedStyle(m),L=b.left+parseFloat(c.paddingLeft),R=b.right-parseFloat(c.paddingRight),bad=[];
+const boxy=s=>s.backgroundColor!=='rgba(0, 0, 0, 0)'||(s.borderLeftStyle!=='none'&&parseFloat(s.borderLeftWidth)>0),slides=e=>{for(let p=e.parentElement;p&&p!==m;p=p.parentElement)if(/auto|scroll/.test(getComputedStyle(p).overflowX))return true;return false};
+for(const e of m.querySelectorAll('*')){if(e.closest('svg,table,canvas,script,style,select,noscript,nav,.map,.maps,.panel,button.row')||!e.checkVisibility({opacityProperty:true,visibilityProperty:true})||slides(e))continue;const s=getComputedStyle(e),q=e.getBoundingClientRect();if(q.width<2||q.height<2||/fixed|absolute/.test(s.position))continue;
+let l=null,r=null;if(boxy(s)){l=q.left;r=q.right}else for(const n of e.childNodes)if(n.nodeType===3&&n.data.trim()){const g=document.createRange();g.selectNodeContents(n);for(const x of g.getClientRects())if(x.width>1)l=Math.min(l??1e9,x.left)}
+if(l===null)continue;let box=null;for(let p=e.parentElement;p&&p!==m;p=p.parentElement)if(boxy(getComputedStyle(p))){box=p;break}
+let a=L,z=R;if(box){const k=box.getBoundingClientRect(),y=getComputedStyle(box);if(k.width<150)continue;a=k.left+parseFloat(y.borderLeftWidth)+parseFloat(y.paddingLeft);z=k.right-parseFloat(y.borderRightWidth)-parseFloat(y.paddingRight)}
+if(e.matches('.tblwrap')&&innerWidth<820)continue;const who=e.tagName+(e.id?'#'+e.id:'')+(e.className?'.'+e.className:'')+' '+e.textContent.trim().slice(0,12);
+if(l-a<-1||(l-a>1&&l-a<=10))bad.push(['左',+(l-a).toFixed(1),who]);if(r!==null&&(r-z>1||(z-r>1&&z-r<=10&&/block|grid|flex/.test(s.display)&&!e.matches('button,a,label,i,b,span'))))bad.push(['右',+(z-r).toFixed(1),who])}
+return{gutter:[L,document.documentElement.clientWidth-R].map(x=>+x.toFixed(1)),over:document.documentElement.scrollWidth-innerWidth,bad}}"""
+
+
+@pytest.mark.parametrize("url", [u for u in PAGES if "#" not in u] + ["bellwether.html", "village.html"])
+def test_edges(tab, base, url):
+    """每一頁的頁首、內容、頁尾切齊同一條線（差 1px 內），左右留白每頁一樣，最窄 320 也不會左右滑。"""
+    p = tab()
+    p.goto(base + url, wait_until="load")
+    until(p, PAGES.get(url, "document.querySelector('main').innerText.length>200"))
+    for w, gutter in ((320, 14), (390, 15.6), (768, 30.7), (1440, 212), (1920, 452)):
+        p.set_viewport_size({"width": w, "height": 900})
+        p.wait_for_timeout(150)
+        r = p.evaluate(EDGES)
+        assert r["over"] <= 0 and not r["bad"], (url, w, r)
+        assert all(abs(g - gutter) <= 1 for g in r["gutter"]), (url, w, r["gutter"])
+        if url == "index.html" and w < 820:  # 底部面板跟上面的內容同一條線
+            assert abs(p.evaluate("document.querySelector('#panel>*').getBoundingClientRect().left") - gutter) <= 1
+
+
 def test_drift(tab, base):
     """實際年份與推估分開標；選縣市會換說明與鄉鎮表；網址記得住。"""
     p = tab()

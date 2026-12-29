@@ -12,7 +12,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
-main{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) clamp(14px,4vw,32px) 48px}
+main{max-width:var(--page);margin:0 auto;padding:clamp(16px,4vw,48px) var(--gutter) 48px}
 h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif JP","Noto Serif TC","Songti TC",serif;margin:0 0 4px;text-wrap:balance}
 .sub{color:var(--muted);margin:0 0 16px;font-size:13.5px}
 button,select{font:inherit;color:inherit}
@@ -130,7 +130,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
 [hidden]{display:none!important}
 @media (width < 820px){
   /* 手機專屬排版：第一屏要看得到地圖。標題縮小、說明收掉、控制列壓成 3 行、明細放底部抽屜 */
-  main{padding:10px 12px 32px}
+  main{padding-block:10px 32px}
   h1{font-size:20px;line-height:36px;margin:0 0 8px}.prefs{margin-bottom:0}
   .sub{display:none}
   .controls{padding:6px 8px;gap:4px;border-radius:10px;margin:0 0 8px}
@@ -150,19 +150,19 @@ footer{margin-top:36px;font-size:12px;color:var(--muted);line-height:1.7}
   .crumb{margin:0 0 4px;font-size:13px;min-height:20px}
   .crumb .hint{display:none}
   .quick{display:flex}
-  .map{margin:0 -12px;border-radius:0;padding:2px;box-shadow:none}
+  .map{margin:0 calc(-1*var(--gutter));border-radius:0;padding:2px;box-shadow:none}
   svg{max-height:calc(100svh - 400px);min-height:320px}
-  .maps.two svg{min-height:0}.maps.two{gap:2px;margin:0 -12px}.maps.two .map{margin:0}.maps.two h3{padding-left:12px}.find input{width:9em}
+  .maps.two svg{min-height:0}.maps.two{gap:2px;margin:0 calc(-1*var(--gutter))}.maps.two .map{margin:0}.maps.two h3{padding-left:var(--gutter)}.find input{width:9em}
   .legend{font-size:12.5px;margin-top:8px;gap:4px 12px}
   .note{font-size:12px;margin-top:6px}
-  .tblwrap{margin:20px -12px 0;border-radius:0;border-left:0;border-right:0;padding:8px 10px}
+  .tblwrap{margin:20px calc(-1*var(--gutter)) 0;border-radius:0;border-left:0;border-right:0;padding:8px var(--gutter)}
   table.list{font-size:13px}
   table.list caption{font-size:15px}
   table.list th,table.list td{padding:8px 5px;white-space:normal}
   footer{font-size:11.5px;margin-top:24px}
   body{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   /* 底部抽屜：收合時只露出名稱＋一句話＋按鈕（約 88px）；點標題列或 ▴ 展開 */
-  .panel{position:fixed;left:0;right:0;bottom:0;z-index:20;top:auto;background:var(--bg);border:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.14);padding:8px 16px calc(10px + env(safe-area-inset-bottom));max-height:calc(92px + env(safe-area-inset-bottom));overflow:hidden;transition:max-height .3s ease}
+  .panel{position:fixed;left:0;right:0;bottom:0;z-index:20;top:auto;background:var(--bg);border:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.14);padding:8px var(--gutter) calc(10px + env(safe-area-inset-bottom));max-height:calc(92px + env(safe-area-inset-bottom));overflow:hidden;transition:max-height .3s ease}
   .panel.open{max-height:80svh;overflow-y:auto;overscroll-behavior:contain}
   .panel::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
   .panel .ph{cursor:pointer}
