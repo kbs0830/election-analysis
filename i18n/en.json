@@ -2209,5 +2209,6 @@
  "drift.html|再少幾人少一席": "Fewer people for −1 seat",
  "別的縣市不變；空白是不會再少，或減半也不會變": "if no other county changes; blank means it cannot lose one, or halving would not change it",
  "資料：內政部戶政司「現住人口數按性別及原住民身分分」、「村里戶數、單一年齡人口」；中央選舉委員會選舉資料庫。依政府資料開放授權條款使用：": "Data: Department of Household Registration (population by sex and Indigenous status; population by single year of age); Central Election Commission election database. Used under the Open Government Data License: ",
- "<line x1=\"{0}\" x2=\"{1}\" y1=\"0\" y2=\"{2}\" stroke=\"var(--text)\" stroke-dasharray=\"4 4\"/><text x=\"{3}\" y=\"{4}\" text-anchor=\"middle\">平均 {5}</text>": "<line x1=\"{0}\" x2=\"{1}\" y1=\"0\" y2=\"{2}\" stroke=\"var(--text)\" stroke-dasharray=\"4 4\"/><text x=\"{3}\" y=\"{4}\" text-anchor=\"middle\">Average {5}</text>"
+ "<line x1=\"{0}\" x2=\"{1}\" y1=\"0\" y2=\"{2}\" stroke=\"var(--text)\" stroke-dasharray=\"4 4\"/><text x=\"{3}\" y=\"{4}\" text-anchor=\"middle\">平均 {5}</text>": "<line x1=\"{0}\" x2=\"{1}\" y1=\"0\" y2=\"{2}\" stroke=\"var(--text)\" stroke-dasharray=\"4 4\"/><text x=\"{3}\" y=\"{4}\" text-anchor=\"middle\">Average {5}</text>",
+ "各縣市結果表": "Results table by county and city"
 }
