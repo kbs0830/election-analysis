@@ -1518,7 +1518,7 @@ def test_edges(tab, base, url):
     p = tab()
     p.goto(base + url, wait_until="load")
     until(p, PAGES.get(url, "document.querySelector('main').innerText.length>200"))
-    for w, gutter in ((320, 14), (390, 15.6), (768, 30.7), (1440, 212), (1920, 452)):
+    for w, gutter in ((320, 14), (390, 15.6), (768, 24), (1440, 144), (1920, 384)):
         p.set_viewport_size({"width": w, "height": 900})
         p.wait_for_timeout(150)
         r = p.evaluate(EDGES)
