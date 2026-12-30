@@ -944,6 +944,15 @@ def test_catalog_citations(tab, base):
     for style, want in (("apa", "president_town.csv"), ("bib", "@misc{election_tw_president_town,"), ("news", "資料來源：中央選舉委員會；")):
         p.select_option("#style", style)
         assert want in p.inner_text("#cite")
+    p.select_option("#style", "news")   # 每一檔寫的機關，要剛好是來源欄裡有的那幾個
+    files = p.evaluate("CATALOG.files.map(f=>f.source)")
+    seen = set()
+    for i, source in enumerate(files):
+        p.select_option("#what", str(i))
+        want = "、".join(o for o in ("中央選舉委員會", "內政部", "財政部") if o in source)
+        assert want and f"資料來源：{want}；整理" in p.inner_text("#cite"), source
+        seen.add(want)
+    assert len(seen) == 4 and "資料來源：內政部、財政部；" in " ".join(f"資料來源：{s}；" for s in seen)
     p.click("#copy")
     until(p, "document.querySelector('#done').textContent!==''")
 

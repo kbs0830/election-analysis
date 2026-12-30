@@ -537,7 +537,6 @@
  "<article><h3>{0}</h3><p class=\"note\">{1} 年，{2} 列，{3}。來源：{4}</p><a class=\"dl\" href=\"{5}\" download>下載 {6}</a>\n<details><summary>欄位說明與 SHA-256</summary><div class=\"scroll\" tabindex=\"0\" role=\"region\" aria-label=\"{7}的欄位\"><table><tr><th>欄位</th><th>說明</th></tr>{8}</table></div><p><code>{9}</code></p></details></article>": "<article><h3>{0}</h3><p class=\"note\">{1}, {2} rows, {3}. Source: {4}</p><a class=\"dl\" href=\"{5}\" download>Download {6}</a>\n<details><summary>Field descriptions and SHA-256</summary><div class=\"scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Fields of {7}\"><table><tr><th>Field</th><th>Description</th></tr>{8}</table></div><p><code>{9}</code></p></details></article>",
  "{0}（{1}）": "{0} ({1})",
  "中央選舉委員會": "Central Election Commission",
- "、內政部、財政部": ", Ministry of the Interior, Ministry of Finance",
  "PINGWEI LI. ({0}). {1}{2}. {3} 年 {4} 月 {5} 日讀取自 {6}": "PINGWEI LI. ({0}). {1}{2}. Retrieved {3}-{4}-{5} from {6}",
  " [資料集]. ": " [Data set]. ",
  " [網站]": " [Website]",
@@ -2588,5 +2587,7 @@
  "careers.html|其中再選": "Of those, ran again",
  "careers.html|連續屆數合計": "Total terms in a row",
  "careers.html|連任": "Re-elected",
- "careers.html|屆": "terms"
+ "careers.html|屆": "terms",
+ "內政部": "Ministry of the Interior",
+ "財政部": "Ministry of Finance"
 }
