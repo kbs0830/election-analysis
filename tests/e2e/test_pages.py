@@ -1107,7 +1107,7 @@ def test_home_links_to_other_pages(tab, base, width):
     p.goto(base + "index.html")
     until(p, PAGES["index.html"])
     links = p.locator("footer nav a")
-    assert links.count() == 20 and all(links.nth(i).is_visible() for i in range(17))
+    assert links.count() == 20 and all(links.nth(i).is_visible() for i in range(20))
     assert p.evaluate("getComputedStyle(document.querySelector('footer nav')).borderRadius") == "0px"
 
 
