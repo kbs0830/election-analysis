@@ -880,6 +880,21 @@ def test_profile_title(tab, base):
     until(p, "document.title==='高雄市鳳山區選舉檔案'")
 
 
+def test_profile_prints_light_colours_in_dark_mode(tab, base):
+    """深色模式按列印：線條先換成淺色模式的顏色，列印期間不寫入標記（瀏覽器暫停頁面時會失敗）。"""
+    p = tab()
+    p.goto(base + "profile.html")
+    until(p, PAGES["profile.html"])
+    ink = "getComputedStyle(document.querySelector('#trend circle')).fill"
+    light = p.evaluate(ink)
+    p.click("[data-pref=theme]")
+    dark = p.evaluate(ink)
+    p.evaluate(f"addEventListener('beforeprint',()=>window.paperInk={ink})")
+    p.click("#print")
+    until(p, "window.paperInk")
+    assert p.evaluate("paperInk") == light != dark
+
+
 def test_profile_prints_on_white_a4(tab, base):
     p = tab()
     p.emulate_media(color_scheme="dark")
@@ -999,13 +1014,14 @@ def test_lisa_correction(tab, base):
 # ---------- 安全規則 ----------
 @pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs", "causal", "personal-vote", "turf", "drift", "runoff"])
 def test_injected_code_is_blocked(tab, base, page):
-    """就算有人把程式塞進網頁，也不會執行：<script>、onerror=、javascript: 連結三種都試。"""
+    """就算有人把程式塞進網頁，也不會執行：<script>、onerror=、javascript: 連結三種都試，寫 innerHTML 和一個一個建立元素都試。"""
     p = tab()
-    p.allow = "Content Security Policy|violates|404"
+    p.allow = "Content Security Policy|violates|404|Trusted"
     p.goto(base + page + ".html")
     until(p, "document.readyState==='complete'")
-    p.evaluate("""()=>{const s=document.createElement('script');s.textContent='window.HIT=1';document.body.append(s);
-      const d=document.createElement('div');d.innerHTML='<img src="nothing.png" onerror="window.HIT=2"><a id="bad" href="javascript:window.HIT=3">x</a>';document.body.append(d);document.querySelector('#bad').click()}""")
+    p.evaluate("""()=>{const go=f=>{try{f()}catch{}},s=document.createElement('script'),d=document.createElement('div'),i=document.createElement('img'),a=document.createElement('a');document.body.append(d);
+      go(()=>s.textContent='window.HIT=1');go(()=>s.append('window.HIT=1'));go(()=>document.body.append(s));
+      go(()=>d.innerHTML='<img src="nothing.png" onerror="window.HIT=2">');go(()=>i.setAttribute('onerror','window.HIT=2'));i.src='nothing.png';a.href='javascript:window.HIT=3';d.append(i,a);a.click()}""")
     p.wait_for_timeout(400)
     assert p.evaluate("window.HIT") is None
 
@@ -1712,3 +1728,24 @@ def test_forced_colors_leaves_text_cells_alone(tab, base):
     got = p.evaluate("[...document.querySelectorAll('#heat td')].map(e=>getComputedStyle(e).forcedColorAdjust)")
     assert len(got) > 5 and set(got) == {"auto"}
     assert p.evaluate("getComputedStyle(document.querySelector('#heat i.dot')).forcedColorAdjust") == "none"
+
+
+@pytest.mark.parametrize("page", ["", "en/"])
+def test_trusted_types(tab, base, page):
+    """線上版只能寫入檢查過的標記、只能載入自己的程式檔；一般的表格與圖照常。"""
+    p = tab()
+    p.allow = "Content Security Policy|TrustedTypePolicy"  # 故意違規，瀏覽器會印在 console
+    p.goto(base + page + "runoff.html")
+    until(p, PAGES["runoff.html"])
+    p.evaluate("window.ran=0;window.box=document.createElement('div');document.body.append(box)")
+    html = "(s=>{box.textContent='';try{box.innerHTML=s}catch(e){return e.name}return box.childNodes.length})"
+    for bad in ("<script>ran=1</script>", "<img src=x onerror=ran=1>", "<svg/onload=ran=1>", '<img title=">" onerror="ran=1">', "<IFRAME src=x>", '<a href="javascript:ran=1">x</a>', '<a href="data:text/html,x">x</a>', '<p srcdoc="x">'):
+        assert p.evaluate(html, bad) == "TypeError" and p.evaluate("box.childNodes.length") == 0, bad
+    assert p.evaluate(html, '<table><tr><td style="color:red" data-r="1">版本 1.0：A=B</td></tr></table>') == 1
+    src = "(u=>{const s=document.createElement('script');try{s.src=u}catch(e){return e.name}return 'ok'})"
+    for bad in ("https://example.com/a.js", "//example.com/export.js", "javascript:ran=1", "data:text/javascript,ran=1", "../../export.js", "data/../../x.js", "other.js", "station/x.js#/../y", "blob:x"):
+        assert p.evaluate(src, bad) == "TypeError", bad
+    for good in ("export.js", "../export.js", "data/m/2022.js?v=ab%2B1&r=2", "../station/63000.js", "villages.js?v=abc", "village/names.js?v=a-2"):
+        assert p.evaluate(src, good) == "ok", good
+    assert p.evaluate("(()=>{try{trustedTypes.createPolicy('other',{})}catch(e){return e.name}})()") == "TypeError"
+    assert p.evaluate("ran") == 0

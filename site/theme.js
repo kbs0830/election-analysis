@@ -1,6 +1,11 @@
 /* 深淺色與色盲友善，四頁共用。放在 <head> 最前面，畫面出來前就決定顏色，不會閃一下白。make_public.py 會把這個檔和 theme.css 直接寫進頁面。
    預設跟著系統；按過按鈕就記住（localStorage）。改變時送出 prefs 事件，各頁重畫。色盲模式：換一組色盲模擬下分得開的顏色，另外加網紋。數值檢查在 tests/test_theme.py */
 (()=>{
+/* 線上版的安全規則（deploy/_headers 的 trusted-types）：頁面每次寫入 innerHTML 或載入程式檔都會先經過這裡，不合格就丟出錯誤、不寫進去。
+   名字叫 default 是瀏覽器的規定，這樣各頁照平常寫就好，新的頁面也會自動檢查。直接開檔案時沒有安全規則，不會經過這裡 */
+const BAD=/<\/?(?:script|iframe|object|embed|base|meta|link|form)\b|[\s"'/]on[a-z]+\s*=|(?:java|vb)script\s*:|data:\s*text\/html|\ssrcdoc\s*=/i,FILES=/^(?:\.\.\/)?(?:export|villages|bellwether-village|(?:data|station|village)(?:\/[\w-]+)+)\.js(?:\?[\w%=&.-]*)?$/;
+const only=(ok,s)=>{if(!ok)throw new TypeError("blocked: "+s.slice(0,80));return s};
+/** @type {any} */(window).trustedTypes?.createPolicy("default",{createHTML:s=>only(!BAD.test(s),s),createScriptURL:s=>only(FILES.test(s),s)});
 const root=document.documentElement,sys=matchMedia("(prefers-color-scheme: dark)"),mem={};
 const get=k=>{if(k in mem)return mem[k];try{return localStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{mem[k]=v}};
 const nums=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hex=a=>"#"+a.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");

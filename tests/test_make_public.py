@@ -81,7 +81,8 @@ def test_headers(public):
             now.append(line.strip())
     every = dict(x.split(": ", 1) for x in rules["/*"])
     assert every["Cross-Origin-Opener-Policy"] == "same-origin" and every["Cross-Origin-Resource-Policy"] == "same-site"
-    assert every["Strict-Transport-Security"].startswith("max-age=31536000") and every["Content-Security-Policy-Report-Only"] == "require-trusted-types-for 'script'"
+    assert every["Strict-Transport-Security"].startswith("max-age=31536000")
+    assert every["Content-Security-Policy"].endswith("; require-trusted-types-for 'script'; trusted-types default") and "Content-Security-Policy-Report-Only" not in every
     for path in ("/download/*", "/history/towns.csv", "/history/villages.csv", "/croissant.json", "/datapackage.json", "/data/catalog.json", "/og.png", "/og-en.png"):  # 先拿掉再設，不然兩條規則的值會接在一起
         assert rules[path] == ["! Cross-Origin-Resource-Policy", "Cross-Origin-Resource-Policy: cross-origin"]
     assert rules["/llms.txt"] == rules["/en/llms.txt"] == ["Content-Type: text/plain; charset=utf-8", "! Cross-Origin-Resource-Policy", "Cross-Origin-Resource-Policy: cross-origin"]  # 沒寫編碼，瀏覽器會照系統語言猜
