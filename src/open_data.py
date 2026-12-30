@@ -55,7 +55,7 @@ def croissant(c: dict, site: Path, en: Callable[[str], str]) -> dict:
         files.append({"@type": "cr:FileObject", "@id": f"{name}.csv", "name": f"{name}.csv", "description": both(f"{f['title']}，{f['years']}", lambda _, f=f: f"{en(f['title'])}, {f['years']}"),
                       "contentUrl": c["url"] + f["file"], "contentSize": f"{f['bytes']} B", "encodingFormat": "text/csv", "sha256": f["sha256"]})
         sets.append({"@type": "cr:RecordSet", "@id": name, "name": name, "description": both(f["title"], en),
-                     "field": [{"@type": "cr:Field", "@id": f"{name}/{x['name']}", "name": x["name"], "description": f"{x['name']}：{x['description']} / {en(x['name'])}: {en(x['description'])}", "dataType": KINDS[types[x["name"]]],
+                     "field": [{"@type": "cr:Field", "@id": f"{name}/{re.sub(r'\s+', '_', x['name'])}", "name": x["name"], "description": f"{x['name']}：{x['description']} / {en(x['name'])}: {en(x['description'])}", "dataType": KINDS[types[x["name"]]],
                                 "source": {"fileObject": {"@id": f"{name}.csv"}, "extract": {"column": x["name"]}}} for x in f["fields"]]})
     years = [int(y) for f in c["files"] for y in re.findall(r"\d{4}", f["years"])]
     return {"@context": CONTEXT, "@type": "sc:Dataset", "conformsTo": "http://mlcommons.org/croissant/1.0", "name": NAME, "alternateName": NAME_EN, "description": f"{ABOUT} / {ABOUT_EN}", "url": c["url"] + "catalog",
@@ -66,7 +66,7 @@ def croissant(c: dict, site: Path, en: Callable[[str], str]) -> dict:
 def datapackage(c: dict, site: Path, en: Callable[[str], str]) -> dict:
     def resource(f: dict) -> dict:
         types = kinds(site / f["file"])
-        return {"name": stem(f), "type": "table", "path": f["file"], "title": both(f["title"], en), "description": f"{f['years']}，{f['source']} / {f['years']}, {en(f['source'])}", "scheme": "file", "format": "csv", "mediatype": "text/csv", "encoding": "utf-8-sig",
+        return {"name": stem(f), "type": "table", "path": f["file"], "title": both(f["title"], en), "description": f"{f['years']}，{f['source']} / {f['years']}, {en(f['source'])}", "format": "csv", "mediatype": "text/csv", "encoding": "utf-8",
                 "bytes": f["bytes"], "hash": f"sha256:{f['sha256']}", "schema": {"fields": [{"name": x["name"], "type": types[x["name"]], "title": en(x["name"]), "description": both(x["description"], en)} for x in f["fields"]], "missingValues": [""]}}
 
     return {"$schema": "https://datapackage.org/profiles/2.0/datapackage.json", "name": "taiwan-election-data", "title": f"{NAME} / {NAME_EN}", "description": f"{ABOUT} / {ABOUT_EN}", "homepage": c["url"],

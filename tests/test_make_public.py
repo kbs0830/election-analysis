@@ -82,9 +82,9 @@ def test_headers(public):
     every = dict(x.split(": ", 1) for x in rules["/*"])
     assert every["Cross-Origin-Opener-Policy"] == "same-origin" and every["Cross-Origin-Resource-Policy"] == "same-site"
     assert every["Strict-Transport-Security"].startswith("max-age=31536000") and every["Content-Security-Policy-Report-Only"] == "require-trusted-types-for 'script'"
-    for path in ("/download/*", "/og.png", "/og-en.png"):  # 先拿掉再設，不然兩條規則的值會接在一起
+    for path in ("/download/*", "/history/towns.csv", "/history/villages.csv", "/croissant.json", "/datapackage.json", "/data/catalog.json", "/og.png", "/og-en.png"):  # 先拿掉再設，不然兩條規則的值會接在一起
         assert rules[path] == ["! Cross-Origin-Resource-Policy", "Cross-Origin-Resource-Policy: cross-origin"]
-    assert rules["/llms.txt"] == rules["/en/llms.txt"] == ["Content-Type: text/plain; charset=utf-8"]  # 沒寫編碼，瀏覽器會照系統語言猜
+    assert rules["/llms.txt"] == rules["/en/llms.txt"] == ["Content-Type: text/plain; charset=utf-8", "! Cross-Origin-Resource-Policy", "Cross-Origin-Resource-Policy: cross-origin"]  # 沒寫編碼，瀏覽器會照系統語言猜
     assert every["Speculation-Rules"] == '"/speculation.json"' and rules["/speculation.json"] == ["Content-Type: application/speculationrules+json"]
     assert json.loads((public / "speculation.json").read_text(encoding="utf-8"))["prefetch"][0]["eagerness"] == "moderate"
     text = (public / ".well-known" / "security.txt").read_text(encoding="utf-8")
@@ -99,12 +99,15 @@ def test_open_data_descriptions(public):
     cr, dp = (json.loads((public / f"{n}.json").read_text(encoding="utf-8")) for n in ("croissant", "datapackage"))
     assert cr["conformsTo"] == "http://mlcommons.org/croissant/1.0" and cr["license"].startswith("https://") and dp["$schema"].endswith("2.0/datapackage.json")
     assert len(cr["distribution"]) == len(cr["recordSet"]) == len(dp["resources"]) == len(catalog["files"]) == 16
+    assert all(r["encoding"] == "utf-8" and "scheme" not in r for r in dp["resources"])  # utf-8-sig 是 Python 才有的名字，別的工具不認得
+    ids = [x["@id"] for s in cr["recordSet"] for x in [s, *s["field"]]] + [o["@id"] for o in cr["distribution"]]
+    assert len(set(ids)) == len(ids) and not any(re.search(r"[\s<>\"{}|\\^`]", i) for i in ids)
     good = {"integer": int, "number": float, "date": date.fromisoformat, "string": str}
     for obj, sets, res in zip(cr["distribution"], cr["recordSet"], dp["resources"]):
         raw = (public / obj["contentUrl"].removeprefix(make_public.URL)).read_bytes()
         assert (public / res["path"]).read_bytes() == raw and ".." not in res["path"]
         assert hashlib.sha256(raw).hexdigest() == obj["sha256"] == res["hash"].removeprefix("sha256:") and len(raw) == res["bytes"] == int(obj["contentSize"].split()[0])
-        head, *rows = csv.reader(io.StringIO(raw.decode(res["encoding"]), newline=""))
+        head, *rows = csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
         fields = res["schema"]["fields"]
         assert head == [f["name"] for f in fields] == [f["source"]["extract"]["column"] for f in sets["field"]] and all(f["source"]["fileObject"]["@id"] == obj["@id"] for f in sets["field"])
         for i, (f, g) in enumerate(zip(fields, sets["field"])):
