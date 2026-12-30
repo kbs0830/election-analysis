@@ -45,7 +45,7 @@ def test_table_is_complete_and_consistent():
         text = f.read_text(encoding="utf-8")
         i18n.translate(text, t, f.name)
         used |= set(i18n.collect(text))
-    for n in ("theme.js", "export.js"):
+    for n in ("theme.js", "export.js", "search.js"):
         js = (ROOT / "site" / n).read_text(encoding="utf-8")
         i18n.translate_js(js, t, n)
         used |= {x.key for x in i18n.strings(js)}

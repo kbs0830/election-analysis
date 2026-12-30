@@ -1749,3 +1749,91 @@ def test_trusted_types(tab, base, page):
         assert p.evaluate(src, good) == "ok", good
     assert p.evaluate("(()=>{try{trustedTypes.createPolicy('other',{})}catch(e){return e.name}})()") == "TypeError"
     assert p.evaluate("ran") == 0
+
+
+@pytest.mark.parametrize("name", [n for n in dict.fromkeys(u.split("#")[0] for u in PAGES)])
+@pytest.mark.parametrize("up", ["", "en/"])
+def test_search_opens_everywhere(tab, base, up, name):
+    """每一頁中英文都能用 Ctrl+K 打開，中文和拼音都找得到；Esc 關閉後焦點回到原本的地方。"""
+    p = tab()
+    p.goto(base + up + name)
+    until(p, "document.readyState==='complete'")
+    p.focus("[data-find]")
+    p.keyboard.press("Control+k")
+    until(p, "document.querySelector('.seek[open]')&&document.activeElement.role==='combobox'")
+    assert p.locator(".seek [role=option]").count() >= 22
+    for q in ("zuoying", "左營"):
+        p.fill(".seek input", q)
+        first = p.inner_text(".seek [aria-selected=true]")
+        assert ("Zuoying" if up else "左營區") in first and p.locator(".seek [role=option]").count() == 3
+    p.keyboard.press("Escape")
+    assert not p.is_visible(".seek") and p.evaluate("document.activeElement.matches('[data-find]')")
+
+
+def test_search_keyboard_and_jump(tab, base):
+    """上下鍵移動、Enter 前往；輸入法選字時的 Enter 不算；選的地方會帶過去；設定可以直接切換。"""
+    p = tab()
+    p.goto(base + "seats.html")
+    until(p, PAGES["seats.html"])
+    p.click("[data-find]")
+    until(p, "document.querySelector('.seek[open]')")
+    p.fill(".seek input", "鳳山")
+    on = "(()=>{const i=document.querySelector('.seek input'),e=document.getElementById(i.getAttribute('aria-activedescendant'));return[e.getAttribute('aria-selected'),e.textContent]})()"
+    assert p.evaluate(on)[0] == "true" and "鄉鎮檔案" in p.evaluate(on)[1] and p.inner_text(".seek [role=status]") == "3 個結果"
+    p.keyboard.press("ArrowUp")
+    assert "村里地圖" in p.evaluate(on)[1]
+    p.keyboard.press("ArrowDown")
+    p.evaluate("document.querySelector('.seek input').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true}))")
+    assert p.is_visible(".seek")
+    p.keyboard.press("Enter")
+    p.wait_for_url(lambda u: "profile.html#t=" in u, wait_until="commit")
+    until(p, PAGES["profile.html"])
+    assert "鳳山" in p.inner_text("#name")
+    p.keyboard.press("Control+k")   # 同一頁換地方
+    until(p, "document.querySelector('.seek[open]')")
+    p.fill(".seek input", "台中 大安")
+    p.keyboard.press("Enter")
+    until(p, "document.querySelector('#name').textContent.includes('台中市大安')")
+    p.keyboard.press("Control+k")
+    p.fill(".seek input", "夜間")
+    p.keyboard.press("Enter")
+    assert p.evaluate("document.documentElement.dataset.theme") == "dark" and not p.is_visible(".seek")
+    p.keyboard.press("Control+k")
+    p.fill(".seek input", "沒有這個東西")
+    assert "找不到" in p.inner_text(".seek [role=status]") and p.locator(".seek [role=option]").count() == 0
+    p.keyboard.press("Enter")
+    p.mouse.click(5, 5)  # 按外面關閉
+    assert not p.is_visible(".seek")
+
+
+@pytest.mark.parametrize("up", ["", "en/"])
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_search_fits_and_is_accessible(tab, base, up, scheme):
+    """320 寬不超出畫面；無障礙檢查 0 項；高對比模式看得出選到哪一個。"""
+    p = tab(320, 640)
+    p.emulate_media(color_scheme=scheme)
+    p.goto(base + up + "runoff.html")
+    until(p, PAGES["runoff.html"])
+    p.click("[data-find]")
+    until(p, "document.querySelector('.seek[open]')")
+    p.fill(".seek input", "高雄")
+    r = p.evaluate("(r=>[r.left,r.right,r.bottom])(document.querySelector('.seek').getBoundingClientRect())")
+    assert r[0] >= 0 and r[1] <= 320 and r[2] <= 640 and p.evaluate("document.documentElement.scrollWidth") <= 320
+    scan(p, up + scheme)
+    p.emulate_media(forced_colors="active")
+    assert p.evaluate("getComputedStyle(document.querySelector('.seek [aria-selected=true]')).outlineStyle") == "solid"
+
+
+def test_search_reports_a_failed_load(tab, base):
+    """搜尋的檔案載入失敗時按鈕會說，再按一次就重試。"""
+    p = tab()
+    p.allow = "Failed to load|ERR_FAILED|search"
+    p.goto(base + "runoff.html")
+    until(p, PAGES["runoff.html"])
+    p.route("**/search.js*", lambda r: r.abort())
+    p.click("[data-find]")
+    until(p, "document.querySelector('[data-find] .tx').textContent==='再按一次'")
+    p.unroute("**/search.js*")
+    p.click("[data-find]")
+    until(p, "document.querySelector('.seek[open]')")
+    assert p.inner_text("[data-find] .tx") == "搜尋"

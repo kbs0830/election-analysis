@@ -234,7 +234,11 @@ def test_export_file_matches_its_hash(public):
     """存圖的程式按了才載入，雜湊寫在 theme 的程式裡；換行字元不同也要對得上。"""
     for up in ("", "en/"):
         js = code(public, up + "twins.html")
-        assert re.search(r's\.integrity="(sha256-[^"]+)"', js)[1] == "sha256-" + make_public.sri((public / up / "export.js").read_bytes())
+        files = json.loads(re.search(r"const LAZY=(\{.*?\})", js)[1])
+        assert len(files) == 3
+        for url, sha in files.values():
+            f = public / up / url.split("?")[0]
+            assert sha == "sha256-" + make_public.sri(f.read_bytes())
 
 
 def test_two_languages_point_at_each_other(public):

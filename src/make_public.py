@@ -184,15 +184,20 @@ def json_ld(name: str, title: str, desc: str) -> dict:
     ]}
 
 
+def lazy() -> dict[str, bytes]:
+    """按了才載入的程式檔（目前這個語言）。search-data.js 兩種語言共用。"""
+    return {"export.js": source("export.js").encode(), "search.js": source("search.js").encode(), "search-data.js": (SITE / "search-data.js").read_text(encoding="utf-8").encode()}
+
+
 def inline(html: str) -> str:
     """四頁共用的 theme.js、theme.css 直接寫進頁面：不用多下載，深色模式也不會先閃一下白。"""
     for mark, tag, f in (('<script src="theme.js"></script>', "script", "theme.js"), ('<link rel="stylesheet" href="theme.css">', "style", "theme.css")):
         body = source(f) if tag == "script" else (SITE / f).read_text(encoding="utf-8")
-        if tag == "script":  # 存圖的程式按了才載入，帶版本與雜湊
-            s = sri(source("export.js").encode())
-            if body.count('s.src="export.js"') != 1:
-                raise SystemExit("theme.js 裡載入 export.js 的地方應該剛好 1 個")
-            body = body.replace('s.src="export.js"', f's.src="export.js?v={quote(s[:8], safe="")}";s.integrity="sha256-{s}"')
+        if tag == "script":  # 存圖與搜尋的程式按了才載入，帶版本與雜湊
+            if body.count("const LAZY={}") != 1:
+                raise SystemExit("theme.js 裡的 const LAZY={} 應該剛好 1 個")
+            sums = {n: sri(b) for n, b in lazy().items()}
+            body = body.replace("const LAZY={}", "const LAZY=" + dump({n: [f"{n}?v={quote(s[:8], safe='')}", "sha256-" + s] for n, s in sums.items()}))
         if html.count(mark) != 1 or f"</{tag}" in body:
             raise SystemExit(f"{f}：頁面裡的 {mark} 應該剛好 1 個，檔案裡不能有 </{tag}")
         html = html.replace(mark, f'<{tag} id="theme-{tag}">\n{body}</{tag}>')
@@ -221,7 +226,7 @@ def english(pages: dict[str, bytes]) -> dict[str, bytes]:
     villages = f'EN_VILLAGES({dump(n.pop("village"))});'.encode()
     names = ("window.NAMES=" + dump({**n, "src": f"villages.js?v={quote(sri(villages)[:8], safe='')}", "sri": "sha256-" + sri(villages)}) + ";\n" + (SITE / "en.js").read_text(encoding="utf-8")).encode()
     first = f'<script src="names.js?v={quote(sri(names)[:8], safe="")}" integrity="sha256-{sri(names)}"></script>\n'
-    out = {"en/names.js": names, "en/villages.js": villages, "en/export.js": source("export.js").encode()}
+    out = {"en/names.js": names, "en/villages.js": villages, **{f"en/{n}": b for n, b in lazy().items() if n != "search-data.js"}}
     for name, b in pages.items():
         html = b.decode()
         html = re.sub(r'(["`])((?:data|village|station|history|download)/|[\w-]+-(?:data|village)\.js)', r"\1../\2", html)
@@ -389,7 +394,7 @@ def main() -> None:
         (public / "data" / f"{n}.js").write_bytes(b)
     sums = {n: sri(b) for n, b in raw.items()}
     (public / "_headers").write_bytes((DEPLOY / "_headers").read_text(encoding="utf-8").encode())
-    files: dict[str, bytes] = {f"history/{f.name}": f.read_bytes() for f in sorted((SITE / "history").glob("*.csv"))} | search_files() | {"export.js": source("export.js").encode()}
+    files: dict[str, bytes] = {f"history/{f.name}": f.read_bytes() for f in sorted((SITE / "history").glob("*.csv"))} | search_files() | lazy()
     for lang in ("zh", "en"):
         x = build(lang, sums)
         pages = {n: switch(n, b.decode()).encode() for n, b in x.items() if n.endswith(".html")}

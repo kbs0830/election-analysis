@@ -11,7 +11,6 @@
   "2024 總統",
   "2024 立委政黨票"
  ],
- "顏色設定": "Colour settings",
  "深色模式": "Dark mode",
  "色盲友善": "Colour-blind friendly",
  "全站": "Whole site",
@@ -2294,5 +2293,15 @@
  "%，照選的不投比例；超過 100 就是不可能": "%, at the chosen non-voting share; above 100 means impossible",
  "runoff.html|照你選的比例": "At your shares",
  "runoff.html|換人或不變": "changes or same",
- "runoff.html|換人": "changes"
+ "runoff.html|換人": "changes",
+ "搜尋與顏色設定": "Search and colour settings",
+ "再按一次": "Try again",
+ "切換": "Switch",
+ "歷年走勢": "Trends over the years",
+ "鄉鎮檔案": "Township profile",
+ "搜尋全站": "Search the site",
+ "{0} 個結果": "{0} results",
+ "找不到。可以找鄉鎮名或題目，例如左營、公投。": "Nothing found. Try a township or a topic, such as Zuoying or referendum.",
+ "<div class=\"q\"><input type=\"text\" role=\"combobox\" aria-expanded=\"true\" aria-controls=\"find-list\" aria-autocomplete=\"list\" aria-label=\"找頁面、縣市或鄉鎮\" placeholder=\"找頁面、縣市或鄉鎮\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"go\" autofocus><button type=\"button\">關閉</button></div><ul role=\"listbox\" id=\"find-list\" aria-label=\"搜尋結果\"></ul><p role=\"status\"></p>": "<div class=\"q\"><input type=\"text\" role=\"combobox\" aria-expanded=\"true\" aria-controls=\"find-list\" aria-autocomplete=\"list\" aria-label=\"Find a page, county or township\" placeholder=\"Find a page, county or township\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"go\" autofocus><button type=\"button\">Close</button></div><ul role=\"listbox\" id=\"find-list\" aria-label=\"Search results\"></ul><p role=\"status\"></p>",
+ "搜尋": "Search"
 }

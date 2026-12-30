@@ -205,6 +205,8 @@ node src\og_image.mjs
 
 六頁共用 `site/theme.js`、`site/theme.css`，`make_public.py` 發布時處理：樣式寫進頁面，所有程式（含各頁自己的）搬到 `js/` 裡的獨立檔。線上版的安全規則不准網頁裡有任何程式，所以不要用 `onclick="…"` 這種寫法，要用 `addEventListener`；寫了打包會失敗。預設跟系統，右上角可以切換並記住。頁面裡不要寫死顏色：樣式用 CSS 變數，政黨色過 `PREF.party()`、色塊用 `PREF.swatch()`、色階用 `PREF.seq`／`PREF.div`，改變時會送出 `prefs` 事件。
 
+全站搜尋（Ctrl+K）：`site/search.js` 按了才載入，頁面清單直接讀導覽列；縣市、鄉鎮與每頁的關鍵詞在 `site/search-data.js`，由 `src/build_search.py` 產生。新增頁面要在那支程式的 `WORDS` 加一行，`tests/test_search.py` 會檢查。導覽列帶著地方走時，新頁面預設讀 `at=`。
+
 安全規則也開了 Trusted Types（`deploy/_headers`）：寫入 `innerHTML`、載入程式檔都會先經過 `theme.js` 開頭的檢查，不合格就丟錯誤。用的是瀏覽器規定的 `default` 政策，各頁照平常寫，新頁面自動受檢查；新增別的動態程式檔時，要把路徑加進 `FILES`。列印（`beforeprint`）時頁面被暫停，不能寫 `innerHTML`，只能改樣式。
 色盲模式換成藍、橘等色盲模擬下分得開的顏色，國民黨、民進黨以外的黨另外加網紋（民眾黨斜線、無黨籍圓點）。對比與色盲距離由 `tests/test_theme.py` 檢查。
 

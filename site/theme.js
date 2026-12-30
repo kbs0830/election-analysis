@@ -3,7 +3,7 @@
 (()=>{
 /* 線上版的安全規則（deploy/_headers 的 trusted-types）：頁面每次寫入 innerHTML 或載入程式檔都會先經過這裡，不合格就丟出錯誤、不寫進去。
    名字叫 default 是瀏覽器的規定，這樣各頁照平常寫就好，新的頁面也會自動檢查。直接開檔案時沒有安全規則，不會經過這裡 */
-const BAD=/<\/?(?:script|iframe|object|embed|base|meta|link|form)\b|[\s"'/]on[a-z]+\s*=|(?:java|vb)script\s*:|data:\s*text\/html|\ssrcdoc\s*=/i,FILES=/^(?:\.\.\/)?(?:export|villages|bellwether-village|(?:data|station|village)(?:\/[\w-]+)+)\.js(?:\?[\w%=&.-]*)?$/;
+const BAD=/<\/?(?:script|iframe|object|embed|base|meta|link|form)\b|[\s"'/]on[a-z]+\s*=|(?:java|vb)script\s*:|data:\s*text\/html|\ssrcdoc\s*=/i,FILES=/^(?:\.\.\/)?(?:export|search|search-data|villages|bellwether-village|(?:data|station|village)(?:\/[\w-]+)+)\.js(?:\?[\w%=&.-]*)?$/;
 const only=(ok,s)=>{if(!ok)throw new TypeError("blocked: "+s.slice(0,80));return s};
 /** @type {any} */(window).trustedTypes?.createPolicy("default",{createHTML:s=>only(!BAD.test(s),s),createScriptURL:s=>only(FILES.test(s),s)});
 const root=document.documentElement,sys=matchMedia("(prefers-color-scheme: dark)"),mem={};
@@ -27,11 +27,12 @@ const SETS={   // yes／no：公投同意／不同意；seq：弱到強；div：
    頁面一打開自己挑的預設地方（例如雙胞胎的大安區）不算選過，不帶走。 */
 const from=(()=>{try{return decodeURIComponent(location.search+location.hash)}catch{return""}})();
 let here=from.match(/[#&]at=([^&]+)/)?.[1]??"",preset;
-const TO={index:(c,t)=>`c=${c}`+(t?`&u=${t}`:""),village:(c,t)=>`c=${c}`+(t?`&t=${t}`:""),redraw:(c,t)=>`c=${c}`+(t?`&at=${c}/${t}`:""),seats:()=>"at="+here,catalog:()=>"at="+here,scenario:()=>"at="+here,needle:()=>"at="+here,cliffs:()=>"at="+here,causal:()=>"at="+here,"personal-vote":()=>"at="+here,turf:()=>"at="+here,drift:()=>"at="+here,runoff:()=>"at="+here};
-const carry=()=>document.querySelectorAll(".nav a").forEach(a=>{const f=a.getAttribute("href").split("#")[0],[c,t]=here.split("/");
-  a.href=f+(here?"#"+(TO[f.replace(".html","")]??(()=>(t?"t=":"at=")+here))(c,t):"")});
+const TO={index:(c,t)=>`c=${c}`+(t?`&u=${t}`:""),village:(c,t)=>`c=${c}`+(t?`&t=${t}`:""),redraw:(c,t)=>`c=${c}`+(t?`&at=${c}/${t}`:"")};
+const BY_TOWN=new Set(["twins","bellwether","flow","history","model","referendum","profile","local-power","stations"]);   // 這幾頁選了鄉鎮用 t=；其他頁（包含新增的）都讀 at=
+const link=(f,at)=>{const n=f.replace(".html",""),[c,t]=at.split("/");return f+(at?"#"+(TO[n]?.(c,t)??(t&&BY_TOWN.has(n)?"t=":"at=")+at):"")};
+const carry=()=>document.querySelectorAll(".nav a").forEach(a=>{a.href=link(a.getAttribute("href").split("#")[0],here)});
 /** @type {any} */
-const P=window.PREF={dark:false,cvd:false,contrast,mix,
+const P=window.PREF={dark:false,cvd:false,contrast,mix,link,
   party:(name,c)=>{const h=P.cvd&&SAFE[name]||c;return P.dark?lift(h):h},
   tint:(h,s)=>mix(P.dark?DARK:"#ffffff",h,s),   // s 越小越接近底色
   /* 三色混合（OKLab）：w＝三個權重、加起來是 1；三個一樣多時是中間的灰 */
@@ -80,13 +81,25 @@ document.addEventListener("click",e=>{const a=e.target.closest?.("a.lang");if(a)
 /* 「重新整理」按鈕：線上版的安全規則不准把程式寫在 onclick="…" 裡 */
 addEventListener("click",e=>{if(e.target.closest?.("[data-reload]"))location.reload()});
 
+(()=>{
+/* 按了才載入的程式檔。LAZY 由 make_public.py 填：檔名 → [帶版本的網址, 雜湊]；直接開檔案時是空的 */
+const LAZY={},loading={};
+const load=name=>loading[name]??=new Promise((ok,bad)=>{const s=document.createElement("script"),[url,sum]=LAZY[name]??[name];s.async=false;s.src=url;if(sum)s.integrity=sum;s.onload=ok;s.onerror=()=>{delete loading[name];s.remove();bad(new Error(name))};document.head.append(s)});
+window.PREF.load=load;
+/* 全站搜尋：按鈕或 Ctrl+K（Mac 是 ⌘K） */
+const tell=t=>{const b=document.querySelector("[data-find] .tx");if(b)b.textContent=t};
+const open=()=>Promise.all([load("search-data.js"),load("search.js")]).then(()=>{tell("搜尋");window.FINDER.toggle()},x=>{console.warn(x);tell("再按一次")});
+document.addEventListener("click",e=>{if(e.target.closest?.("[data-find]"))open()});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="k"){e.preventDefault();open()}});
+document.addEventListener("DOMContentLoaded",()=>{const k=document.querySelector("[data-find] kbd");if(k&&/Mac|iP/.test(navigator.platform))k.textContent="⌘K"});
+})();
+
 /* 存圖、下載資料：<div class="save" data-save="png svg csv json">。按了才載入 export.js，內容由各頁的 exportSpec() 給；還沒準備好就回傳 null */
 (()=>{
-const TEXT={png:"存成圖片",svg:"SVG 向量圖",csv:"表格 CSV",json:"JSON"};let got;
-const load=()=>got??=new Promise((ok,bad)=>{const s=document.createElement("script");s.src="export.js";s.onload=ok;s.onerror=()=>{got=null;s.remove();bad(new Error("export.js"))};document.head.append(s)});
+const TEXT={png:"存成圖片",svg:"SVG 向量圖",csv:"表格 CSV",json:"JSON"};
 document.addEventListener("DOMContentLoaded",()=>{const el=document.querySelector("[data-save]");if(!el)return;
   el.innerHTML=el.dataset.save.split(" ").map(k=>`<button data-kind="${k}">${TEXT[k]}</button>`).join("")+'<span role="status"></span>';const say=el.lastChild;
   el.onclick=async e=>{const b=e.target.closest("button");if(!b||el.getAttribute("aria-busy")==="true")return;el.setAttribute("aria-busy","true");say.textContent="製作中…";
-    try{await load();const s=window.exportSpec();if(s){await window.EXPORT.run(b.dataset.kind,s);say.textContent="已下載"}else say.textContent="資料還沒載入完，等一下再按"}catch(x){console.warn(x);say.textContent="沒有成功，再按一次試試"}
+    try{await window.PREF.load("export.js");const s=window.exportSpec();if(s){await window.EXPORT.run(b.dataset.kind,s);say.textContent="已下載"}else say.textContent="資料還沒載入完，等一下再按"}catch(x){console.warn(x);say.textContent="沒有成功，再按一次試試"}
     el.removeAttribute("aria-busy")}});
 })();

@@ -175,6 +175,6 @@ if __name__ == "__main__":
     for f in sorted((ROOT / "site").glob("*.html")):
         if f.name != "template.html":
             translate(f.read_text(encoding="utf-8"), table, f.name)
-    for n in ("theme.js", "export.js"):
+    for n in ("theme.js", "export.js", "search.js"):
         translate_js((ROOT / "site" / n).read_text(encoding="utf-8"), table, n)
     print("還沒翻", len(table.missing), "句", *(f"{v[0]}｜{k}" for k, v in table.missing.items()), sep="\n")

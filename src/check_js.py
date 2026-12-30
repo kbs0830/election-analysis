@@ -31,7 +31,7 @@ def script_only(html: str) -> str:
 def check(page: str, folder: Path) -> list[str]:
     js = folder / f"{page}.js"
     js.write_text(script_only((SITE / f"{page}.html").read_text(encoding="utf-8")), encoding="utf-8")
-    files = [ROOT / "types" / "site.d.ts", SITE / "theme.js", js, *([SITE / "export.js"] if page == "template" else [])]
+    files = [ROOT / "types" / "site.d.ts", SITE / "theme.js", js, *([SITE / "export.js", SITE / "search.js"] if page == "template" else [])]
     r = subprocess.run([shutil.which("npx") or "npx", "--yes", "-p", TSC, "tsc", *OPTIONS, *map(str, files)], capture_output=True, text=True, encoding="utf-8", cwd=folder)
     lines = [x for x in r.stdout.splitlines() if "error TS" in x]
     if r.returncode and not lines:

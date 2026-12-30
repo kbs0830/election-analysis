@@ -33,4 +33,11 @@
 @media (forced-colors:active){[aria-pressed=true],[aria-selected=true]{forced-color-adjust:none;background:Highlight!important;border-color:Highlight!important;color:HighlightText!important}
   :is(i,b,span,button)[style*=background],.cand .bar,.track,.meter,.meter i{forced-color-adjust:none}}
 @media (prefers-contrast:more){html:root:root{--muted:var(--text);--edge:var(--text)}}
-@media print{.nav,.prefs,.save{display:none}}
+@media print{.nav,.prefs,.save,.seek{display:none}}
+@media (width < 390px){.nav>button{font-size:0;gap:0;width:36px;padding:0;justify-content:center}}
+.prefs kbd{font:inherit;font-size:11.5px;color:var(--muted)}@media (width < 1080px){.prefs kbd{display:none}}
+.seek{width:min(600px,calc(100vw - 24px));max-height:min(560px,calc(100dvh - 48px));margin:24px auto auto;padding:0;border:1px solid var(--edge);border-radius:14px;background:var(--card);color:var(--text);box-shadow:0 16px 48px #0005;overflow:hidden}.seek[open]{display:flex;flex-direction:column}.seek::backdrop{background:#0006}
+.seek .q{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--line)}.seek input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:16px}.seek input::placeholder{color:var(--muted);opacity:1}
+.seek .q button{min-height:44px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;background:var(--card);color:var(--text);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.seek ul{flex:1;overflow:auto;list-style:none;margin:0;padding:6px}.seek li{margin:0;padding:9px 12px;border-radius:8px;font-size:15px;line-height:1.5;cursor:pointer}.seek li b{font-weight:600}.seek li span{color:var(--muted);font-size:13px}.seek li em{font-style:normal;font-size:13px;color:var(--accent)}
+.seek li:hover{background:var(--surface)}.seek li[aria-selected=true]{background:var(--surface);outline:2px solid var(--accent);outline-offset:-2px}.seek p{margin:0;padding:8px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
