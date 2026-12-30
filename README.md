@@ -2,7 +2,7 @@
 
 **[打開網站](https://election.kbs0830.com)** · **[English site](https://election.kbs0830.com/en/)** · [下載資料](https://election.kbs0830.com/catalog) · [怎麼引用](CITATION.cff) · [回報錯誤](CONTRIBUTING.md)
 
-用公開資料看 1994–2026 年的台灣選舉：368 個鄉鎮市區、7,781 個村里、17,795 個投開票所，25 個中英文互動頁。只回顧已經公布的結果，不做民調，也不預測選舉。
+用公開資料看 1994–2026 年的台灣選舉：368 個鄉鎮市區、7,781 個村里、17,795 個投開票所，26 個中英文互動頁。只回顧已經公布的結果，不做民調，也不預測選舉。
 
 | 選舉地圖 Election map | 政治斷崖 Political cliffs | 開票之夜重播 Election night replay |
 |---|---|---|
@@ -386,7 +386,7 @@ node src\og_image.mjs
 
 - 沒有另外做研究；百分位、章魚哥名次、外縣市雙胞胎在這裡算，算法同原本那一頁。
 - 縣市長、議員、區域立委：那個黨在當地沒有候選人時線會斷開，不是 0%。
-- `site/catalog.html`、線上的 `data/catalog.json`：20 個 CSV 的年份、欄位、SHA-256 與引用格式。檔案在 `site/download/`、`site/history/`；`.gitattributes` 讓換行不被改掉，不然 SHA-256 會對不上。
+- `site/catalog.html`、線上的 `data/catalog.json`：21 個 CSV 的年份、欄位、SHA-256 與引用格式。檔案在 `site/download/`、`site/history/`；`.gitattributes` 讓換行不被改掉，不然 SHA-256 會對不上。
 
 ## 存圖與下載資料
 
