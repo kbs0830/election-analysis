@@ -108,6 +108,17 @@ def test_town_names_match_the_rest_of_the_site():
     assert {"台東市", "霧台鄉", "台西鄉"} <= towns and not any("臺" in t for t in towns)
 
 
+def test_places_split_by_number():
+    """同一屆有兩個選區的鄉鎮完全一樣就加區號；分不開要停。不用原始檔，CI 上也會跑。"""
+    row = lambda y, no, towns, dist=None: {"year": y, "county": "新北市", "no": no, "dist": dist or f"新北市{no}", "towns": towns}  # noqa: E731
+    key = m.places([row(2020, 6, "板橋區"), row(2020, 7, "板橋區"), row(2024, 6, "板橋區"), row(2024, 7, "板橋區"), row(2024, 1, "淡水區")])
+    assert key[2020, "新北市6"] == key[2024, "新北市6"] != key[2024, "新北市7"] == key[2020, "新北市7"]
+    assert key[2024, "新北市1"][-1] == 0
+    with pytest.raises(ValueError, match="分不開"):
+        m.places([row(2024, 6, "板橋區"), row(2024, 6, "板橋區", "另一個")])
+
+
+@pytest.mark.skipif(not (RAW / "legislator").exists() or not (PROCESSED / "leg_town.csv").exists(), reason="需要中選會原始檔")
 def test_same_place_across_terms():
     """板橋區分成第 6、第 7 選區，跨屆要配對到同一區；連任的人都要算在「同一人」那組。"""
     t = m.table()
