@@ -31,6 +31,7 @@ WORDS = {
     "drift": "席次重分配 應選名額 人口 票票不等值 73席 apportionment population seats",
     "careers": "職涯 升遷 換跑道 換黨 跳槽 退黨 連任 新人 議員選立委 立委選市長 career party switch incumbent turnover",
     "third-party": "小黨 第三勢力 門檻 5% 浪費票 死票 政黨票 補助款 母雞帶小雞 時代力量 民眾黨 親民黨 台聯 新黨 綠黨 基進 歐巴桑聯盟 threshold wasted vote small party",
+    "sntv-game": "提名 配票 賽局 均衡 納許 議員 複數選區 杜瓦傑 過度提名 分票 nash equilibrium sntv nomination council game",
     "gender": "女性 女人 婦女 保障名額 性別 女議員 女立委 女里長 女市長 women gender quota female glass cliff",
     "turnout": "投票率 廢票 無效票 領票 同日 公投 返鄉 動員 turnout ballots invalid spoiled roll-off",
     "runoff": "兩輪 決選 過半 第二輪 棄保 三腳督 排序 複選制 runoff majority two-round ranked irv",
