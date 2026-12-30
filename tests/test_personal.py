@@ -36,7 +36,7 @@ def test_kinds_and_average():
             assert sum(p[2] / d["v"] * 100 - p[3] for p in (a, b)) == pytest.approx((100 - a[3] - b[3]) - rest / d["v"] * 100, abs=.02)
             assert all(p[2] / d["v"] < .1 for p in d["p"] if p is not a and p is not b)
         for p in d["p"]:
-            assert (p[4] is not None) == (d["k"] != 2 and not d["u"] and p[1] in (KMT, DPP))
+            assert (p[4] is not None) == (d["k"] != 2 and not d["u"] and p[1] in (KMT, DPP) and max(who.count(KMT), who.count(DPP)) == 1)
             if p[4] is not None:
                 extra[d["y"], p[1]].append(p[4])
     assert len(extra) == 10 and all(abs(np.mean(v)) < .06 for v in extra.values())
@@ -106,3 +106,16 @@ def test_town_names_match_the_rest_of_the_site():
     """鄉鎮名用「台」，不然跟其他頁對不上，英文版也查不到。"""
     towns = {t[0] for d in D["dist"] for t in d["t"]}
     assert {"台東市", "霧台鄉", "台西鄉"} <= towns and not any("臺" in t for t in towns)
+
+
+def test_same_place_across_terms():
+    """板橋區分成第 6、第 7 選區，跨屆要配對到同一區；連任的人都要算在「同一人」那組。"""
+    t = m.table()
+    m.add_extra(t)
+    key = m.places(t)
+    ban = {(r["year"], r["no"]): key[r["year"], r["dist"]] for r in t if r["towns"] == "板橋區" or r["towns"] == "板橋市"}
+    assert len(ban) == 10 and len(set(ban.values())) == 2 and all(k[-1] == no for (_, no), k in ban.items())
+    same, other = m.follow(t)
+    assert {("林鴻池", 2012), ("林國春", 2020), ("林國春", 2024), ("張宏陸", 2020), ("張宏陸", 2024)} <= {x[2:] for x in same}
+    assert not {x[2:] for x in same} & {x[2:] for x in other} and "何智輝" not in {x[2] for x in other}
+    assert [(r["name"], r["extra"]) for r in t if r["split"] and r["party"] == m.KMT] == [("徐耀昌", None), ("何智輝", None)]

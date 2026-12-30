@@ -110,7 +110,7 @@ def table(exact=True):
                 p = pr[r["party_name"]] / i["pr"] * 100 if own else None
                 out.append({"year": year, "county": i["county"], "district": seats, "no": i["no"], "name": r["cand_name"].strip(), "party": r["party_name"],
                             "votes": r["ticket_num"], "share": s, "list_share": p, "gap": None if p is None else s - p, "rank": n,
-                            "won": r["is_victor"] == "*", "incumbent": r["is_current"] == "Y", "kind": kind, "estimated": i["est"],
+                            "won": r["is_victor"] == "*", "incumbent": r["is_current"] == "Y", "kind": kind, "split": any(who[b] > 1 for b in BIG), "estimated": i["est"],
                             "margin": top, "total": total, "ratio": i["pr"] / total, "towns": "、".join(sorted(i["towns"])), "dist": d, "info": i, "cand_no": r["cand_no"]})
     return out
 
@@ -133,9 +133,19 @@ def place(r):
     return NEW.get(r["county"], r["county"]), tuple(sorted(t[:-1] for t in r["towns"].split("、")))
 
 
+def places(t):
+    """(屆, 選區) → 跨屆用的鍵。同一屆有兩個選區的鄉鎮完全一樣（板橋區分成第 6、第 7 選區）就再加上區號，不然會配錯人。"""
+    key = {(r["year"], r["dist"]): (place(r), r["no"]) for r in t}
+    many = {p for (_, p), n in Counter((y, p) for (y, _), (p, _) in key.items()).items() if n > 1}
+    out = {k: (*p, no if p in many else 0) for k, (p, no) in key.items()}
+    if len({(y, v) for (y, _), v in out.items()}) != len(out):
+        raise ValueError("同一屆有兩個選區分不開")
+    return out
+
+
 def fair(r):
-    """能拿來統計的選區：兩大黨都有提名，而且兩張票的選民差不多。"""
-    return r["kind"] != "miss" and electorate.alike(r["ratio"], 1)
+    """能拿來統計的選區：兩大黨各提名一人，而且兩張票的選民差不多。同黨兩人參選會分票，不能跟一張政黨票比。"""
+    return r["kind"] != "miss" and not r["split"] and electorate.alike(r["ratio"], 1)
 
 
 def add_extra(t):
@@ -174,16 +184,16 @@ def fit_incumbent(ps, idx=None):
 
 def follow(t):
     """連續兩屆：同一人、同選區換人的 extra 各一組。"""
-    ys = list(YEARS)
+    ys, key = list(YEARS), places(t)
     same, other = [], []
     for a, b in zip(ys, ys[1:]):
         for p in BIG:
             old = [r for r in t if r["year"] == a and r["party"] == p and r["extra"] is not None]
             new = [r for r in t if r["year"] == b and r["party"] == p and r["extra"] is not None]
             by_name = {r["name"]: r for r in old}
-            by_place = {place(r): r for r in old}
+            by_place = {key[a, r["dist"]]: r for r in old}
             for r in new:
-                q = by_place.get(place(r))
+                q = by_place.get(key[b, r["dist"]])
                 if q is None:
                     continue
                 if r["name"] in by_name and by_name[r["name"]] is q:
