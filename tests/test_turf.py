@@ -70,3 +70,26 @@ def test_near_pairs_are_mirrored():
 def test_csv_matches_page():
     rows = list(csv.DictReader((ROOT / "site" / "download" / "candidate_concentration.csv").open(encoding="utf-8-sig")))
     assert len(rows) == sum(len(d[7]) for d in D["dist"]) and sum(int(r["得票"]) for r in rows) == sum(sum(c[2]) for d in D["dist"] for c in d[7])
+
+
+def test_comeback_keeps_the_badly_beaten_and_splits_same_names():
+    """四年後跌破 3% 的人仍然算落選；同名但出生年不同的人不能配對。"""
+    a, b, c = ("甲", "1960", "1"), ("乙", "1961", "1"), ("丙", "1962", "2")
+    ds = [{"kind": "T", "y": 2018, "now": "某縣", "cands": [{"who": a, "won": True, "d": .1}, {"who": b, "won": True, "d": .2}, {"who": c, "won": True, "d": .3}, {"who": ("丁", "1963", "1"), "won": False, "d": .4}]}]
+    later = {(2022, "某縣"): {a: False, b: True, ("丙", "1980", "2"): True, ("丁", "1963", "1"): True}}  # 甲這屆得票太少，不在 ds 裡
+    got = m.comeback(ds, later)
+    assert np.allclose(got[False], [10]) and np.allclose(got[True], [20])
+    assert m.comeback(ds, {}) == {True: [], False: []}
+
+
+@pytest.mark.skipif(not (m.RAW / "council").exists(), reason="沒有原始檔")
+def test_everyone_includes_small_candidates():
+    """追蹤四年後用的名單，要有得票不到 3% 的人，人數等於那一屆的全部區域議員候選人。"""
+    who = m.everyone()
+    rs = [(m.ROUND[d["date"]], d["now"], m.person(r)) for d in m.districts() if d["kind"] == "T1" and d["date"] in m.ROUND for r in d["cands"]]
+    assert sum(map(len, who.values())) == len(set(rs)) > sum(len(d["cands"]) for d in m.council())
+
+
+def test_no_birth_year_in_output():
+    text = (ROOT / "site" / "turf-data.js").read_text(encoding="utf-8")
+    assert "birth" not in text and '"who"' not in text
