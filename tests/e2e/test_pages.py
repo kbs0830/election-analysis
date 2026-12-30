@@ -5,6 +5,7 @@ import io
 import json
 import re
 import time
+from pathlib import Path
 from urllib.parse import quote, unquote
 from xml.etree import ElementTree
 
@@ -486,6 +487,20 @@ def test_save_card_and_table(tab, base, tmp_path, url, shapes, rows, words):
     assert png[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(png[16:20]) == 2160 and int.from_bytes(png[20:24]) == 2 * int(root.get("height"))
     data = json.loads(save(p, "json", tmp_path).read_text(encoding="utf-8"))
     assert [f["name"] for f in data["fields"]] == table[0][:-1] and len(data["rows"]) == rows
+
+
+@pytest.mark.parametrize("url", [u for u in PAGES if 'data-save="png' in (Path(__file__).parents[2] / "site" / u.split("#")[0]).read_text(encoding="utf-8")])
+def test_every_page_saves_a_picture(tab, base, tmp_path, url):
+    """每一個有「存成圖片」的頁面都真的存一次；沒有圖例的頁面（drift、turf）以前會失敗。"""
+    p = tab()
+    p.goto(base + url)
+    until(p, PAGES[url])
+    kinds = p.eval_on_selector_all(".save [data-kind]", "b=>b.map(x=>x.dataset.kind)")
+    png = save(p, "png", tmp_path).read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(png[16:20]) == 2160 and len(png) > 20000
+    if "svg" in kinds:
+        root = ElementTree.fromstring(save(p, "svg", tmp_path).read_text(encoding="utf-8"))
+        assert "election.kbs0830.com" in "".join(root.itertext()) and len(list(root.iter())) > 20
 
 
 def test_save_keeps_the_page(tab, base, tmp_path):

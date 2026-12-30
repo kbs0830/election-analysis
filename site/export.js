@@ -42,6 +42,7 @@ function mapSvg(m,x,y,w,h,col){   // 頁面樣式寫在 CSS，存成檔案要把
   return`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${vb.join(" ")}">${out}</svg>`}
 
 function legend(el,y,col){   // 照頁面上的圖例畫：色塊、漸層、文字
+  if(!el)return{svg:"",y};   // 這一頁沒有圖例（drift、turf）
   const S=20,pats=PREF.patterns("legend-p"),right=WIDTH-PAD;let x=PAD,out="",defs="";y+=20;
   for(const span of el.children){
     if(!span.getClientRects().length)continue;
