@@ -31,6 +31,6 @@
 @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 /* 高對比模式會拿掉背景色：選中的按鈕改用系統的選取色，用底色表示意思的色塊、長條保留原色 */
 @media (forced-colors:active){[aria-pressed=true],[aria-selected=true]{forced-color-adjust:none;background:Highlight!important;border-color:Highlight!important;color:HighlightText!important}
-  [style*=background],.cand .bar,.track,.meter,.meter i{forced-color-adjust:none}}
+  :is(i,b,span,button)[style*=background],.cand .bar,.track,.meter,.meter i{forced-color-adjust:none}}
 @media (prefers-contrast:more){html:root:root{--muted:var(--text);--edge:var(--text)}}
 @media print{.nav,.prefs,.save{display:none}}

@@ -1674,3 +1674,15 @@ def test_causal_bad_url(tab, base, h):
     until(p, PAGES["causal.html"])
     assert p.evaluate("[S.e,S.y,S.r,S.m].join()") == "all,dpp,1000,did"
     clean(p, h)
+
+
+def test_forced_colors_leaves_text_cells_alone(tab, base):
+    """高對比模式：有字的表格格子用系統的字色與底色，只有色塊保留原色。"""
+    p = tab()
+    p.emulate_media(forced_colors="active")
+    p.goto(base + "turf.html")
+    until(p, PAGES["turf.html"])
+    p.select_option("#d", index=3)
+    got = p.evaluate("[...document.querySelectorAll('#heat td')].map(e=>getComputedStyle(e).forcedColorAdjust)")
+    assert len(got) > 5 and set(got) == {"auto"}
+    assert p.evaluate("getComputedStyle(document.querySelector('#heat i.dot')).forcedColorAdjust") == "none"
