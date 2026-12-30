@@ -8,7 +8,7 @@ import pytest
 from test_pages import PAGES as READY
 from test_pages import SAVES, clean, fits, idle, rows_of, save, scan, until
 
-PAGES = READY | {"drift.html": "document.querySelector('#ans').textContent.length>15", "turf.html": "document.querySelector('#ans').textContent.length>15", "personal-vote.html": "document.querySelector('#ans').textContent.length>15", "causal.html": "document.querySelector('#ans').textContent.length>20", "cliffs.html": "document.querySelector('#ans').textContent.length>20", "bellwether.html": "document.querySelectorAll('table tr').length>20", "village.html": "document.querySelector('#msg').hidden&&cells.length>0&&!!DATA[S.c]?.full"}
+PAGES = READY | {"runoff.html": "document.querySelector('#ans').textContent.length>15", "drift.html": "document.querySelector('#ans').textContent.length>15", "turf.html": "document.querySelector('#ans').textContent.length>15", "personal-vote.html": "document.querySelector('#ans').textContent.length>15", "causal.html": "document.querySelector('#ans').textContent.length>20", "cliffs.html": "document.querySelector('#ans').textContent.length>20", "bellwether.html": "document.querySelectorAll('table tr').length>20", "village.html": "document.querySelector('#msg').hidden&&cells.length>0&&!!DATA[S.c]?.full"}
 ROOT = Path(__file__).resolve().parents[2]
 Z = quote("高雄市/左營")
 HAN = r"[\u3400-\u9fff\uf900-\ufaff\ue000-\uf8ff]"
@@ -17,7 +17,7 @@ for(let n;n=w.nextNode();){if(n.nodeType===3){if(!/^(SCRIPT|STYLE)$/.test(n.pare
 else if(!n.matches('a.lang'))for(const a of["aria-label","title","placeholder","alt","content"]){const v=n.getAttribute(a);if(v&&R.test(v))o.add(v)}}return[...o]}"""
 VIEWS = [("index.html", ""), ("index.html", "#ds=P&y=2024&c=" + quote("高雄市")), ("twins.html", "#t=" + Z), ("seats.html", ""), ("village.html", "#c=" + quote("高雄市") + "&t=" + quote("左營") + "&v=" + quote("福山里")),
          ("bellwether.html", "#t=" + Z), ("flow.html", "#t=" + Z), ("history.html", "#t=" + Z), ("model.html", "#t=" + Z), ("redraw.html", ""), ("referendum.html", "#t=" + Z), ("profile.html", "#t=" + Z),
-         ("catalog.html", ""), ("local-power.html", "#t=" + Z), ("stations.html", "#t=" + Z + "&v=" + quote("福山里")), ("scenario.html", "#g=2&y=5&d=" + quote("高雄市第 3 選區")), ("needle.html", "#r=L&k=30"), ("needle.html", ""), ("cliffs.html", "#x=mix"), ("cliffs.html", "#m=zone&b=same&k=6"), ("personal-vote.html", "#d=" + quote("高雄市第3選區")), ("turf.html", "#d=" + quote("台中市第2選區")), ("turf.html", "#t=L"), ("drift.html", ""), ("drift.html", "#w=trend&c=" + quote("新竹市")), ("causal.html", "#e=khh"), ("causal.html", "#e=green&m=scm&y=turnout")]
+         ("catalog.html", ""), ("local-power.html", "#t=" + Z), ("stations.html", "#t=" + Z + "&v=" + quote("福山里")), ("scenario.html", "#g=2&y=5&d=" + quote("高雄市第 3 選區")), ("needle.html", "#r=L&k=30"), ("needle.html", ""), ("cliffs.html", "#x=mix"), ("cliffs.html", "#m=zone&b=same&k=6"), ("personal-vote.html", "#d=" + quote("高雄市第3選區")), ("turf.html", "#d=" + quote("台中市第2選區")), ("turf.html", "#t=L"), ("runoff.html", ""), ("runoff.html", "#t=C&p=75&a=20"), ("drift.html", ""), ("drift.html", "#w=trend&c=" + quote("新竹市")), ("causal.html", "#e=khh"), ("causal.html", "#e=green&m=scm&y=turnout")]
 BUTTONS = "[...document.querySelectorAll('body button')].filter(b=>!b.closest('.nav,.prefs,.save')&&b.offsetParent&&!b.hasAttribute('data-reload'))"
 
 
@@ -94,7 +94,7 @@ def test_language_link_keeps_the_place(tab, base, page, h):
     assert p.evaluate("location.hash") == at
 
 
-@pytest.mark.parametrize("url", [*(s[0] for s in SAVES), "scenario.html#g=2", "needle.html#k=5", "cliffs.html", "cliffs.html#m=zone", "causal.html", "personal-vote.html", "turf.html", "drift.html"])
+@pytest.mark.parametrize("url", [*(s[0] for s in SAVES), "scenario.html#g=2", "needle.html#k=5", "cliffs.html", "cliffs.html#m=zone", "causal.html", "personal-vote.html", "turf.html", "drift.html", "runoff.html"])
 def test_same_numbers_as_chinese(tab, base, tmp_path, url):
     """兩種語言下載的表格，列數、欄數與每一格的數字都一樣。"""
     got = []
@@ -152,7 +152,7 @@ def test_works_without_village_names(tab, base):
 
 
 @pytest.mark.parametrize("w", [320, 1280])
-@pytest.mark.parametrize(("page", "svg"), [("drift.html", "#per"), ("turf.html", "#dots")])
+@pytest.mark.parametrize(("page", "svg"), [("drift.html", "#per"), ("turf.html", "#dots"), ("runoff.html", "#dots")])
 def test_chart_labels(tab, base, page, svg, w):
     """英文圖的標籤不重複（新竹市與縣、嘉義市與縣分得開）、不被切掉、不壓到資料；字比較寬時也一樣。"""
     p = tab(w, 900)
@@ -163,7 +163,7 @@ def test_chart_labels(tab, base, page, svg, w):
             p.add_style_tag(content=f"svg text{{font-family:{font}!important}}")
             p.evaluate("document.dispatchEvent(new Event('prefs'))")
         p.wait_for_timeout(300)
-        names, left, right, data = p.evaluate("""s=>{const v=document.querySelector(s),T=[...v.querySelectorAll('text')],W=v.viewBox.baseVal.width,N=T.filter(e=>/[A-Za-z]/.test(e.textContent)&&!/^(Average|Concentration)/.test(e.textContent)),R=[...v.querySelectorAll('rect,circle')].map(e=>e.getBBox().x);
+        names, left, right, data = p.evaluate("""s=>{const v=document.querySelector(s),T=[...v.querySelectorAll('text')],W=v.viewBox.baseVal.width,N=T.filter(e=>/[A-Za-z]/.test(e.textContent)&&!/^(Average|Concentration|Share)/.test(e.textContent)),R=[...v.querySelectorAll('rect,circle')].map(e=>e.getBBox().x);
           return[N.map(e=>e.textContent),Math.min(...T.map(e=>e.getBBox().x)),W-Math.max(...N.map(e=>e.getBBox().x+e.getBBox().width)),Math.min(...R)-Math.max(...N.map(e=>e.getBBox().x+e.getBBox().width))]}""", svg)
-        assert len(names) == len(set(names)) == (22 if page == "drift.html" else 4), names
+        assert len(names) == len(set(names)) == {"drift.html": 22, "turf.html": 4, "runoff.html": 3}[page], names
         assert left >= -.5 and right >= 0 and data >= 0, (page, w, font, left, right, data)

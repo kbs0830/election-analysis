@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>兩輪決選 · 第一名沒過半，再比一次會換人嗎</title>
+<meta name="description" content="台灣的總統、縣市長和區域立委，票最多的人就當選，不用過半。1994 到 2026 年有 158 場第一名沒過半。如果前兩名再投一次，其他人的票要有幾成流向第二名才會換人？自己調整比例看結果。資料：中央選舉委員會。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:var(--page);margin:0 auto;padding:clamp(16px,4vw,48px) var(--gutter) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:28px 0 6px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{min-height:44px;border:1px solid var(--edge);border-radius:999px;background:var(--card);padding:0 14px;font-size:14.5px;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px 24px}
+.sets label{display:grid;gap:2px;font-size:14px}.sets b{font-variant-numeric:tabular-nums}
+.sets input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--accent)}
+.sets select{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;width:100%}
+.sets .check{display:flex;gap:8px;align-items:center;min-height:44px}.check input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px}
+.ans{font-size:17px;min-height:3.4em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}svg text{font:13px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.card{background:var(--surface);border-radius:10px;padding:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-size:13px}tr:first-child th{border-top:0}td.big{font-weight:600}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.reset{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.bar .sets{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}td.w{white-space:normal;min-width:9em}#mech th,#mech td{white-space:normal}
+td button{border:0;background:none;color:var(--accent);font:inherit;text-align:left;text-decoration:underline;padding:4px 0;min-height:28px;cursor:pointer}
+tr.me td{background:var(--card);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.card svg text{font-size:13px;fill:var(--text)}.card svg text.m{fill:var(--muted)}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <nav class="nav" aria-label="全站"><button aria-expanded="false" aria-controls="nav-all"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.2h12v1.6H2zM2 7.2h12v1.6H2zM2 11.2h12v1.6H2z"/></svg>選單</button><div id="nav-all"><div><button aria-expanded="false" aria-controls="nav-0">地圖</button><b>地圖</b><ul id="nav-0"><li><a href="index.html">全台與鄉鎮<small>縣市長、總統、立委、公投、議員</small></a></li><li><a href="village.html">村里地圖<small>里長選舉與 2012–2024 總統</small></a></li><li><a href="stations.html">投開票所<small>同一個里，隔壁投票所差多少</small></a></li><li><a href="cliffs.html">政治斷崖<small>只隔一條村里界，選舉結果差很多的地方</small></a></li><li><a href="causal.html">軌道通車<small>新車站開了，附近的選票有沒有變</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-1">地方</button><b>地方</b><ul id="nav-1"><li><a href="profile.html">鄉鎮選舉檔案<small>一頁看完一個地方，可以列印</small></a></li><li><a href="history.html">三十年走勢<small>哪一屆開始轉向</small></a></li><li><a href="flow.html">票去哪了<small>沒出來投，還是改投別人</small></a></li><li><a href="twins.html">投票雙胞胎<small>跟你家投票最像的鄉鎮</small></a></li><li><a href="bellwether.html">選舉章魚哥<small>哪裡最像全國</small></a></li><li><a href="local-power.html">地方政治<small>議員配票、婦女名額、里長對手</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-2">選制</button><b>選制</b><ul id="nav-2"><li><a href="seats.html">國會席次模擬<small>換選舉制度，席次差多少</small></a></li><li><a href="personal-vote.html">候選人個人票<small>比自己政黨多拿或少拿幾點</small></a></li><li><a href="turf.html">得票集中度<small>誰的票靠一個地方，誰到處都有</small></a></li><li><a href="drift.html">人口與立委席次<small>哪些縣市該多一席、少一席</small></a></li><li><a href="runoff.html" aria-current="page">兩輪決選<small>第一名沒過半，再比一次會換人嗎</small></a></li><li><a href="scenario.html">情境沙盤<small>支持度變幾個百分點，誰會過半</small></a></li><li><a href="needle.html">開票之夜重播<small>只開 5% 的票，看得出誰會贏嗎</small></a></li><li><a href="redraw.html">六都 48 席重畫<small>現在的選區跟隨機畫的比</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-3">議題與資料</button><b>議題與資料</b><ul id="nav-3"><li><a href="referendum.html">23 案公投<small>哪些只是藍綠對決</small></a></li><li><a href="model.html">社經條件能解釋多少<small>人口條件與鄰居的影響</small></a></li><li><a href="catalog.html">開放資料目錄<small>下載 CSV 與引用格式</small></a></li></ul></div></div></nav>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>兩輪決選會換人嗎</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">總統、縣市長和區域立委都是票最多的人當選，不用過半。有些國家規定沒人過半就由前兩名再投一次。這裡算：其他人的票要有幾成流向第二名，結果才會改變。</p>
+  <p class="ans" id="main"></p>
+  <div class="bar"><div class="sets">
+    <label>哪一種選舉<select id="t"></select></label>
+    <label>哪個縣市<select id="c"></select></label>
+    <label><span>其他人的票，流向第二名 <b id="pv"></b></span><input type="range" id="p" min="0" max="100" step="1"><span class="ends"><span>全給第一名</span><span>全給第二名</span></span></label>
+    <label><span>其他人的票，第二輪不投 <b id="av"></b></span><input type="range" id="a" min="0" max="50" step="5"><span class="ends"><span>都來投</span><span>一半不來</span></span></label>
+  </div></div>
+  <p class="note"><b>這是算術，不是預測。</b>比例是你自己選的，每一場都套用同一個。真的改成兩輪，參選的人和投票的方式都會不一樣。</p>
+  <p class="ans" id="ans" aria-live="polite"></p>
+  <div class="grid">
+    <section>
+      <h2 style="margin-top:0">每一場的門檻</h2>
+      <div class="card"><svg id="dots" role="img"></svg></div>
+      <p class="note">一點是一場選舉，越左邊越容易換人。直線是你選的比例，線左邊的會換人。點一下看那一場。</p>
+      <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
+    </section>
+    <section>
+      <h2 style="margin-top:0" id="oh"></h2>
+      <div class="scroll" tabindex="0" role="region" aria-label="這一場的第一輪結果"><table id="one"></table></div>
+      <p id="onesay"></p>
+      <div class="card"><svg id="phase" role="img"></svg></div>
+      <p class="note">橫的是流向第二名的比例，直的是第二輪不投的比例。有顏色的地方，第二名會贏；圓點是你現在選的位置。</p>
+    </section>
+  </div>
+  <h2>立法院會差幾席？</h2>
+  <p id="seatsay"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="區域立委席次比較"><table id="seats"></table></div>
+  <p class="note">只算 73 席區域立委，照上面選的兩個比例。實際上每個選區、每個政黨的支持者流向都不一樣，所以這張表是看制度有多敏感，不是看哪一黨會多拿幾席。</p>
+  <h2 id="lh"></h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="第一名沒過半的選舉"><table id="list"></table></div>
+  <p><button class="reset" id="more" type="button"></button></p>
+  <h2>這些數字是怎麼算的</h2>
+  <p class="note"><b>門檻</b>：假設投給前兩名的人第二輪都投同一個人，只有其他人的票會移動。門檻＝50%＋（第一名的票−第二名的票）÷（2×其他人來投的票）。超過門檻，第二名就贏。<br>
+  <b>為什麼都有可能換人</b>：第一名沒過半，就表示第二名加上其他所有人的票比第一名多。所以只要全部流向第二名，每一場都會換人。<br>
+  <b>排序複選制</b>：有些國家讓選民一次排好順序，一輪一輪淘汰最後一名。<span id="irv"></span><br>
+  <b>範圍</b>：總統 1996 年起，縣市長 1994 年起，包含 2010 年合併前的台中縣市、台南縣市、高雄縣市；區域立委 2008 年起，2008 年以前一區選好幾席，不能比。原住民立委也是一區選三席，沒有算。</p>
+  <p class="note">限制：2026 年花蓮縣長和雲林縣長選後重新計票，當選人不變；選舉資料庫還沒更新，這裡是重新計票前的數字。</p>
+  <footer>資料：中央選舉委員會選舉資料庫。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，只呈現資料，非官方公告。</footer>
+</main>
+<script src="runoff-data.js"></script>
+<script>
+if(!window.RUNOFF){document.getElementById("ans").innerHTML='資料載入失敗。<button class="reset" data-reload>重新整理</button>';throw new Error("runoff-data.js")}
+const $=s=>document.querySelector(s),F=window.RUNOFF,NAME={"中國國民黨":"國民黨","民主進步黨":"民進黨","台灣民眾黨":"民眾黨","無黨籍及未經政黨推薦":"無黨籍"},KIND={P:"總統",C:"縣市長",L:"區域立委"},BASE={t:"",c:"",p:"60",a:"0",r:""},S={...BASE};
+/* 選舉 {k 種類,y 年,d 選區,c 現在的縣市,n 有效票,v 前兩名 [姓名,政黨,得票],m 幾人參選,s 複選制決賽一定是前兩名,o 其他人的票} */
+const D=F.races.map(q=>({k:q[0],y:q[1],d:q[2],c:q[3],n:q[4],v:q[5],m:q[6],s:q[7],o:q[4]-q[5][0][2]-q[5][1][2],id:q[0]+q[1]+q[2]}));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),num=n=>n.toLocaleString("en-US"),party=j=>NAME[F.parties[j]]??F.parties[j],opt=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`,sg=n=>n>0?"+"+n:n<0?"−"+-n:"0";
+const need=(d,a)=>.5+(d.v[0][2]-d.v[1][2])/(2*(1-a)*d.o),away=()=>+S.a/100,flips=d=>+S.p/100>need(d,away()),pct=v=>(v*100).toFixed(1)+"%",gate=(d,a)=>{const v=need(d,a);return v>1?"不可能":pct(v)},here=()=>D.filter(d=>(!S.t||d.k===S.t)&&(!S.c||d.c===S.c)).sort((a,b)=>need(a,away())-need(b,away())),one=()=>D.find(d=>d.id===S.r)??D.find(d=>d.k==="P"&&d.y===2024);
+let all=false;
+/* 標籤實際多寬：英文比中文長，左邊留白照最長的算 */
+const widest=(s,L)=>{s.innerHTML=L.map(t=>`<text>${t}</text>`).join("");return Math.max(...[...s.children].map(e=>e.getBBox().width))};
+function dots(L){const s=$("#dots"),W=Math.max(270,s.clientWidth||520),K=Object.keys(KIND).filter(k=>!S.t||k===S.t),l=Math.ceil(widest(s,K.map(k=>window.EN?.short(KIND[k])??KIND[k])))+16,r=22,x=v=>l+(W-l-r)*(Math.min(v,1)-.5)*2;let o="",top=10;
+  const rows=K.map(k=>{const used=[],P=L.filter(d=>d.k===k).map(d=>{const cx=x(need(d,away()));let j=0;for(;j<24&&used.some(q=>q[1]===j&&Math.abs(q[0]-cx)<9);j++);used.push([cx,j]);return{d,cx,j}}),h=Math.max(44,(Math.max(0,...P.map(q=>q.j))+1)*9+18),y=top;top+=h;return{k,P,h,y}}),H=top+40;
+  for(let v=50;v<=100;v+=10)o+=`<line x1="${x(v/100).toFixed(1)}" x2="${x(v/100).toFixed(1)}" y1="6" y2="${top}" stroke="var(--edge)" stroke-width=".6"/><text class="m" x="${x(v/100).toFixed(1)}" y="${top+16}" text-anchor="middle">${v}%</text>`;
+  o+=`<text x="${((l+W-r)/2).toFixed(1)}" y="${H-4}" text-anchor="middle">第二名要拿到幾成</text>`;
+  for(const q of rows){o+=`<text x="0" y="${q.y+q.h-14}">${KIND[q.k]}</text>`;o+=q.P.sort((a,b)=>(a.d===one()?1:0)-(b.d===one()?1:0)).map(({d,cx,j})=>{const me=d===one();return`<circle data-r="${esc(d.id)}" cx="${cx.toFixed(1)}" cy="${q.y+q.h-18-j*9}" r="${me?7:4.5}" fill="${flips(d)?"var(--accent)":"var(--muted)"}" fill-opacity="${flips(d)?.9:.45}" stroke="${me?"var(--text)":"var(--surface)"}" stroke-width="${me?2.5:1}"><title>${d.y} ${esc(d.d)}：${gate(d,away())}</title></circle>`}).join("")}
+  if(+S.p>=50)o+=`<line x1="${x(+S.p/100).toFixed(1)}" x2="${x(+S.p/100).toFixed(1)}" y1="0" y2="${top}" stroke="var(--text)" stroke-width="2"/>`;
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o;s.setAttribute("aria-label",`${L.length} 場選舉的門檻，${L.filter(flips).length} 場會換人`)}
+function phase(d){const s=$("#phase"),W=Math.max(270,s.clientWidth||520),H=250,l=46,r=16,t=12,b=46,x=v=>l+(W-l-r)*v,y=v=>t+(H-t-b)*(1-v*2),E=[];for(let a=0;a<=.5001;a+=.01){const v=need(d,a);if(v<=1)E.push([x(v),y(a)])}
+  let o=E.length?`<path d="M${E.map(q=>q.map(v=>v.toFixed(1)).join(" ")).join("L")}L${x(1).toFixed(1)} ${E.at(-1)[1].toFixed(1)}L${x(1).toFixed(1)} ${y(0).toFixed(1)}Z" fill="var(--accent)" fill-opacity=".3" stroke="var(--accent)"/>`:"";
+  for(let v=0;v<=100;v+=25)o+=`<line x1="${x(v/100).toFixed(1)}" x2="${x(v/100).toFixed(1)}" y1="${t}" y2="${H-b}" stroke="var(--edge)" stroke-width=".6"/><text class="m" x="${x(v/100).toFixed(1)}" y="${H-b+17}" text-anchor="${v===100?"end":"middle"}">${v}%</text>`;
+  for(let v=0;v<=50;v+=25)o+=`<line x1="${l}" x2="${W-r}" y1="${y(v/100).toFixed(1)}" y2="${y(v/100).toFixed(1)}" stroke="var(--edge)" stroke-width=".6"/><text class="m" x="${l-6}" y="${(y(v/100)+4).toFixed(1)}" text-anchor="end">${v}%</text>`;
+  o+=`<text x="${((l+W-r)/2).toFixed(1)}" y="${H-6}" text-anchor="middle">流向第二名的比例</text><circle cx="${x(+S.p/100).toFixed(1)}" cy="${y(away()).toFixed(1)}" r="7" fill="var(--text)" stroke="var(--surface)" stroke-width="2"/>`;
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o;s.setAttribute("aria-label",`不同比例下誰會贏；都來投的話，門檻是 ${gate(d,0)}`)}
+function draw(){for(const k of["t","c","p","a"])$("#"+k).value=S[k];$("#pv").textContent=S.p+"%";$("#av").textContent=S.a+"%";const L=here(),f=L.filter(flips),d=one(),[A,B]=d.v,go=(1-away())*d.o,g=need(d,away());
+  $("#ans").innerHTML=L.length?`照這個比例，${num(L.length)} 場沒過半的選舉裡，有 <b>${f.length}</b> 場會換人。`:"這個範圍裡，每一場的第一名都過半。";dots(L);
+  $("#oh").textContent=`${d.y} ${d.d}`;$("#one").innerHTML=`<tr><th>第一輪</th><th>得票</th><th>得票率</th><th>第二輪</th></tr>`+[[A,1-+S.p/100],[B,+S.p/100]].map(([q,w])=>`<tr><td class="w">${esc(q[0])}（${esc(party(q[1]))}）</td><td>${num(q[2])}</td><td>${pct(q[2]/d.n)}</td><td>${num(Math.round(q[2]+go*w))}</td></tr>`).join("")+`<tr><td>其他 ${d.m-2} 人</td><td>${num(d.o)}</td><td>${pct(d.o/d.n)}</td><td>—</td></tr>`;
+  $("#onesay").innerHTML=(g>1?`這麼多人不投的話，全部流向第二名也不會換人。`:`其他人來投的票，要有 <b>${pct(g)}</b> 以上流向${esc(B[0])}才會換人。`)+(flips(d)?"照你選的比例，<b>會換人</b>。":"照你選的比例，<b>不會換人</b>。");phase(d);
+  $("#lh").textContent=`第一名沒過半的 ${L.length} 場選舉`;$("#list").innerHTML=`<tr><th>選舉</th><th>第一名</th><th>第二名</th><th>其他人</th><th>第二名要拿到幾成</th><th>照你選的比例</th></tr>`+L.slice(0,all?999:20).map(d=>`<tr${d===one()?' class="me"':""}><td class="w"><button data-r="${esc(d.id)}">${d.y} ${esc(d.d)}</button></td>${d.v.map(q=>`<td class="w">${esc(q[0])}（${esc(party(q[1]))}）${pct(q[2]/d.n)}</td>`).join("")}<td>${pct(d.o/d.n)}</td><td>${gate(d,away())}</td><td>${flips(d)?"<b>換人</b>":"不變"}</td></tr>`).join("");
+  $("#more").hidden=L.length<=20;$("#more").textContent=all?"只看前 20 場":`全部 ${L.length} 場都列出來`;seats();save()}
+function seats(){const Y=Object.keys(F.seats),G=[["國民黨","中國國民黨"],["民進黨","民主進步黨"]],R=Y.map(y=>{const Q=D.filter(d=>d.k==="L"&&d.y===+y),f=Q.filter(flips),was=F.seats[y],ch=p=>f.reduce((s,d)=>s+(F.parties[d.v[1][1]]===p?1:0)-(F.parties[d.v[0][1]]===p?1:0),0);const two=G.map(([,p])=>[was[p]??0,ch(p)]);two.push([73-two[0][0]-two[1][0],-two[0][1]-two[1][1]]);return{y,q:Q.length,f:f.length,two}});
+  $("#seatsay").innerHTML=`照你選的比例，五屆一共 ${R.reduce((s,q)=>s+q.q,0)} 個沒過半的選區裡，會有 <b>${R.reduce((s,q)=>s+q.f,0)}</b> 個換人。`;
+  $("#seats").innerHTML=`<tr><th>年</th><th>沒過半的選區</th><th>會換人</th>${G.map(q=>`<th>${q[0]}</th>`).join("")}<th>其他</th></tr>`+R.map(q=>`<tr><td>${q.y}</td><td>${q.q}</td><td>${q.f}</td>${q.two.map(([n,c])=>`<td>${n} → ${n+c}（${sg(c)}）</td>`).join("")}</tr>`).join("")}
+function still(){const t=Object.values(F.all).reduce((a,b)=>a+b,0),e=D.filter(d=>need(d,0)<.55).length,h=D.filter(d=>need(d,0)>=.7).length,k=D.filter(d=>d.s).length;
+  $("#main").innerHTML=`<b>${t} 場選舉裡，有 ${D.length} 場第一名沒過半。</b>其中 ${e} 場很接近，其他人的票只要有 55% 流向第二名就會換人；${h} 場要 70% 以上才會。`;
+  $("#irv").textContent=`這 ${D.length} 場裡有 ${k} 場，淘汰到最後一定還是同樣的前兩名，所以門檻可以直接用；另外 ${D.length-k} 場，第三名有機會追上第二名，這裡沒有算那種情況。`;
+  $("#t").innerHTML=opt("","全部")+Object.entries(KIND).map(q=>opt(...q)).join("");$("#c").innerHTML=opt("","全部縣市")+[...new Set(D.map(d=>d.c).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"zh-Hant")).map(c=>opt(c,c)).join("")}
+function read(){let q;try{q=new URLSearchParams(location.hash.slice(1))}catch{q=new URLSearchParams()}const g=k=>q.get(k)||"",n=(k,m,s)=>{const v=g(k);return/^\d{1,3}$/.test(v)&&+v<=m&&+v%s===0?String(+v):BASE[k]},c=g("c")||g("at").split("/")[0];
+  S.t=Object.hasOwn(KIND,g("t"))?g("t"):"";S.c=D.some(d=>d.c&&d.c===c)?c:"";S.p=n("p",100,1);S.a=n("a",50,5);S.r=D.some(d=>d.id===g("r"))?g("r"):S.c?here()[0]?.id??BASE.r:BASE.r}
+function save(){const q=new URLSearchParams();for(const k in S)if(S[k]!==BASE[k])q.set(k,S[k]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+for(const k of["t","c"])$("#"+k).onchange=e=>{S[k]=e.target.value;all=false;const L=here();if(L.length&&!L.includes(one()))S.r=L[0].id;draw()};
+for(const k of["p","a"])$("#"+k).oninput=e=>{S[k]=e.target.value;draw()};
+$("#more").onclick=()=>{all=!all;draw()};
+const pick=e=>{const b=e.target.closest("[data-r]");if(b){S.r=b.dataset.r;draw();if(b.tagName==="BUTTON")$("#oh").scrollIntoView({block:"start"})}};$("#dots").onclick=pick;$("#list").onclick=pick;
+function exportSpec(){const L=here();return{file:"兩輪決選-"+(S.t?KIND[S.t]:"全部")+(S.c?"-"+S.c:""),title:"兩輪決選：每一場的門檻",maps:[{title:`流向第二名 ${S.p}%，第二輪不投 ${S.a}%`,svg:$("#dots"),whole:true}],lines:[$("#ans").textContent],note:"這是算術，不是預測；每一場都套用同一個比例。",source:"中央選舉委員會選舉資料庫。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+    table:{cols:[["選舉","種類"],["年","西元"],["選區","當時的名稱"],["第一名","姓名"],["第一名政黨","推薦政黨"],["第一名得票","票"],["第二名","姓名"],["第二名政黨","推薦政黨"],["第二名得票","票"],["其他人得票","票"],["第二名要拿到幾成","%，照選的不投比例；超過 100 就是不可能"],["照你選的比例","換人或不變"]],rows:L.map(d=>[KIND[d.k],d.y,d.d,d.v[0][0],F.parties[d.v[0][1]],d.v[0][2],d.v[1][0],F.parties[d.v[1][1]],d.v[1][2],d.o,+(need(d,away())*100).toFixed(2),flips(d)?"換人":"不變"])}}}
+let width=innerWidth;addEventListener("resize",()=>{if(width!==innerWidth){width=innerWidth;draw()}});document.addEventListener("prefs",draw);addEventListener("hashchange",()=>{read();draw()});still();read();draw();
+</script>
+</body>
+</html>

@@ -98,7 +98,7 @@ def test_open_data_descriptions(public):
     catalog = json.loads((public / "data" / "catalog.json").read_text(encoding="utf-8"))
     cr, dp = (json.loads((public / f"{n}.json").read_text(encoding="utf-8")) for n in ("croissant", "datapackage"))
     assert cr["conformsTo"] == "http://mlcommons.org/croissant/1.0" and cr["license"].startswith("https://") and dp["$schema"].endswith("2.0/datapackage.json")
-    assert len(cr["distribution"]) == len(cr["recordSet"]) == len(dp["resources"]) == len(catalog["files"]) == 16
+    assert len(cr["distribution"]) == len(cr["recordSet"]) == len(dp["resources"]) == len(catalog["files"]) == 17
     assert all(r["encoding"] == "utf-8" and "scheme" not in r for r in dp["resources"])  # utf-8-sig 是 Python 才有的名字，別的工具不認得
     ids = [x["@id"] for s in cr["recordSet"] for x in [s, *s["field"]]] + [o["@id"] for o in cr["distribution"]]
     assert len(set(ids)) == len(ids) and not any(re.search(r"[\s<>\"{}|\\^`]", i) for i in ids)
@@ -125,7 +125,7 @@ def test_llms_txt(public):
         text = (public / name).read_text(encoding="utf-8")
         links = re.findall(r"\]\((https://[^)]+)\)", text)
         paths = [x.removeprefix(make_public.URL) for x in links]
-        assert text.startswith("# ") and "\n> " in text and len(paths) == len(set(paths)) == len(make_public.PAGES) + 16 + 2
+        assert text.startswith("# ") and "\n> " in text and len(paths) == len(set(paths)) == len(make_public.PAGES) + 17 + 2
         known = {up + v: up + k for k, v in make_public.PAGES.items()}
         assert all((public / known.get(x, x)).is_file() for x in paths) and set(known) <= set(paths)
     assert not i18n.CJK.search(text)
@@ -177,7 +177,7 @@ def test_every_file_has_matching_hash(public):
     assert slices.read(public / "data" / "meta.json")["sha256"] == {f"{n}.js": hashlib.sha256(b).hexdigest() for n, b in real.items()}
 
 
-@pytest.mark.parametrize("name", ["twins", "seats", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs", "causal", "personal-vote", "turf", "drift"])
+@pytest.mark.parametrize("name", ["twins", "seats", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs", "causal", "personal-vote", "turf", "drift", "runoff"])
 def test_single_pages(public, name):
     html = (public / f"{name}.html").read_text(encoding="utf-8")
     data = (public / f"{name}-data.js").read_bytes()

@@ -2,7 +2,7 @@
 
 **[打開網站](https://election.kbs0830.com)** · **[English site](https://election.kbs0830.com/en/)** · [下載資料](https://election.kbs0830.com/catalog) · [怎麼引用](CITATION.cff) · [回報錯誤](CONTRIBUTING.md)
 
-用公開資料看 1994–2026 年的台灣選舉：368 個鄉鎮市區、7,781 個村里、17,795 個投開票所，21 個中英文互動頁。只回顧已經公布的結果，不做民調，也不預測選舉。
+用公開資料看 1994–2026 年的台灣選舉：368 個鄉鎮市區、7,781 個村里、17,795 個投開票所，22 個中英文互動頁。只回顧已經公布的結果，不做民調，也不預測選舉。
 
 | 選舉地圖 Election map | 政治斷崖 Political cliffs | 開票之夜重播 Election night replay |
 |---|---|---|
@@ -47,7 +47,7 @@ An independent project that analyses Taiwan’s elections and referendums from 1
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外二十頁：人口與立委席次（`drift.html`，73 席照人口重算，哪些縣市該多一席、少一席）、得票集中度（`turf.html`，議員和立委候選人的票是不是都來自一個地方）、候選人個人票（`personal-vote.html`，立委候選人比自己政黨的政黨票多拿或少拿幾點）、軌道通車（`causal.html`，新車站開了以後附近的選票有沒有變；結果是看不出來）、政治斷崖（`cliffs.html`，只隔一條村里界卻差很多的地方；忘掉縣市界重新分區）、開票之夜重播（`needle.html`，用 2024 年結果重播、修正開票順序，不是即時開票）、情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外二十一頁：兩輪決選（`runoff.html`，第一名沒過半的 158 場選舉，其他人的票要有幾成流向第二名才會換人；是算術，不是預測）、人口與立委席次（`drift.html`，73 席照人口重算，哪些縣市該多一席、少一席）、得票集中度（`turf.html`，議員和立委候選人的票是不是都來自一個地方）、候選人個人票（`personal-vote.html`，立委候選人比自己政黨的政黨票多拿或少拿幾點）、軌道通車（`causal.html`，新車站開了以後附近的選票有沒有變；結果是看不出來）、政治斷崖（`cliffs.html`，只隔一條村里界卻差很多的地方；忘掉縣市界重新分區）、開票之夜重播（`needle.html`，用 2024 年結果重播、修正開票順序，不是即時開票）、情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -128,6 +128,7 @@ python -m venv .venv
 .venv\Scripts\python src\build_personal.py          # 候選人個人票 → site/personal-vote-data.js、data/processed/leg_cands.csv（之後要跑 build_profile.py 更新下載檔）
 .venv\Scripts\python src\build_turf.py              # 得票集中度 → site/turf-data.js、data/processed/turf_cands.csv（之後要跑 build_profile.py 更新下載檔）
 .venv\Scripts\python src\build_drift.py             # 人口與立委席次 → site/drift-data.js、data/processed/seat_apportionment.csv（在 build_personal.py 之後、build_profile.py 之前）
+.venv\Scripts\python src\build_runoff.py            # 兩輪決選 → site/runoff-data.js、data/processed/runoff.csv（在 build_site.py 與 build_personal.py 之後、build_profile.py 之前）
 .venv\Scripts\python src\fetch_rail.py              # 車站座標 → config/rail_stations.json（只有改車站清單時才要跑）
 .venv\Scripts\python src\build_redistrict.py          # 六都選區抽樣 → site/redraw-data.js（席次頁用；6 個核心約 20 分鐘，`--jobs` 改核心數，結果一樣；資料固定是 2024，不用每次跑；中斷了再跑會接著做）
 # 4f. 立委（約 660 個檔案）
@@ -259,6 +260,13 @@ node src\og_image.mjs
 - 推估 2029 年 11 月底（照條文推，2032 年選舉用的基準日）：再加上新竹市 +1（63%）、嘉義縣 −1（87%）。過去試四次，兩次全對、兩次錯 1 席。
 - 推估用每年 11 月底的縣市人口趨勢，沒有做單一年齡的世代推移：只推 3 年，而且法定人口就是縣市總數。73 個選區的票值沒有比，只比到縣市。
 
+`src/build_runoff.py` → `site/runoff.html`，兩輪決選：
+
+- 560 場選舉（總統 8、縣市長 187、區域立委 365）裡，158 場第一名沒過半：總統 2、縣市長 53、區域立委 103。縣市長含 2010 年合併前的台中、台南、高雄縣市 9 場，這些不在 `mayor_town.csv` 裡。
+- 門檻 = 50% +（第一名 − 第二名）÷（2 × 其他人來投的票）。假設投給前兩名的人第二輪不變。其他人都來投時，16 場不到 55%，67 場 55–70%，75 場 70% 以上。
+- 排序複選制：147 場的最後兩人一定是第一輪的前兩名，門檻可以直接用；另外 11 場第三名有機會追上第二名，沒有算。
+- 每一場都套用使用者選的同一個比例，不推估選民真的會怎麼投。
+
 `src/build_turf.py` → `site/turf.html`，得票集中度（區域議員與區域立委各五屆，3 個以上鄉鎮市區的選區，得票率 3% 以上的 2,962 位候選人）：
 
 - 集中度＝要搬走幾成的票，分布才會跟全部選票一樣。同樣 4 個鄉鎮市區，選好幾席的議員中位數 24.5%，只選一席的立委 4.0%、只選一席的議員 4.4%。只比得票率 10–25% 的候選人，差距還在（19.7% 對 6.9%）。
@@ -349,7 +357,7 @@ node src\og_image.mjs
 
 - 沒有另外做研究；百分位、章魚哥名次、外縣市雙胞胎在這裡算，算法同原本那一頁。
 - 縣市長、議員、區域立委：那個黨在當地沒有候選人時線會斷開，不是 0%。
-- `site/catalog.html`、線上的 `data/catalog.json`：16 個 CSV 的年份、欄位、SHA-256 與引用格式。檔案在 `site/download/`、`site/history/`；`.gitattributes` 讓換行不被改掉，不然 SHA-256 會對不上。
+- `site/catalog.html`、線上的 `data/catalog.json`：17 個 CSV 的年份、欄位、SHA-256 與引用格式。檔案在 `site/download/`、`site/history/`；`.gitattributes` 讓換行不被改掉，不然 SHA-256 會對不上。
 
 ## 存圖與下載資料
 
