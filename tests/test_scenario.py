@@ -43,6 +43,22 @@ def test_sliders_do_what_they_say():
 
 
 @node
+@pytest.mark.parametrize("b,g,w", [(15, 15, 0), (15, 15, 15), (-15, -15, -15), (15, 15, -15), (0, 0, 15), (3, 0, 0), (-3, -3, 0), (5, 2, 0)])
+def test_extreme_sliders_keep_the_sum(b, g, w):
+    """三黨加起來不超過 100%；不變的黨不能跟著掉，下降的照設定；選區跟政黨票用同一組變化；小黨不會因為三黨下降就過 5%。"""
+    r = run(f"(()=>{{const S={{...Z,b:{b},g:{g},w:{w}}},r=simulate(D,S,CALM),o=simulate(D,Z,CALM);return{{v:r.list.v,o:o.list.v,seats:r.list.seats,room:room(D,S),tpp:D.tpp,d:r.base.map((x,i)=>[x.b-o.base[i].b,r.base[i].ps[0]])}}}})()")
+    main, step = ["0", "1", str(r["tpp"])], r["room"]["step"]
+    assert sum(r["v"].values()) <= 100 + 1e-9 and sum(r["seats"].values()) == 34
+    for p, want, got in zip(main, (b, g, w), step):
+        assert got == want if want <= 0 else 0 < got <= want
+        assert np.isclose(r["v"][p] - r["o"][p], got)
+    assert r["room"]["cut"] == (step != [b, g, w]) == (r["o"]["0"] + r["o"]["1"] + r["o"][main[2]] + b + g + w > 100)
+    assert all(np.isclose(x, step[0]) for x, p in r["d"] if p == 0)
+    small = {p for p in r["v"] if p not in main}
+    assert all(r["v"][p] <= r["o"][p] + 1e-9 for p in small) and not small & set(r["seats"])
+
+
+@node
 def test_simulation_matches_python():
     """同一個模型在 Python 用另一組亂數另外算一次：席次的平均與散布、每區勝率、第 57 席都要一樣（容許抽樣誤差）。"""
     js = run("(()=>{const r=simulate(D,{...Z,g:2,b:-1},chance(D,20000));return{k:Array.from(r.total[0]),p:Array.from(r.total[1]),w:r.wins.map(x=>x[1]/20000),t:Array.from(r.tip[1],x=>x/20000),l:r.list.seats}})()")

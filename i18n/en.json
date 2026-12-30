@@ -2736,5 +2736,7 @@
  "<span><i style=\"background:var(--accent);border-radius:50%\"></i>{0}</span><span><i style=\"background:var(--muted);border-radius:50%\"></i>其他縣市</span><span>虛線：M+1</span><span>直軸：有效候選人數</span>": "<span><i style=\"background:var(--accent);border-radius:50%\"></i>{0}</span><span><i style=\"background:var(--muted);border-radius:50%\"></i>Other places</span><span>Dashed: M+1</span><span>Vertical: effective candidates</span>",
  "提名賽局": "Nomination game",
  "議員選舉該派幾個人": "How many council candidates to run",
- "{0}：{1}，國民黨派 {2} 人、民進黨派 {3} 人{4}{5}": "{0}:{1}, KMT runs {2}, DPP runs {3}{4}{5}"
+ "{0}：{1}，國民黨派 {2} 人、民進黨派 {3} 人{4}{5}": "{0}:{1}, KMT runs {2}, DPP runs {3}{4}{5}",
+ "三黨加起來會超過 100%，所以上升的按比例縮小，實際用的是：{0}。": "Together the three parties would pass 100%, so the rises are scaled down. Used here: {0}.",
+ "三黨合計少了 {0} 點。這些票沒有假設給了哪個小黨，小黨照 2024 年的得票算。": "The three parties lose {0} points in all. These votes are not given to any small party; small parties keep their 2024 votes."
 }
