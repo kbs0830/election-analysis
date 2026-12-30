@@ -46,7 +46,7 @@ def load(year, exact=True):
     label = {}
     for r in rows(RAW / "legislator" / f"L1_{day}", "D"):
         valid[town_key(r)][dist_key(r)] += r["ticket_num"]
-        label[town_key(r)] = r["area_name"]
+        label[town_key(r)] = r["area_name"].replace("臺", "台")
     lists = defaultdict(Counter)  # 鄉鎮 → 政黨 → 政黨票
     for r in rows(RAW / "legislator" / f"L4_{day}", "D"):
         lists[town_key(r)][r["party_name"]] += r["ticket_num"]

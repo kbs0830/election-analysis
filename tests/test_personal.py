@@ -100,3 +100,9 @@ def test_totals_match_the_published_files():
         for p in d["p"]:
             got[m.YEARS[d["y"]], D["parties"][p[1]]] += p[2]
     assert dict(got) == {k: v for k, v in want.items() if k[0] in m.YEARS.values()}
+
+
+def test_town_names_match_the_rest_of_the_site():
+    """鄉鎮名用「台」，不然跟其他頁對不上，英文版也查不到。"""
+    towns = {t[0] for d in D["dist"] for t in d["t"]}
+    assert {"台東市", "霧台鄉", "台西鄉"} <= towns and not any("臺" in t for t in towns)
