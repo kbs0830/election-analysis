@@ -1330,6 +1330,23 @@ def test_scenario_bad_url(tab, base, h):
     clean(p, h)
 
 
+def test_scenario_over_the_limit(tab, base):
+    """三黨加起來超過 100%：寫出實際用多少，沒動的黨政黨票不變；全部下降：說明那些票沒有給小黨。"""
+    p = tab()
+    p.goto(base + "scenario.html")
+    until(p, PAGES["scenario.html"])
+    tpp = p.inner_text("#wv")
+    assert p.inner_text("#limit") == ""
+    p.goto(base + "scenario.html#b=15&g=15")
+    p.reload()
+    until(p, PAGES["scenario.html"])
+    assert "超過 100%" in p.inner_text("#limit") and "國民黨 +3.6、民進黨 +3.6" in p.inner_text("#limit") and p.inner_text("#wv") == tpp
+    p.goto(base + "scenario.html#b=-15&g=-15&w=-15")
+    p.reload()
+    until(p, PAGES["scenario.html"])
+    assert "少了 45 點" in p.inner_text("#limit") and "19.6%" in p.inner_text("#bv")
+
+
 def test_needle(tab, base, tmp_path):
     p = tab()
     p.goto(base + "needle.html")

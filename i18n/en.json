@@ -2589,5 +2589,7 @@
  "careers.html|連任": "Re-elected",
  "careers.html|屆": "terms",
  "內政部": "Ministry of the Interior",
- "財政部": "Ministry of Finance"
+ "財政部": "Ministry of Finance",
+ "三黨加起來會超過 100%，所以上升的按比例縮小，實際用的是：{0}。": "Together the three parties would pass 100%, so the rises are scaled down. Used here: {0}.",
+ "三黨合計少了 {0} 點。這些票沒有假設給了哪個小黨，小黨照 2024 年的得票算。": "The three parties lose {0} points in all. These votes are not given to any small party; small parties keep their 2024 votes."
 }

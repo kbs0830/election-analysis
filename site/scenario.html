@@ -75,6 +75,7 @@ tr.me td{background:var(--surface)}
       <label>你設定的支持度有多準<select id="e"><option value="0">剛好就是設定的數字</option><option value="3">藍綠差距可能再差 3 點</option><option value="6">藍綠差距可能再差 6 點</option></select></label>
     </div>
     <p class="note" id="hint" style="margin:0"></p>
+    <p class="note" id="limit" style="margin:0" aria-live="polite"></p>
     <div><button class="reset" id="reset">回到 2024 年的票</button></div>
   </div>
   <p class="ans" id="ans" aria-live="polite"></p>
@@ -128,21 +129,24 @@ function chance(D,n,seed=57){   // 一次抽好每次模擬、每個選區的偏
     for(let j=0;j<m;j++)eps[o+j]-=mean}
   return{n,eps,nation}}
 /** @param {Record<string,number>} votes */
-function share(votes,n){   // 最大餘數法，5% 門檻
-  const all=Object.values(votes).reduce((a,b)=>a+b,0),ok=Object.entries(votes).filter(x=>x[1]/all>=.05),sum=ok.reduce((a,x)=>a+x[1],0),q=ok.map(([p,v])=>({p,x:v*n/sum}));
+function share(votes,n){   // 最大餘數法，5% 門檻。votes 是百分比；加起來不到 100 時，差的那些是沒有說給誰的票，算進門檻的分母，不分席次
+  const all=Math.max(100,Object.values(votes).reduce((a,b)=>a+b,0)),ok=Object.entries(votes).filter(x=>x[1]/all>=.05),sum=ok.reduce((a,x)=>a+x[1],0),q=ok.map(([p,v])=>({p,x:v*n/sum}));
   const out=Object.fromEntries(q.map(o=>[o.p,Math.floor(o.x)]));let left=n-Object.values(out).reduce((a,b)=>a+b,0);
   for(const o of q.sort((a,b)=>b.x%1-a.x%1))if(left-->0)out[o.p]++;return out}
+function room(D,S){   // 三黨最多加到 100%：超過的話，上升的黨按比例縮小，不變和下降的黨照設定。選區跟政黨票都用縮小後的 step
+  const set=[S.b,S.g,S.w],mainP=[KMT,DPP,D.tpp],all=D.pv.reduce((s,x)=>s+x[1],0),have=D.pv.reduce((s,x)=>s+(mainP.includes(x[0])?x[1]/all*100:0),0),sum=f=>set.reduce((s,x)=>s+(f(x)?x:0),0),up=sum(x=>x>0),k=up?Math.min(1,(100-have-sum(x=>x<0))/up):1;
+  return{step:set.map(x=>x>0?x*k:x),cut:k<1,left:Math.max(0,-sum(()=>true))}}
 const grow=(r,pts)=>r*pts/100/(1+r*pts/100);   // 某年齡層投票率變 pts 點，多出來的票占全部的比例
 /** @param {any} D @param {any} S */
 function simulate(D,S,C){
-  const m=D.d.length,W=D.tpp,step=[S.b,S.g,S.w],mainP=[KMT,DPP,W],all=D.d.reduce((s,x)=>s+x[3],0),north=D.d.reduce((s,x)=>s+(x[2]?x[3]:0),0)/all;
+  const m=D.d.length,W=D.tpp,{step}=room(D,S),mainP=[KMT,DPP,W],all=D.d.reduce((s,x)=>s+x[3],0),north=D.d.reduce((s,x)=>s+(x[2]?x[3]:0),0)/all;
   const age=(ry,ro)=>[0,1,2].map(p=>[[ry,S.y,S.yl],[ro,S.o,S.ol]].reduce((t,[r,pts,to])=>t+(to<0?0:grow(r,pts)*(to===p?LEAN:-LEAN/2)),0));
   const base=D.d.map((x,j)=>{const [ib,ig,iw]=D.who[j],c=x[6],a=age(x[4],x[5]),tilt=S.n*(x[2]?1-north:-north)/2,at=(i,side)=>{const p=c[i][0]===W?2:side;return c[i][1]+step[p]+a[p]+(side===0?-tilt:side===1?tilt:0)};
     let rest=-1,who=-1;c.forEach(([p,v],i)=>{if(i!==ib&&i!==ig&&i!==iw&&v>rest){rest=v;who=p}});
     return{b:at(ib,0),g:at(ig,1),w:iw>=0&&iw!==ib&&iw!==ig?at(iw,2):-99,rest,ps:[c[ib][0],c[ig][0],W,who]}});
   const pvAll=D.pv.reduce((s,x)=>s+x[1],0),na=age(D.ages[0],D.ages[1]),memo=new Map();
   const list=e=>{const key=Math.round(e*10);if(!memo.has(key)){const v=/** @type {Record<string,number>} */({});let used=0,rest=0;for(const [p,n] of D.pv){const i=mainP.indexOf(p);if(i<0)rest+=n;else{v[p]=Math.max(0,n/pvAll*100+step[i]+na[i]+(i===0?-key/20:i===1?key/20:0));used+=v[p]}}
-      for(const [p,n] of D.pv)if(!mainP.includes(p))v[p]=n/rest*Math.max(0,100-used);memo.set(key,{seats:share(v,34),v})}return memo.get(key)};
+      for(const [p,n] of D.pv)if(!mainP.includes(p))v[p]=n/pvAll*100*Math.min(1,Math.max(0,100-used)/(rest/pvAll*100));memo.set(key,{seats:share(v,34),v})}return memo.get(key)};
   const direct=Object.fromEntries(D.ab),n=C.n,wins=D.d.map(()=>[0,0,0,0]),tip=[new Float64Array(m),new Float64Array(m)],reach=[0,0],total=[new Int16Array(n),new Int16Array(n),new Int16Array(n)],most=[0,0,0],gap=[new Float64Array(m),new Float64Array(m)],still=list(0).seats,won=[0,0,0,0];
   const fixed=mainP.map(p=>direct[p]||0),b0=Float64Array.from(base,x=>x.b),g0=Float64Array.from(base,x=>x.g),w0=Float64Array.from(base,x=>x.w),r0=Float64Array.from(base,x=>x.rest),own=[0,1].map(p=>Int32Array.from(base.keys()).filter(j=>base[j].ps[p]===mainP[p]));   // own：那一黨自己有人選的選區，第 57 席只會落在這些區
   const idx=own.map(x=>x.slice()),to=Int8Array.from(base.flatMap(x=>x.ps.map(p=>{const i=mainP.indexOf(p);return i<0?3:i}))),win=new Int32Array(m*4);
@@ -199,11 +203,12 @@ function table(){$("#tip").innerHTML="<tr><th>選區</th><th>國民黨的第 57 
 function draw(){
   C??=chance(D,N);const t0=performance.now();R=simulate(D,S,C);document.body.dataset.ms=(performance.now()-t0).toFixed(1);
   span=[0,1,2].map(i=>{const sorted=R.total[i].slice().sort();return{p:MAIN[i],sorted,mid:at(sorted,.5),lo:at(sorted,.05),hi:at(sorted,.95)}});
-  const pv=R.list.v,sum=Object.values(pv).reduce((a,b)=>a+b,0),own=i=>`${sign(S["bgw"[i]])}（政黨票 ${(pv[MAIN[i]]/sum*100).toFixed(1)}%）`;
+  const pv=R.list.v,own=i=>`${sign(S["bgw"[i]])}（政黨票 ${pv[MAIN[i]].toFixed(1)}%）`;
   for(const [i,k] of [[0,"b"],[1,"g"],[2,"w"]]){$("#"+k).value=S[k];$(`#${k}v`).textContent=own(i);$("#"+k).setAttribute("aria-valuetext",own(i))}
   for(const [k,t] of [["n",S.n?`${S.n>0?"民進黨":"國民黨"} ${Math.abs(S.n)} 點`:"不變"],["y",sign(S.y)],["o",sign(S.o)]]){$("#"+k).value=S[k];$(`#${k}v`).textContent=t;$("#"+k).setAttribute("aria-valuetext",t)}
   for(const k of ["yl","ol","e"])$("#"+k).value=S[k];
   const idle=/** @type {any[][]} */([[S.y,S.yl,"20–39 歲"],[S.o,S.ol,"65 歲以上"]]).filter(x=>x[0]&&x[1]<0).map(x=>x[2]);$("#hint").textContent=idle.length?`${idle.join("、")}的投票率改了，但還沒假設他們比其他人偏向哪一黨，所以席次不會變。`:"";
+  const lim=room(D,S),real=MAIN.map((p,i)=>lim.step[i]>0?`${D.party[p][1]} +${lim.step[i].toFixed(1)}`:"").filter(Boolean).join("、");$("#limit").textContent=lim.cut?`三黨加起來會超過 100%，所以上升的按比例縮小，實際用的是：${real}。`:lim.left>=1?`三黨合計少了 ${lim.left} 點。這些票沒有假設給了哪個小黨，小黨照 2024 年的得票算。`:"";
   const same=Object.keys(BASE).every(k=>k==="d"||S[k]===BASE[k]),none=N-R.most[0]-R.most[1]-R.most[2];$("#reset").hidden=same;
   $("#ans").innerHTML=`${same?"支持度跟 2024 年一樣，重新選一次":"照你設定的情境"}，模擬 ${N.toLocaleString()} 次：${span.slice(0,2).map(x=>`${nm(x.p)}一般 <b>${x.mid} 席</b>（九成在 ${x.lo}–${x.hi} 席）`).join("，")}，${none/N>.5?`<b>${pct(none/N)}</b> 沒有政黨過半`:`<b>${pct((N-none)/N)}</b> 有政黨單獨過半`}。`;
   $("#three").innerHTML=[[pct(R.most[0]/N),"國民黨單獨過半"],[pct(R.most[1]/N),"民進黨單獨過半"],[pct(none/N),"沒有政黨過半"]].map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join("");
