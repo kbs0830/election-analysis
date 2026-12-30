@@ -48,6 +48,7 @@ tr.me td{background:var(--card);font-weight:600}
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="theme.css">
+</head>
 <body>
 <main>
   <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
@@ -102,7 +103,9 @@ const $=s=>document.querySelector(s),F=window.DRIFT,O=F.order,WAY={trend:"推估
 /* 每一種 {base 兩次基數,extra 靠餘數多一席,pop 人口,seats 席次,more 再多幾人多一席,less 再少幾人少一席,gap 每席人口最多÷最少,off 失衡 %,odds 各席次的機率（只有推估有）} */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),num=n=>n.toLocaleString("en-US"),sg=(x,d=1)=>(Math.abs(x)<.5/10**d?"":x>0?"+":"−")+Math.abs(x).toFixed(d),opt=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`,guess=()=>S.w in WAY,cur=()=>guess()?F.to[S.w]:F.years[S.w],diff=(R,s)=>O.filter(c=>(R.seats[c]-F.now[c])*s>0),names=L=>L.join("、");
 const odds=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} 席 ${v}%`).join("、");
-function bars(R){const s=$("#per"),W=Math.max(270,s.clientWidth||460),h=22,l=62,r=66,H=O.length*h+30,per=c=>R.pop[c]/R.seats[c],M=Math.max(...O.map(per)),x=v=>l+(W-l-r)*v/M,avg=O.reduce((a,c)=>a+R.pop[c],0)/73;
+/* 標籤實際多寬：英文比中文長，左邊留白照最長的算 */
+const widest=(s,L)=>{s.innerHTML=L.map(t=>`<text>${esc(window.EN?.short(t)??t)}</text>`).join("");return Math.max(...[...s.children].map(e=>e.getBBox().width))};
+function bars(R){const s=$("#per"),W=Math.max(270,s.clientWidth||460),h=22,l=Math.max(62,Math.ceil(widest(s,O))+8),r=66,H=O.length*h+30,per=c=>R.pop[c]/R.seats[c],M=Math.max(...O.map(per)),x=v=>l+(W-l-r)*v/M,avg=O.reduce((a,c)=>a+R.pop[c],0)/73;
   s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=`<line x1="${x(avg).toFixed(1)}" x2="${x(avg).toFixed(1)}" y1="0" y2="${H-24}" stroke="var(--text)" stroke-dasharray="4 4"/><text x="${x(avg).toFixed(1)}" y="${H-6}" text-anchor="middle">平均 ${num(Math.round(avg))}</text>`+O.map((c,i)=>`<text x="${l-6}" y="${i*h+16}" text-anchor="end"${c===S.c?' font-weight="700"':""}>${esc(c)}</text><rect x="${l}" y="${i*h+4}" width="${Math.max(1,x(per(c))-l).toFixed(1)}" height="${h-7}" rx="3" fill="var(--accent)" fill-opacity="${!S.c||c===S.c?.85:.35}"/><text class="m" paint-order="stroke" stroke="var(--surface)" stroke-width="4" x="${(x(per(c))+5).toFixed(1)}" y="${i*h+16}">${num(Math.round(per(c)))}</text>`).join("");
   s.setAttribute("aria-label",`22 個縣市每一席代表多少人，最多是最少的 ${R.gap} 倍`)}
 function draw(){for(const k in S)$("#"+k).value=S[k];const R=cur(),up=diff(R,1),down=diff(R,-1),g=guess();

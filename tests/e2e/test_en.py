@@ -149,3 +149,21 @@ def test_works_without_village_names(tab, base):
     p.goto(base + "en/stations.html#t=" + Z)
     until(p, "document.querySelectorAll('#side button[data-v]').length===39")
     assert "福山里" in p.inner_text("#side") and "Zuoying District" in p.inner_text("#h")
+
+
+@pytest.mark.parametrize("w", [320, 1280])
+@pytest.mark.parametrize(("page", "svg"), [("drift.html", "#per"), ("turf.html", "#dots")])
+def test_chart_labels(tab, base, page, svg, w):
+    """英文圖的標籤不重複（新竹市與縣、嘉義市與縣分得開）、不被切掉、不壓到資料；字比較寬時也一樣。"""
+    p = tab(w, 900)
+    p.goto(base + "en/" + page)
+    until(p, PAGES[page])
+    for font in ("", "Verdana,DejaVu Sans"):
+        if font:
+            p.add_style_tag(content=f"svg text{{font-family:{font}!important}}")
+            p.evaluate("document.dispatchEvent(new Event('prefs'))")
+        p.wait_for_timeout(300)
+        names, left, right, data = p.evaluate("""s=>{const v=document.querySelector(s),T=[...v.querySelectorAll('text')],W=v.viewBox.baseVal.width,N=T.filter(e=>/[A-Za-z]/.test(e.textContent)&&!/^(Average|Concentration)/.test(e.textContent)),R=[...v.querySelectorAll('rect,circle')].map(e=>e.getBBox().x);
+          return[N.map(e=>e.textContent),Math.min(...T.map(e=>e.getBBox().x)),W-Math.max(...N.map(e=>e.getBBox().x+e.getBBox().width)),Math.min(...R)-Math.max(...N.map(e=>e.getBBox().x+e.getBBox().width))]}""", svg)
+        assert len(names) == len(set(names)) == (22 if page == "drift.html" else 4), names
+        assert left >= -.5 and right >= 0 and data >= 0, (page, w, font, left, right, data)

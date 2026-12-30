@@ -48,6 +48,7 @@ tr.me td{background:var(--card);font-weight:600}
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="theme.css">
+</head>
 <body>
 <main>
   <div class="prefs" role="group" aria-label="顏色設定"><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
@@ -111,7 +112,9 @@ const $=s=>document.querySelector(s),F=window.TURF,T=F.stats,HEX={"中國國民�
 const D=F.dist.map(q=>({k:q[0],y:q[1],c:q[2],no:q[3],s:q[4],u:q[5],v:q[6],p:q[7],d:q[8]}));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),sg=(x,d=1)=>(Math.abs(x)<.5/10**d?"":x>0?"+":"−")+Math.abs(x).toFixed(d),party=j=>NAME[F.parties[j]]??F.parties[j],col=j=>HEX[F.parties[j]]?PREF.party(F.parties[j],HEX[F.parties[j]]):PREF.nocmp,sum=a=>a.reduce((x,y)=>x+y,0),opt=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`;
 const years=()=>[...new Set(D.filter(d=>d.k===S.t).map(d=>d.y))].sort((a,b)=>b-a),here=()=>D.filter(d=>d.k===S.t&&d.y===+S.y).sort((a,b)=>a.c===b.c?a.no-b.no:a.c.localeCompare(b.c,"zh-Hant")),one=()=>here().find(d=>d.d===S.d),group=j=>({"中國國民黨":0,"民主進步黨":1,"無黨籍及未經政黨推薦":3})[F.parties[j]]??2,GN=["國民黨","民進黨","其他政黨","無黨籍"];
-function dots(L){const s=$("#dots"),W=Math.max(270,s.clientWidth||520),h=84,l=74,r=14,H=h*4+46,X=80,x=v=>l+(W-l-r)*Math.min(v,X)/X;let o="";
+/* 標籤實際多寬：英文比中文長，左邊留白照最長的算 */
+const widest=(s,L)=>{s.innerHTML=L.map(t=>`<text>${esc(window.EN?.short(t)??t)}</text>`).join("");return Math.max(...[...s.children].map(e=>e.getBBox().width))};
+function dots(L){const s=$("#dots"),W=Math.max(270,s.clientWidth||520),h=84,l=Math.max(74,Math.ceil(widest(s,GN))+16),r=14,H=h*4+46,X=80,x=v=>l+(W-l-r)*Math.min(v,X)/X;let o="";
   for(let v=0;v<=X;v+=20)o+=`<line x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="6" y2="${h*4+4}" stroke="var(--edge)" stroke-width=".6"/><text class="m" x="${x(v).toFixed(1)}" y="${h*4+22}" text-anchor="middle">${v}%</text>`;
   o+=`<text x="${((l+W-r)/2).toFixed(1)}" y="${H-4}" text-anchor="middle">集中度</text>`;
   for(let g=0;g<4;g++){const P=L.flatMap(d=>d.p.filter(p=>group(p[1])===g).map(p=>({d,p}))).sort((a,b)=>a.p[4]-b.p[4]),mid=g*h+h/2+4,used=[];o+=`<text x="0" y="${mid+4}">${GN[g]}</text>`;

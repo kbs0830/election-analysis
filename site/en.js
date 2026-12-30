@@ -29,7 +29,8 @@ function tr(s){
   if(memo.size>60000)memo.clear();memo.set(s,t);return t}
 const LONG=Object.entries(N.word).filter(([k])=>/[^\u3400-\u9fff]/.test(k)||k.length>=20).sort((a,b)=>b[0].length-a[0].length);
 
-const short=s=>{const t=tr(s);return t===s?t:t.replace(/ (Village|District|Township|City|County|County \(Matsu\))$/,"")};   // 地圖上的字：地方小，只寫名字
+const TWIN=/^(Hsinchu|Chiayi) (City|County)$/;   // 市跟縣同名，不能只留名字
+const short=s=>{const t=tr(s);return t===s?t:TWIN.test(t)?t.replace("County","Co."):t.replace(/ (Village|District|Township|City|County|County \(Matsu\))$/,"")};   // 地圖上的字：地方小，只寫名字
 
 /* ---- 畫面：內容一變就換，在瀏覽器畫出來之前完成 ---- */
 const ATTR=["aria-label","title","placeholder","alt"],SKIP=new Set(["SCRIPT","STYLE","CODE"]);
