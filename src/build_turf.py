@@ -15,6 +15,7 @@ import numpy as np
 import build_cliffs
 import electorate
 import shp
+from build_careers import plain
 from build_local import districts
 from paths import PROCESSED, RAW, ROOT
 from prepare_town import norm, town_key
@@ -78,7 +79,7 @@ def measure(units, v, who, meta, won):
         if share < LEAST:
             continue
         r = who[k]
-        cands.append({"id": k, "name": r["cand_name"].strip(), "party": r["party_name"], "votes": v[k], "share": share, "d": spread(v[k], total), "kl": kl(v[k], total), "won": k in won, "inc": r["is_current"] == "Y"})
+        cands.append({"id": k, "name": r["cand_name"].strip(), "party": r["party_name"], "votes": v[k], "share": share, "d": spread(v[k], total), "kl": kl(v[k], total), "won": k in won, "inc": r["is_current"] == "Y", "who": person(r)})
     return {**meta, "units": units, "total": total, "cands": cands}
 
 
@@ -99,6 +100,31 @@ def council():
                             raise SystemExit(f"{d['date']} {d['county']} 第 {area} 選區鄉鎮加總不等於選區：{bad[:3]}")
                         if len(g[0]) >= 3 and len(g[1]) > 1:  # 只有一位候選人的話，集中度一定是 0
                             out.append(measure(*g, {"kind": "T", "y": ROUND[d["date"]], "c": d["county"], "now": d["now"], "no": int(area), "seats": d["n"]}, d["won"]))
+    return out
+
+
+def person(r):
+    """認人用：名字＋出生年＋性別。只在這裡比對，不寫進產出檔。"""
+    return plain(r["cand_name"]), str(r["cand_birthyear"] or ""), r["cand_sex"]
+
+
+def everyone():
+    """每一屆每個縣市的所有區域議員候選人 → 有沒有當選。得票不到 LEAST、選區鄉鎮太少的也要在，不然慘敗的人會憑空消失。"""
+    out = defaultdict(dict)
+    for d in districts():
+        if d["kind"] == "T1" and d["date"] in ROUND:
+            for r in d["cands"]:
+                out[ROUND[d["date"]], d["now"]][person(r)] = r["cand_id"] in d["won"]
+    return out
+
+
+def comeback(ds, later):
+    """議員當選人四年後在同一縣市再選 → {連任: [集中度 %], 落選: [集中度 %]}"""
+    out = {True: [], False: []}
+    for d in ds:
+        for c in d["cands"]:
+            if d["kind"] == "T" and c["won"] and (again := later.get((d["y"] + 4, d["now"]), {}).get(c["who"])) is not None:
+                out[again].append(c["d"] * 100)
     return out
 
 
@@ -216,11 +242,7 @@ def summary(ds, near, left):
                     g.append(np.mean(w) - np.mean(x))
         gaps[k] = boot(g)
     # 議員當選人四年後在同一縣市再選：連任的跟落選的比
-    later = defaultdict(dict)
-    for d in filter(lambda d: d["kind"] == "T", ds):
-        for c in d["cands"]:
-            later[d["y"], d["now"]][c["name"]] = c["won"]
-    back = {t: np.array([c["d"] * 100 for d in ds if d["kind"] == "T" for c in d["cands"] if c["won"] and later[d["y"] + 4, d["now"]].get(c["name"]) is t]) for t in (True, False)}
+    back = {t: np.array(v) for t, v in comeback(ds, everyone()).items()}
     a, b = back[True], back[False]
     again = [len(a), len(b), round(float(a.mean()), 1), round(float(b.mean()), 1), [round(float(q), 1) for q in np.percentile([a[rng.integers(0, len(a), len(a))].mean() - b[rng.integers(0, len(b), len(b))].mean() for _ in range(2000)], [2.5, 97.5])]]
     real = ring(near, lambda c: c["top"])
