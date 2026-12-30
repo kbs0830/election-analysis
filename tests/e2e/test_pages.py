@@ -356,7 +356,7 @@ def test_width_and_accessibility(tab, base, width):
 
 
 # ---------- 深色、色盲友善 ----------
-PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "stations.html": "document.querySelectorAll('#top tr').length===101&&document.querySelectorAll('#svg path').length===368", "local-power.html": "document.querySelectorAll('#v tr').length===6&&document.querySelectorAll('#svg path').length===368", "scenario.html": "document.querySelectorAll('#tip tr').length===21", "needle.html": "!!RUN&&RUN.done&&document.querySelectorAll('#ctbl tr').length===23", "cliffs.html": "document.querySelectorAll('#map .cut').length===200", "personal-vote.html": "document.querySelectorAll('#best tr').length===16&&document.querySelectorAll('#dots circle').length>100", "gender.html": "document.querySelector('#ans').textContent.length>15", "turnout.html": "document.querySelector('#ans').textContent.length>15", "runoff.html": "document.querySelectorAll('#list tr').length>1", "drift.html": "document.querySelectorAll('#seats tr').length===23", "turf.html": "document.querySelectorAll('#dots circle').length>100", "causal.html": "document.querySelectorAll('#sum tr').length===7&&document.querySelector('#ans').textContent.length>20", "cliffs.html#m=zone&k=22": "document.querySelectorAll('#t1 tr').length===23", "profile.html": "document.querySelectorAll('#trend svg path').length>7", "catalog.html": "document.querySelectorAll('#list article').length===19", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
+PAGES = {"index.html": "document.querySelector('#wait').hidden&&document.querySelectorAll('#svg path').length>1", "twins.html": "rank.length>300", "seats.html": "document.querySelectorAll('#arc circle').length>100", "flow.html": "document.querySelectorAll('#cells tr').length===5", "history.html": "document.querySelectorAll('#tests tr').length===5&&document.querySelectorAll('#svg path').length===368", "stations.html": "document.querySelectorAll('#top tr').length===101&&document.querySelectorAll('#svg path').length===368", "local-power.html": "document.querySelectorAll('#v tr').length===6&&document.querySelectorAll('#svg path').length===368", "scenario.html": "document.querySelectorAll('#tip tr').length===21", "needle.html": "!!RUN&&RUN.done&&document.querySelectorAll('#ctbl tr').length===23", "cliffs.html": "document.querySelectorAll('#map .cut').length===200", "personal-vote.html": "document.querySelectorAll('#best tr').length===16&&document.querySelectorAll('#dots circle').length>100", "careers.html": "document.querySelector('#ans').textContent.length>15", "gender.html": "document.querySelector('#ans').textContent.length>15", "turnout.html": "document.querySelector('#ans').textContent.length>15", "runoff.html": "document.querySelectorAll('#list tr').length>1", "drift.html": "document.querySelectorAll('#seats tr').length===23", "turf.html": "document.querySelectorAll('#dots circle').length>100", "causal.html": "document.querySelectorAll('#sum tr').length===7&&document.querySelector('#ans').textContent.length>20", "cliffs.html#m=zone&k=22": "document.querySelectorAll('#t1 tr').length===23", "profile.html": "document.querySelectorAll('#trend svg path').length>7", "catalog.html": "document.querySelectorAll('#list article').length===20", "referendum.html": "document.querySelectorAll('#all tr').length===24&&document.querySelectorAll('#svg path').length===368", "redraw.html": "document.querySelectorAll('#all rect').length>0&&document.querySelectorAll('#tie tr').length===7", "model.html": "document.querySelectorAll('#coef tr').length===7&&document.querySelectorAll('#svg path').length===368", "bellwether.html#k=PLR": "document.querySelectorAll('#top tr').length>20&&!!document.querySelector('#err path')",
          "village.html#c=" + quote("新竹市"): "document.querySelector('#msg').hidden&&cells.length&&DATA[S.c].full"}
 
 
@@ -404,7 +404,7 @@ def test_theme_buttons(tab, base, url):
     until(p, PAGES[url])
     assert p.evaluate("first") == dark
     p.click("[data-pref=theme]")
-    if "twins" not in url and "bellwether" not in url and "flow" not in url and "history" not in url and "model" not in url and "redraw" not in url and "referendum" not in url and "catalog" not in url and "local-power" not in url and "stations" not in url and "cliffs" not in url and "causal" not in url and "drift" not in url and "runoff" not in url and "turnout" not in url and "gender" not in url:  # 這幾頁的圖例只有一種色系，沒有政黨色
+    if "twins" not in url and "bellwether" not in url and "flow" not in url and "history" not in url and "model" not in url and "redraw" not in url and "referendum" not in url and "catalog" not in url and "local-power" not in url and "stations" not in url and "cliffs" not in url and "causal" not in url and "drift" not in url and "runoff" not in url and "turnout" not in url and "gender" not in url and "careers" not in url:  # 這幾頁的圖例只有一種色系，沒有政黨色
         p.click("[data-pref=cvd]")
         assert p.evaluate(legend) != before
         p.click("[data-pref=cvd]")
@@ -1012,7 +1012,7 @@ def test_lisa_correction(tab, base):
 
 
 # ---------- 安全規則 ----------
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs", "causal", "personal-vote", "turf", "drift", "runoff", "turnout", "gender"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs", "causal", "personal-vote", "turf", "drift", "runoff", "turnout", "gender", "careers"])
 def test_injected_code_is_blocked(tab, base, page):
     """就算有人把程式塞進網頁，也不會執行：<script>、onerror=、javascript: 連結三種都試，寫 innerHTML 和一個一個建立元素都試。"""
     p = tab()
@@ -1029,7 +1029,7 @@ def test_injected_code_is_blocked(tab, base, page):
 BAD = quote('"><img src=x onerror=alert(1)><svg/onload=alert(1)>')
 
 
-@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs", "causal", "personal-vote", "turf", "drift", "runoff", "turnout", "gender"])
+@pytest.mark.parametrize("page", ["index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs", "causal", "personal-vote", "turf", "drift", "runoff", "turnout", "gender", "careers"])
 def test_bad_links_do_not_inject(tab, base, page):
     """網址裡每個參數都塞 HTML：不能變成元素，頁面照常開。"""
     p = tab()
@@ -1058,7 +1058,7 @@ def test_privacy_note_is_true(tab, base):
     p, out = tab(), []
     p.on("request", lambda r: r.url.startswith((base, "data:", "blob:")) or out.append(r.url))
     stored = "[Object.keys(localStorage).sort(),Object.keys(sessionStorage),document.cookie]"
-    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs", "causal", "personal-vote", "turf", "drift", "runoff", "turnout", "gender"):
+    for page in ("index", "twins", "seats", "village", "bellwether", "flow", "history", "model", "redraw", "referendum", "profile", "catalog", "local-power", "stations", "scenario", "needle", "cliffs", "causal", "personal-vote", "turf", "drift", "runoff", "turnout", "gender", "careers"):
         p.goto(base + page + ".html")
         until(p, "document.readyState==='complete'")
         p.wait_for_timeout(500)
@@ -1125,7 +1125,7 @@ def test_home_links_to_other_pages(tab, base, width):
     p.goto(base + "index.html")
     until(p, PAGES["index.html"])
     links = p.locator("footer nav a")
-    assert links.count() == 23 and all(links.nth(i).is_visible() for i in range(23))
+    assert links.count() == 24 and all(links.nth(i).is_visible() for i in range(24))
     assert p.evaluate("getComputedStyle(document.querySelector('footer nav')).borderRadius") == "0px"
 
 
@@ -1181,7 +1181,7 @@ def test_redraw_share_is_one_outcome(tab, base):
 
 
 PLAIN = {u.split("#")[0]: js for u, js in reversed(PAGES.items())}  # 同一頁有好幾種看法時用第一個
-CARRY = {"index.html": "c=高雄市&u=左營", "village.html": "c=高雄市&t=左營", "redraw.html": "c=高雄市&at=高雄市/左營", "scenario.html": "at=高雄市/左營", "needle.html": "at=高雄市/左營", "cliffs.html": "at=高雄市/左營", "causal.html": "at=高雄市/左營", "personal-vote.html": "at=高雄市/左營", "turf.html": "at=高雄市/左營", "drift.html": "at=高雄市/左營", "runoff.html": "at=高雄市/左營", "turnout.html": "at=高雄市/左營", "gender.html": "at=高雄市/左營", "seats.html": "at=高雄市/左營", "catalog.html": "at=高雄市/左營"}
+CARRY = {"index.html": "c=高雄市&u=左營", "village.html": "c=高雄市&t=左營", "redraw.html": "c=高雄市&at=高雄市/左營", "scenario.html": "at=高雄市/左營", "needle.html": "at=高雄市/左營", "cliffs.html": "at=高雄市/左營", "causal.html": "at=高雄市/左營", "personal-vote.html": "at=高雄市/左營", "turf.html": "at=高雄市/左營", "drift.html": "at=高雄市/左營", "runoff.html": "at=高雄市/左營", "turnout.html": "at=高雄市/左營", "gender.html": "at=高雄市/左營", "careers.html": "at=高雄市/左營", "seats.html": "at=高雄市/左營", "catalog.html": "at=高雄市/左營"}
 
 
 def nav_hashes(p) -> dict[str, str]:
@@ -1562,6 +1562,32 @@ def test_drift(tab, base):
     p.reload()
     until(p, PAGES["drift.html"])
     assert p.input_value("#w") == "2026" and p.input_value("#c") == ""
+
+
+def test_careers(tab, base):
+    """點表格的數字換名單、全部列出、換縣市與屆次；網址記得住，亂給不會壞。"""
+    p = tab()
+    p.goto(base + "careers.html")
+    until(p, PAGES["careers.html"])
+    assert "43,092" in p.inner_text("#ans") and p.locator("#jobs tr").count() == 16
+    p.click("[data-j='3-4']")
+    assert "縣市長 → 總統" in p.inner_text("#jobhead") and "韓國瑜" in p.inner_text("#jobs") and "高雄市長（國民黨）" in p.inner_text("#jobs")
+    p.click("[data-t='2-0']")
+    assert "無黨籍 → 國民黨" in p.inner_text("#turnhead") and "362 次裡" in p.inner_text("#turnnote")
+    p.click("[data-all=ta]")
+    assert p.locator("#turns tr").count() > 200 and p.locator("#jobs tr").count() < 16
+    p.select_option("#c", "花蓮縣")
+    p.select_option("#y", label="2018")
+    assert "花蓮縣 2018 年：33 席" in p.inner_text("#here")
+    p.reload()
+    until(p, "document.querySelector('#c').value==='花蓮縣'")
+    assert "縣市長 → 總統" in p.inner_text("#jobhead") and "無黨籍 → 國民黨" in p.inner_text("#turnhead") and "2018" in p.inner_text("#townhead")
+    p.click("[data-c='台南市']")
+    assert p.input_value("#c") == "台南市"
+    p.goto(base + "careers.html#j=0-0&t=9-9&c=__proto__&y=1997/98")
+    p.reload()
+    until(p, PAGES["careers.html"])
+    assert "縣市議員 → 立委" in p.inner_text("#jobhead") and p.input_value("#c") == "" and "2026" in p.inner_text("#here")
 
 
 def test_gender(tab, base):

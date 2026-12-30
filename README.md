@@ -2,7 +2,7 @@
 
 **[打開網站](https://election.kbs0830.com)** · **[English site](https://election.kbs0830.com/en/)** · [下載資料](https://election.kbs0830.com/catalog) · [怎麼引用](CITATION.cff) · [回報錯誤](CONTRIBUTING.md)
 
-用公開資料看 1994–2026 年的台灣選舉：368 個鄉鎮市區、7,781 個村里、17,795 個投開票所，24 個中英文互動頁。只回顧已經公布的結果，不做民調，也不預測選舉。
+用公開資料看 1994–2026 年的台灣選舉：368 個鄉鎮市區、7,781 個村里、17,795 個投開票所，25 個中英文互動頁。只回顧已經公布的結果，不做民調，也不預測選舉。
 
 | 選舉地圖 Election map | 政治斷崖 Political cliffs | 開票之夜重播 Election night replay |
 |---|---|---|
@@ -47,7 +47,7 @@ An independent project that analyses Taiwan’s elections and referendums from 1
 - 全台縣市地圖 → 點縣市按「看鄉鎮」→ **368 個鄉鎮市區**的地圖（每個縣市自動放大）
 - 點任何縣市／鄉鎮：前三名得票、領先票數、投票率、**歷屆時間軸**（連續執政屆數、換黨次數、每屆當選人）
 - 「標出與上一屆不同黨的地方」；跳到下拉選單；底下有列表
-- 另外二十三頁：女性參政（`gender.html`，里長到縣市長四個層級的提名與當選、議員扣掉婦女保障名額剩幾席、政黨有沒有把女性派到難選的選區）、投票率（`turnout.html`，投票率多升的地方哪個黨的得票率跟著升，每一屆分開算；任兩次投票的投票率差；同一天兩張票差多少）、兩輪決選（`runoff.html`，第一名沒過半的 158 場選舉，其他人的票要有幾成流向第二名才會換人；是算術，不是預測）、人口與立委席次（`drift.html`，73 席照人口重算，哪些縣市該多一席、少一席）、得票集中度（`turf.html`，議員和立委候選人的票是不是都來自一個地方）、候選人個人票（`personal-vote.html`，立委候選人比自己政黨的政黨票多拿或少拿幾點）、軌道通車（`causal.html`，新車站開了以後附近的選票有沒有變；結果是看不出來）、政治斷崖（`cliffs.html`，只隔一條村里界卻差很多的地方；忘掉縣市界重新分區）、開票之夜重播（`needle.html`，用 2024 年結果重播、修正開票順序，不是即時開票）、情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
+- 另外二十四頁：政治職涯（`careers.html`，把每次參選串成同一個人：換跑道、換黨、議會連任與新人）、女性參政（`gender.html`，里長到縣市長四個層級的提名與當選、議員扣掉婦女保障名額剩幾席、政黨有沒有把女性派到難選的選區）、投票率（`turnout.html`，投票率多升的地方哪個黨的得票率跟著升，每一屆分開算；任兩次投票的投票率差；同一天兩張票差多少）、兩輪決選（`runoff.html`，第一名沒過半的 158 場選舉，其他人的票要有幾成流向第二名才會換人；是算術，不是預測）、人口與立委席次（`drift.html`，73 席照人口重算，哪些縣市該多一席、少一席）、得票集中度（`turf.html`，議員和立委候選人的票是不是都來自一個地方）、候選人個人票（`personal-vote.html`，立委候選人比自己政黨的政黨票多拿或少拿幾點）、軌道通車（`causal.html`，新車站開了以後附近的選票有沒有變；結果是看不出來）、政治斷崖（`cliffs.html`，只隔一條村里界卻差很多的地方；忘掉縣市界重新分區）、開票之夜重播（`needle.html`，用 2024 年結果重播、修正開票順序，不是即時開票）、情境沙盤（`scenario.html`，自己調支持度看誰會過半，不是預測）、投開票所（`stations.html`，17,795 個所的里內差異、無效票、末位數與負荷）、地方政治（`local-power.html`，議員配票、婦女保障名額、沒有對手的里長）、鄉鎮選舉檔案（`profile.html`，可列印）、開放資料目錄（`catalog.html`）、村里地圖、23 案公投專題（`referendum.html`）、選舉章魚哥（`bellwether.html`）、票去哪了（`flow.html`）、三十年走勢（`history.html`）、社經模型（`model.html`）、六都選區重畫（`redraw.html`）、投票雙胞胎（`twins.html`）、國會席次模擬與選區畫法（`seats.html`）
 - **手機版**：地圖全寬、年份橫向滑動、底部抽屜顯示明細（點右側 ▴ 展開）、觸控友善
 
 資料更新後重產：`python src\build_site.py`（會把資料與簡化後的地圖重新內嵌進 `site/index.html`）。
@@ -131,6 +131,7 @@ python -m venv .venv
 .venv\Scripts\python src\build_runoff.py            # 兩輪決選 → site/runoff-data.js、data/processed/runoff.csv（在 build_site.py 與 build_personal.py 之後、build_profile.py 之前）
 .venv\Scripts\python src\build_turnout.py           # 投票率 → site/turnout-data.js、data/processed/turnout_effect.csv（在 build_village_site.py、build_station.py、build_referendum.py 之後、build_profile.py 之前）
 .venv\Scripts\python src\build_gender.py            # 女性參政 → site/gender-data.js、data/processed/gender_level.csv（在 cartogram.py 之後、build_profile.py 之前）
+.venv\Scripts\python src\build_careers.py           # 政治職涯 → site/careers-data.js、data/processed/council_turnover.csv（build_profile.py 之前）
 .venv\Scripts\python src\fetch_rail.py              # 車站座標 → config/rail_stations.json（只有改車站清單時才要跑）
 .venv\Scripts\python src\build_redistrict.py          # 六都選區抽樣 → site/redraw-data.js（席次頁用；6 個核心約 20 分鐘，`--jobs` 改核心數，結果一樣；資料固定是 2024，不用每次跑；中斷了再跑會接著做）
 # 4f. 立委（約 660 個檔案）
@@ -266,6 +267,14 @@ node src\og_image.mjs
 - 推估 2029 年 11 月底（照條文推，2032 年選舉用的基準日）：再加上新竹市 +1（63%）、嘉義縣 −1（87%）。過去試四次，兩次全對、兩次錯 1 席。
 - 推估用每年 11 月底的縣市人口趨勢，沒有做單一年齡的世代推移：只推 3 年，而且法定人口就是縣市總數。73 個選區的票值沒有比，只比到縣市。
 
+`src/build_careers.py` → `site/careers.html`，政治職涯：
+
+- 82,758 次參選串成 43,092 人。同名、同出生年、同性別才算同一人；出生年只在比對時用，產出檔不含出生年或年齡（`tests/test_careers.py`）。
+- 同一天在兩地參選的不跨縣市串（1 組）；村里長只跟同縣市的其他職位串（5 組分不清楚的不串）。中選會標「現任」卻沒串到的，每一屆都沒有上屆同縣市的同名當選人，所以漏的是補選、遞補與改名。
+- 議員任期中途選立委 247 次，29.1% 當選；沒有在任的 208 次，11.5%。立委任期中途選縣市長 73 次，46.6%；沒有在任的 107 次，14.0%。不是因果。
+- 議員換黨後的得票（100 點＝一席），比同屆、同原黨、上次同樣結果而沒換黨的人：國民黨到無黨籍 −15.7（−19.3 到 −11.3）、民進黨到無黨籍 −27.3（−33.2 到 −21.0）、無黨籍到國民黨 +8.6（5.6 到 11.6）、無黨籍到民進黨 +10.8（5.7 到 15.4）。
+- 2026 年議員 65.5% 是上屆連任，24.2% 第一次選就上。不含不分區立委、補選與遞補。
+
 `src/build_gender.py` → `site/gender.html`，女性參政：
 
 - 性別欄四個層級每一筆都有值（1994–2026）。最近一屆女性占當選人：村里長 23.0%、縣市議員 40.4%、區域與原住民立委 36.7%、縣市長 45.5%。
@@ -377,7 +386,7 @@ node src\og_image.mjs
 
 - 沒有另外做研究；百分位、章魚哥名次、外縣市雙胞胎在這裡算，算法同原本那一頁。
 - 縣市長、議員、區域立委：那個黨在當地沒有候選人時線會斷開，不是 0%。
-- `site/catalog.html`、線上的 `data/catalog.json`：19 個 CSV 的年份、欄位、SHA-256 與引用格式。檔案在 `site/download/`、`site/history/`；`.gitattributes` 讓換行不被改掉，不然 SHA-256 會對不上。
+- `site/catalog.html`、線上的 `data/catalog.json`：20 個 CSV 的年份、欄位、SHA-256 與引用格式。檔案在 `site/download/`、`site/history/`；`.gitattributes` 讓換行不被改掉，不然 SHA-256 會對不上。
 
 ## 存圖與下載資料
 

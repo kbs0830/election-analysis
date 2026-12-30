@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>政治職涯 · 30 年來，誰換跑道、誰換黨、議會換了多少人</title>
+<meta name="description" content="把 1994–2026 年的參選紀錄串成同一個人：從議員選立委、從立委選縣市長的有多少人當選，換黨之後票多了還是少了，22 縣市議會每屆有多少人連任。資料：中央選舉委員會。">
+<meta name="color-scheme" content="light dark">
+<script src="theme.js"></script>
+<style>
+:root{--bg:#fafaf8;--surface:#f0ede8;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--accent:#2d5a8e;--line:#e2dfd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+main{max-width:var(--page);margin:0 auto;padding:clamp(16px,4vw,48px) var(--gutter) 48px}
+h1{font:600 clamp(22px,5vw,32px)/1.3 "Noto Serif TC","Songti TC",serif;margin:0 0 4px}
+h2{font:600 18px/1.4 "Noto Serif TC","Songti TC",serif;margin:0 0 6px}
+h3{font-size:14.5px;font-weight:600;margin:14px 0 2px}
+p{margin:0 0 12px}a{color:var(--accent)}
+.sub,.note{color:var(--muted);font-size:13.5px}
+button,select,input{font:inherit;color:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.bar select,.bar input{min-height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--card);padding:4px 8px;font-size:16px;max-width:100%}
+.bar input{flex:1 1 220px;min-width:0}
+.found button,.again{min-height:44px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--accent);padding:0 14px;cursor:pointer}
+.ans{font-size:17px}b{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 32px;align-items:start}
+@media (width < 820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border-radius:10px;padding:10px}
+svg{display:block;width:100%}svg text{font:12.5px "Noto Sans TC","Microsoft JhengHei",sans-serif;fill:var(--text)}svg .m{fill:var(--muted)}
+.two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#luck{margin-bottom:8px}main>h2{margin-top:32px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid}
+.scroll{overflow-x:auto;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:4px 5px;text-align:right;border-top:1px solid var(--line);font-weight:400;white-space:nowrap}th{color:var(--muted);font-size:13px}td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal}
+td button{min-height:40px;border:0;background:none;padding:0;text-align:left;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+tr.me td{background:var(--surface);font-weight:600}tr.gap td{border-top:3px double var(--edge)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+footer{font-size:12.5px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.map path{stroke:var(--card);stroke-width:.5px;vector-effect:non-scaling-stroke;cursor:pointer;fill-rule:evenodd}
+.map path.me{stroke:var(--text);stroke-width:2.6px}.map path:focus-visible{outline:none;stroke:var(--accent);stroke-width:4px}
+.map svg{height:auto;max-height:72svh}
+.legend i{border-radius:3px;border:0;width:14px;height:14px}
+#dots circle{cursor:pointer}
+.warn{border-left:4px solid var(--accent);background:var(--surface);padding:10px 14px;border-radius:0 8px 8px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button{min-height:44px;border:1px solid var(--edge);border-radius:999px;background:var(--card);padding:0 14px;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+td:first-child,th:first-child{text-align:left;white-space:normal}td:nth-child(2),th:nth-child(2){text-align:right;white-space:nowrap}
+table button{font:inherit;color:var(--accent);background:none;border:0;padding:4px;min-height:32px;text-decoration:underline;cursor:pointer}
+table button[aria-pressed=true]{font-weight:700;color:var(--text)}
+#ladder td,#when td,#switch td,#jobs td,#turns td,#towns td,#towns th{white-space:nowrap}
+#switch th,#switch td{padding-left:6px;padding-right:6px}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<main>
+  <div class="prefs" role="group" aria-label="搜尋與顏色設定"><button data-find aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2a5 5 0 1 0 3 9l3.2 3.2 1.2-1.2L11.2 9.8A5 5 0 0 0 7 2zm0 1.7a3.3 3.3 0 1 1 0 6.6 3.3 3.3 0 0 1 0-6.6z"/></svg><span class="tx">搜尋</span><kbd aria-hidden="true">Ctrl K</kbd></button><button data-pref="theme" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="8" y="2.6" width="1.6" height="10.8"/><rect x="9.4" y="3.2" width="1.6" height="9.6"/><rect x="10.8" y="4" width="1.6" height="8"/></svg><span class="tx">深色模式</span></button><button data-pref="cvd" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/></svg><span class="tx">色盲友善</span></button></div>
+  <nav class="nav" aria-label="全站"><button aria-expanded="false" aria-controls="nav-all"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.2h12v1.6H2zM2 7.2h12v1.6H2zM2 11.2h12v1.6H2z"/></svg>選單</button><div id="nav-all"><div><button aria-expanded="false" aria-controls="nav-0">地圖</button><b>地圖</b><ul id="nav-0"><li><a href="index.html">全台與鄉鎮<small>縣市長、總統、立委、公投、議員</small></a></li><li><a href="village.html">村里地圖<small>里長選舉與 2012–2024 總統</small></a></li><li><a href="stations.html">投開票所<small>同一個里，隔壁投票所差多少</small></a></li><li><a href="cliffs.html">政治斷崖<small>只隔一條村里界，選舉結果差很多的地方</small></a></li><li><a href="causal.html">軌道通車<small>新車站開了，附近的選票有沒有變</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-1">地方</button><b>地方</b><ul id="nav-1"><li><a href="profile.html">鄉鎮選舉檔案<small>一頁看完一個地方，可以列印</small></a></li><li><a href="history.html">三十年走勢<small>哪一屆開始轉向</small></a></li><li><a href="flow.html">票去哪了<small>沒出來投，還是改投別人</small></a></li><li><a href="twins.html">投票雙胞胎<small>跟你家投票最像的鄉鎮</small></a></li><li><a href="bellwether.html">選舉章魚哥<small>哪裡最像全國</small></a></li><li><a href="local-power.html">地方政治<small>議員配票、婦女名額、里長對手</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-2">選制</button><b>選制</b><ul id="nav-2"><li><a href="seats.html">國會席次模擬<small>換選舉制度，席次差多少</small></a></li><li><a href="personal-vote.html">候選人個人票<small>比自己政黨多拿或少拿幾點</small></a></li><li><a href="turf.html">得票集中度<small>誰的票靠一個地方，誰到處都有</small></a></li><li><a href="drift.html">人口與立委席次<small>哪些縣市該多一席、少一席</small></a></li><li><a href="runoff.html">兩輪決選<small>第一名沒過半，再比一次會換人嗎</small></a></li><li><a href="turnout.html">投票率<small>投票率高對誰有利，同一天兩張票差多少</small></a></li><li><a href="gender.html">女性參政<small>里長到縣市長，提名與當選各占多少</small></a></li><li><a href="careers.html" aria-current="page">政治職涯<small>誰換跑道、誰換黨、議會換了多少人</small></a></li><li><a href="scenario.html">情境沙盤<small>支持度變幾個百分點，誰會過半</small></a></li><li><a href="needle.html">開票之夜重播<small>只開 5% 的票，看得出誰會贏嗎</small></a></li><li><a href="redraw.html">六都 48 席重畫<small>現在的選區跟隨機畫的比</small></a></li></ul></div><div><button aria-expanded="false" aria-controls="nav-3">議題與資料</button><b>議題與資料</b><ul id="nav-3"><li><a href="referendum.html">23 案公投<small>哪些只是藍綠對決</small></a></li><li><a href="model.html">社經條件能解釋多少<small>人口條件與鄰居的影響</small></a></li><li><a href="catalog.html">開放資料目錄<small>下載 CSV 與引用格式</small></a></li></ul></div></div></nav>
+  <p class="sub"><a href="index.html">← 選舉地圖</a></p>
+  <h1>政治職涯</h1>
+  <noscript><p class="sub">這一頁需要開啟 JavaScript。</p></noscript>
+  <p class="sub">把 1994 到 2026 年的每一次參選串成同一個人：誰換了跑道，誰換了黨，議會又換了多少人？</p>
+  <p class="ans" id="ans" aria-live="polite"></p>
+  <a id="file" hidden></a>
+  <h2>一、換跑道：下一次改選別的職位，選得上嗎</h2>
+  <p id="up"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="從哪個職位換到哪個職位"><table id="ladder"></table></div>
+  <p class="note">左邊是上一次選的職位（不論有沒有選上），上面是下一次選的職位。點數字看名單。不到 10 次的只寫次數。</p>
+  <h3>換跑道那一天，人在不在任上</h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="換跑道時的身分與當選率"><table id="when"></table></div>
+  <p class="note">「任期中途」是當選後任期還沒滿就去選別的；「任期剛滿」是投票日跟下一屆同職位的投票日差不到 100 天。立委跟地方選舉不同年，所以議員選立委幾乎都在任期中途。在任的人本來就比較有實力，當選率高不能說是「在任」造成的。</p>
+  <h3 id="jobhead"></h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="換跑道名單"><table id="jobs"></table></div>
+  <p class="note" id="jobnote"></p>
+  <h2>二、換黨：票多了還是少了</h2>
+  <p id="turn"></p>
+  <div class="grid">
+    <div>
+      <div class="card"><svg id="fx" role="img"></svg></div>
+      <p class="note">議員同縣市連續兩屆。100 點＝剛好一席的票。點是換黨的人比「同一屆、原本同黨、上次同樣當選或落選、但沒換黨」的人多拿或少拿多少，線是 95% 區間；線碰到 0，就分不出有沒有差別。</p>
+    </div>
+    <div>
+      <p class="warn"><b>這不是「換黨會讓票變多或變少」</b>：沒拿到提名才退黨的人，跟被別黨找去參選的人，處境本來就不同。</p>
+    </div>
+  </div>
+  <h3>從哪個黨到哪個黨</h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="換黨次數"><table id="switch"></table></div>
+  <p class="note">左邊是上一次參選的推薦政黨，上面是下一次的，只算議員、立委、縣市長、總統。點數字看名單。政黨是登記參選時的推薦政黨，黨員自行參選會算成無黨籍。</p>
+  <h3 id="turnhead"></h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="換黨名單"><table id="turns"></table></div>
+  <p class="note" id="turnnote"></p>
+  <h2>三、議會每一屆換了多少人</h2>
+  <div class="bar">
+    <select id="c" aria-label="縣市"></select><select id="y" aria-label="哪一屆"></select>
+  </div>
+  <p id="here" aria-live="polite"></p>
+  <div class="card"><svg id="bars" role="img"></svg></div>
+  <div class="legend" id="legend"></div>
+  <div class="save" data-save="png svg csv json" role="group" aria-label="下載目前畫面"></div>
+  <h3 id="townhead"></h3>
+  <div class="scroll" tabindex="0" role="region" aria-label="各縣市議會"><table id="towns"></table></div>
+  <p class="note">連續屆數從 1997/98 年開始算，更早的不知道，所以是下限。縣市合併的，兩個舊議會的議員都算上屆。補選與遞補上來的議員不算上屆當選人。</p>
+  <footer>同一個人的認定：名字、出生年、性別都一樣。出生年只在電腦比對時使用，這個網站不提供任何人的出生年或年齡。<br>
+  <span id="how"></span>改過名字、或登記資料前後不同的人會漏掉，所以換跑道與換黨的次數是下限。<br>
+  <b>不包含</b>：不分區立委、補選、遞補、2010 年以前的村里長；2010 年的村里長只有五都。名單只列當選過議員以上職位的人，而且前後兩次在同一個縣市（總統與原住民立委除外）；縣市用現在的名稱。<br>
+  資料：中央選舉委員會選舉資料庫。依政府資料開放授權條款使用：<a href="https://data.gov.tw/license" rel="noopener" target="_blank">data.gov.tw/license</a>。個人興趣專案，非官方公告。</footer>
+</main>
+<script src="careers-data.js"></script>
+<script>
+const $=s=>document.querySelector(s),K=window.CAREERS;
+if(!K){$("#ans").innerHTML='資料載入失敗。<button class="again" data-reload>重新整理</button>';throw new Error("careers-data.js")}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),f1=x=>x.toFixed(1),int=x=>Math.round(x).toLocaleString(),sg=x=>{const s=f1(Math.abs(x));return(+s===0?"":x>0?"+":"−")+s};
+const LV=["村里長","縣市議員","立委","縣市長","總統"],PN=["國民黨","民進黨","無黨籍","親民黨","新黨","台聯","民眾黨","時代力量","其他政黨"],LAST=K.cycles.length-1,MANY=15;
+const S={j:"1-2",t:"0-2",c:"",y:LAST,ja:false,ta:false},pct=(a,b)=>b?a/b*100:null,show=v=>v===null?"—":f1(v)+"%",cut=k=>k.split("-").map(Number);
+const step=(a,b,t)=>K.ladder.filter(r=>r[0]===a&&r[1]===b&&(!t||t.includes(r[2]))).reduce((s,r)=>[s[0]+r[3],s[1]+r[4]],[0,0]),turn=(a,b)=>K.switch.find(r=>r[0]===a&&r[1]===b);
+const jumps=k=>{const[a,b]=cut(k);return K.cases.filter(c=>c[2]===a&&c[7]===b)},turns=k=>{const[a,b]=cut(k);return K.cases.filter(c=>c[4]===a&&c[9]===b&&!(a===b&&a<8)&&(a!==b||c[2]===c[7]))};
+const counties=Object.keys(K.council).filter(Boolean);
+function read(){const q=new URLSearchParams(location.hash.slice(1)),j=q.get("j")||"",t=q.get("t")||"",c=q.get("c")||"",y=K.cycles.indexOf(q.get("y")||"");S.j=/^[1-4]-[1-4]$/.test(j)&&step(...cut(j))[0]?j:"1-2";S.t=/^[0-8]-[0-8]$/.test(t)&&turn(...cut(t))?t:"0-2";S.c=counties.includes(c)?c:"";S.y=y>0?y:LAST;S.ja=S.ta=false}
+function save(){const q=new URLSearchParams();if(S.j!=="1-2")q.set("j",S.j);if(S.t!=="0-2")q.set("t",S.t);if(S.c)q.set("c",S.c);if(S.y!==LAST)q.set("y",K.cycles[S.y]);const h=decodeURIComponent(String(q));history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}
+const won=v=>v?"當選":"落選",seat=(c,i)=>{const p=c[i+2],l=c[i+1];return l===1?`${p}議員`:l===3?`${p}長`:p+LV[l]};
+function names(el,rows,all){$(el).innerHTML=`<tr><th>姓名</th><th>前一次</th><th></th><th>後一次</th><th></th></tr>`+rows.slice(0,all?rows.length:MANY).map(c=>`<tr><td>${esc(c[0])}</td><td>${c[1]} ${seat(c,1)}（${PN[c[4]]}）</td><td>${won(c[5])}</td><td>${c[6]} ${seat(c,6)}（${PN[c[9]]}）</td><td>${won(c[10])}</td></tr>`).join("")}
+const more=(n,all,id)=>`一共 ${int(n)} 筆，新的在前。`+(n>MANY&&!all?`<button class="again" data-all="${id}">全部列出</button>`:"");
+// ---------- 一 ----------
+function ladder(){const A=[0,1,2,3,4];
+  $("#ladder").innerHTML=`<tr><th>上一次 ＼ 下一次</th>${A.map(b=>`<th>${LV[b]}</th>`).join("")}</tr>`+A.map(a=>`<tr><td>${LV[a]}</td>${A.map(b=>{const[n,w]=step(a,b);if(a===b||!n)return"<td>—</td>";const t=n<10?`${n} 次`:`${n} 次，${f1(w/n*100)}% 當選`;return a&&b?`<td><button data-j="${a}-${b}" aria-pressed="${S.j===a+"-"+b}">${t}</button></td>`:`<td>${t}</td>`}).join("")}</tr>`).join("");
+  const T=[["mid"],["end"],["end2"],["out"]],cell=([n,w])=>n?`${w}／${n}`+(n<10?"":`（${f1(w/n*100)}%）`):"—";
+  $("#when").innerHTML=`<tr><th>換跑道</th><th>任期中途</th><th>任期剛滿，做一屆</th><th>任期剛滿，連任過</th><th>沒有在任</th></tr>`+[[0,1],[1,2],[1,3],[2,3]].map(([a,b])=>`<tr><td>${LV[a]} → ${LV[b]}</td>${T.map(t=>`<td>${cell(step(a,b,t))}</td>`).join("")}</tr>`).join("");
+  const m=step(1,2,["mid"]),o=step(1,2,["out"]),p=step(2,3,["mid"]),r=step(2,3,["out"]);
+  $("#up").innerHTML=`議員在任期中途去選立委，${m[0]} 次裡 <b>${f1(m[1]/m[0]*100)}%</b> 當選；沒有在任的 ${o[0]} 次裡 <b>${f1(o[1]/o[0]*100)}%</b>。立委在任期中途去選縣市長，${p[0]} 次裡 <b>${f1(p[1]/p[0]*100)}%</b>；沒有在任的 ${r[0]} 次裡 <b>${f1(r[1]/r[0]*100)}%</b>。`;jobs()}
+function jobs(){const[a,b]=cut(S.j),r=jumps(S.j);$("#jobhead").textContent=`名單：${LV[a]} → ${LV[b]}`;names("#jobs",r,S.ja);$("#jobnote").innerHTML=more(r.length,S.ja,"ja")}
+// ---------- 二 ----------
+function parties(){const A=PN.map((_,i)=>i),all=K.switch.reduce((s,r)=>s+r[2],0),B=[...K.fx].sort((a,b)=>b.d[0]-a.d[0]),low=B.at(-1),top=B.filter(f=>f.n>=50)[0];
+  $("#turn").innerHTML=`一共 ${int(all)} 次換黨參選，最多的是國民黨到無黨籍 <b>${turn(0,2)[2]}</b> 次、無黨籍到國民黨 <b>${turn(2,0)[2]}</b> 次。離開兩大黨、改用無黨籍選議員的人票變少：國民黨出來的少 <b>${f1(-fx(0,2).d[0])}</b> 點，民進黨出來的少 <b>${f1(-fx(1,2).d[0])}</b> 點；從無黨籍進兩大黨的人票變多。`;
+  $("#switch").innerHTML=`<tr><th>上一次 ＼ 下一次</th>${A.map(b=>`<th>${PN[b]}</th>`).join("")}</tr>`+A.map(a=>`<tr><td>${PN[a]}</td>${A.map(b=>{const r=turn(a,b);return r?`<td><button data-t="${a}-${b}" aria-pressed="${S.t===a+"-"+b}" aria-label="${PN[a]} 到 ${PN[b]}，${r[2]} 次">${r[2]}</button></td>`:"<td>—</td>"}).join("")}</tr>`).join("");
+  const s=$("#fx"),W=Math.max(280,s.clientWidth),RH=44,T=6,H=T+B.length*RH+26,m=40,x=v=>14+(v+m)/(2*m)*(W-28);let o="";
+  for(let v=-m;v<=m;v+=20)o+=`<line x1="${f1(x(v))}" x2="${f1(x(v))}" y1="${T}" y2="${H-26}" stroke="${v?"var(--line)":"var(--muted)"}"/><text class="m" x="${f1(x(v))}" y="${H-8}" text-anchor="middle">${v>0?"+":v<0?"−":""}${Math.abs(v)}</text>`;
+  B.forEach((f,i)=>{const y=T+i*RH,[d,l,h]=f.d;o+=`<g><title>${PN[f.f]} 到 ${PN[f.t]}：${sg(d)}（${sg(l)} 到 ${sg(h)}）</title><text x="6" y="${y+15}" style="paint-order:stroke;stroke:var(--surface);stroke-width:4px">${PN[f.f]} → ${PN[f.t]}（${f.n} 人）</text><line x1="${f1(x(Math.max(-m,l)))}" x2="${f1(x(Math.min(m,h)))}" y1="${y+29}" y2="${y+29}" stroke="var(--accent)" stroke-width="2"/><circle cx="${f1(x(d))}" cy="${y+29}" r="4.5" fill="var(--accent)"/></g>`});
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=o;s.setAttribute("aria-label","換黨的議員候選人比沒換黨的多拿幾點："+B.map(f=>`${PN[f.f]} 到 ${PN[f.t]} ${sg(f.d[0])}（${sg(f.d[1])} 到 ${sg(f.d[2])}）`).join("、"));list()}
+const fx=(a,b)=>K.fx.find(f=>f.f===a&&f.t===b);
+function list(){const[a,b]=cut(S.t),r=turns(S.t),n=turn(a,b);$("#turnhead").textContent=`名單：${PN[a]} → ${PN[b]}`;names("#turns",r,S.ta);$("#turnnote").innerHTML=`${n[2]} 次裡，換之前當選 ${n[3]} 次、換之後當選 ${n[4]} 次。`+more(r.length,S.ta,"ta")}
+// ---------- 三 ----------
+const PART=["上屆當選，又當選","以前當過，回來","選過沒上，這次上","第一次選就上"],tone=()=>[PREF.seq[3],PREF.seq[2],PREF.seq[1],PREF.no];
+function council(){const D=K.council[S.c],r=D[S.y],col=tone(),who=S.c||"全部縣市";
+  $("#c").innerHTML=`<option value="">全部縣市</option>`+counties.map(c=>`<option${c===S.c?" selected":""}>${c}</option>`).join("");$("#y").innerHTML=K.cycles.map((y,i)=>i?`<option value="${i}"${i===S.y?" selected":""}>${y}</option>`:"").reverse().join("");
+  $("#here").innerHTML=`${who} ${K.cycles[S.y]} 年：${int(r[0])} 席裡，<b>${show(pct(r[1],r[0]))}</b> 是上屆的人連任，<b>${show(pct(r[4],r[0]))}</b> 是第一次選就上。上屆當選的 ${int(r[5])} 人裡，${int(r[6])} 人再選議員，其中 <b>${show(pct(r[1],r[6]))}</b> 連任成功。`;
+  const s=$("#bars"),W=Math.max(280,s.clientWidth),H=270,T=10,B=28,Y=K.cycles.slice(1),w=W/Y.length,b=Math.min(72,w-8),h=H-T-B;
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.height=H+"px";s.innerHTML=Y.map((c,i)=>{const d=D[i+1],x=i*w+(w-b)/2;let y=H-B;return`<g><title>${c}：${PART.map((t,k)=>`${t} ${d[k+1]}`).join("、")}</title>${PART.map((t,k)=>{const z=d[0]?d[k+1]/d[0]*h:0;y-=z;return z?`<rect x="${f1(x)}" y="${f1(y+1)}" width="${f1(b)}" height="${f1(Math.max(z-2,1))}" fill="${col[k]}"/>`:""}).join("")}${d[0]?`<text x="${f1(x+b/2)}" y="${f1(H-B-8)}" text-anchor="middle" style="paint-order:stroke;stroke:var(--surface);stroke-width:4px"${W<520?' font-size="11"':""}>${Math.round(d[1]/d[0]*100)}%</text>`:""}</g><text class="m" x="${f1(x+b/2)}" y="${H-8}" text-anchor="middle"${W<520?' style="font-size:10px"':""}>${W<520?c.slice(0,4):c}</text>`}).join("");
+  s.setAttribute("aria-label",`${who}每一屆議員的來歷：`+Y.map((c,i)=>`${c} 年連任 ${show(pct(D[i+1][1],D[i+1][0]))}、第一次選就上 ${show(pct(D[i+1][4],D[i+1][0]))}`).join("；"));
+  $("#legend").innerHTML=PART.map((t,k)=>`<span><i style="background:${col[k]}"></i>${t}</span>`).join("");
+  $("#townhead").textContent=`${K.cycles[S.y]} 年各縣市議會，連任比例高的在前`;
+  $("#towns").innerHTML=`<tr><th>縣市</th><th>席次</th><th>連任</th><th>第一次選就上</th><th>再選的連任成功率</th><th>平均連續幾屆</th></tr>`+counties.map(c=>[c,K.council[c][S.y]]).filter(x=>x[1][0]).sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]).map(([c,d])=>`<tr class="${c===S.c?"me":""}"><td><button data-c="${c}">${c}</button></td><td>${d[0]}</td><td>${show(pct(d[1],d[0]))}</td><td>${show(pct(d[4],d[0]))}</td><td>${show(pct(d[1],d[6]))}</td><td>${f1(d[7]/d[0])}</td></tr>`).join("")}
+function head(){const t=K.council[""][LAST];$("#ans").innerHTML=`${int(K.runs)} 次參選，串起來是 ${int(K.people)} 個人，其中 <b>${int(K.multi)}</b> 人選過兩種以上的職位。${K.cycles[LAST]} 年選出的議員，<b>${show(pct(t[1],t[0]))}</b> 是上屆的人連任。`;
+  $("#how").textContent=`同一天在兩個地方參選的一定不是同一人：總統到議員有 ${K.note.same} 組這樣的撞名，不跨縣市串。村里長人數多、撞名機會大，只跟同縣市的其他職位串，有 ${K.note.village} 組分不清楚的不串。`}
+function draw(){head();ladder();parties();council();save()}
+document.addEventListener("click",e=>{const b=e.target.closest?.("button");if(!b)return;const{j,t,c,all}=b.dataset;
+  if(j){S.j=j;S.ja=false;ladder();save();$(`[data-j="${j}"]`).focus()}else if(t){S.t=t;S.ta=false;parties();save();$(`[data-t="${t}"]`).focus()}else if(c){S.c=S.c===c?"":c;council();save();$(`[data-c="${c}"]`)?.focus()}else if(all==="ja"){S.ja=true;jobs()}else if(all==="ta"){S.ta=true;list()}});
+$("#c").onchange=e=>{S.c=e.target.value;council();save()};$("#y").onchange=e=>{S.y=+e.target.value;council();save()};
+function exportSpec(){const y=K.cycles[S.y],who=S.c||"全部縣市";return{file:`議會連任_${y.replace("/","-")}`,title:`${y} 年各縣市議會連任與新人`,maps:[{title:`${who}每一屆議員的來歷`,svg:$("#bars"),whole:true}],lines:[$("#here").textContent],note:"補選與遞補上來的議員不算上屆當選人。連續屆數從 1997/98 年開始算。",
+  source:"中央選舉委員會選舉資料庫。依政府資料開放授權條款第 1 版（data.gov.tw/license）使用",
+  table:{cols:[["縣市","縣市名稱"],["席次","席"],["連任","席"],["以前當過，回來","席"],["選過沒上，這次上","席"],["第一次選就上","席"],["上屆當選人","人"],["其中再選","人"],["連續屆數合計","屆"]],rows:counties.map(c=>[c,...K.council[c][S.y]])}}}
+document.addEventListener("prefs",draw);let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{parties();council()},120)});
+addEventListener("hashchange",()=>{read();draw()});read();draw();
+</script>
+</body>
+</html>
