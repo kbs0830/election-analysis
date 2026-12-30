@@ -55,3 +55,11 @@ def test_towns():
     assert len(T) == 368 and sum(t[2] for t in T) == 23492074 and sum(t[3] for t in T) == 23420442  # 內政部兩年的全國總數
     up, mid, down = D["groups"]  # 頁面那句「國民黨增加得比較少，其他差不多」
     assert up[7] < mid[7] < down[7] and abs(up[5] - mid[5]) < 1 and abs(up[6] - mid[6]) < 1
+
+
+@pytest.mark.parametrize(("g", "y", "c", "k"), [("years", "2026", "台南市", 269591), ("years", "2021", "台南市", 291274), ("to", "trend", "台北市", 70447)])
+def test_first_threshold(g, y, c, k):
+    """基數取整數，門檻附近席次會變了又變回來：要寫最早的那個人數，不是二分搜尋碰到的。"""
+    r = D[g][y]
+    s = [m.allot(r["pop"] | {c: r["pop"][c] + j})["seats"][c] - r["seats"][c] for j in range(k - 1200, k + 6)]
+    assert r["more"][c] == k and s[1200] == 1 and not any(s[:1200]) and 0 in s[1201:]

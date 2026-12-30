@@ -68,8 +68,13 @@ def ahead(now: np.ndarray, before: np.ndarray, how: float) -> np.ndarray:
     return p / p.sum() * now.sum() * (now.sum() / before.sum()) ** (AHEAD / AGO)
 
 
+BACK = 1200  # 往回找幾人：基數大約每 60–70 人跳一次，這樣至少回頭看 15 次
+
+
 def edge(pop: dict[str, int], c: str, step: int) -> int | None:
-    """別的縣市都不變，c 要多（step=1）或少（step=-1）幾人，席次才會變；人口減到一半或加到兩倍還沒變就是 None。"""
+    """別的縣市都不變，c 要多（step=1）或少（step=-1）幾人，席次才會變；人口減到一半或加到兩倍還沒變就是 None。
+
+    回傳最早會變的人數。基數取整數，人口每多幾十人基數就跳 1，門檻附近會「變了、又變回來、再變」，所以二分搜尋之後還要往回一個一個找。"""
     s0, lo, hi = allot(pop)["seats"][c], 0, pop[c] if step > 0 else pop[c] // 2
     moved = lambda k: (allot(pop | {c: pop[c] + step * k})["seats"][c] - s0) * step > 0  # noqa: E731
     if not moved(hi):
@@ -77,6 +82,8 @@ def edge(pop: dict[str, int], c: str, step: int) -> int | None:
     while hi - lo > 1:
         mid = (lo + hi) // 2
         lo, hi = (lo, mid) if moved(mid) else (mid, hi)
+    while early := next((k for k in range(max(1, hi - BACK), hi) if moved(k)), None):
+        hi = early
     return hi
 
 
