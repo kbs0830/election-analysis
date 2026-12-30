@@ -236,7 +236,7 @@ def summary(ds, near, left):
     for k in ("T1", "L"):
         g = []
         for d in filter(kinds[k], ds):
-            for p in {c["party"] for c in d["cands"]} if k == "T1" else [None]:
+            for p in sorted({c["party"] for c in d["cands"]}) if k == "T1" else [None]:
                 w, x = ([c["d"] * 100 for c in d["cands"] if c["won"] == t and (p is None or c["party"] == p) and c["share"] >= 5] for t in (True, False))
                 if w and x and p != NONE:
                     g.append(np.mean(w) - np.mean(x))
