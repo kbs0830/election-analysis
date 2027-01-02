@@ -1,4 +1,4 @@
-# 資料授權查證（2026-11-29）
+# 資料授權查證（2026-11-29；2027-01-02 更新）
 
 > 我不是律師；以下是查到的公開條款與我的判讀。整合到 kbs0830 時照「怎麼標示」那欄做即可，要商用或對外散布大量原始資料前建議再自己確認一次。
 
@@ -7,8 +7,10 @@
 | 中選會選舉資料庫（1994–2026 的縣市長、總統、立委、議員、村里長、公投） | 政府資料開放平臺資料集 13119「選舉資料庫(含選舉區資料)」，授權欄＝**政府資料開放授權條款－第1版**（OGDL v1），免費 | `https://data.gov.tw/api/v2/rest/dataset/13119` 回傳 `license: 1, cost: free`；中選會 `db.cec.gov.tw` 頁面自己也連到 `data.gov.tw/dataset/13119` | 必須放**顯名聲明**（見下） |
 | 2026 計票網站（`vote.cec.gov.tw/2026-local`） | 頁尾只有「© 中央選舉委員會」與「開票結果以中央選舉委員會公告為準」，**沒看到單獨的授權聲明**；是即時開票頁，不是資料集 | 頁面頁尾；`web.cec.gov.tw` 沒找到「資料開放」連結 | **2026-12-23 起不再使用**，已換成選舉資料庫的正式資料 |
 | 舊地圖界線（2026-12-23 起**不再使用**） | 當時用的是 `g0v/twgeojson` 的 `twCounty2010` 與 `twTown1982`：套件作者放棄著作權（**CC0 1.0**），原始資料為內政部行政區界線 | g0v/twgeojson `README.md` 末段的 CC0 聲明；`See Also` 指向內政部資料 | 標示「g0v/twgeojson（CC0），原始為內政部」；**但原始資料的授權我無法逐一證實**，風險見下 |
-| 內政部「鄉鎮市區界線(TWD97經緯度)」（官方最新版） | 資料集 7441，授權＝**OGDL v1**，免費，2025-12-24 更新，TGOS 下載 | `https://data.gov.tw/api/v2/rest/dataset/7441` | **現行使用**；顯名聲明寫在 README 與網頁頁尾 |
-| 所得、教育程度、單一年齡人口（民國 112 年） | 資料集 103066、8409、77132，授權欄都是 **OGDL v1** | `https://data.gov.tw/api/v2/rest/dataset/<編號>` 回傳 `license: 1`（2026-12-23 查） | 顯名聲明寫在 SOURCES.md 與網頁頁尾 |
+| 內政部「鄉鎮市區界線(TWD97經緯度)」（官方最新版） | 資料集 7441，授權＝**OGDL v1**，免費，TGOS 下載 | `https://data.gov.tw/api/v2/rest/dataset/7441` | **現行使用**；顯名聲明寫在 README 與網頁頁尾 |
+| 內政部國土測繪中心「村里界圖(TWD97經緯度)」 | 資料集 7438，授權＝**OGDL v1**，免費，2026-11-30 版 | `https://data.gov.tw/api/v2/rest/dataset/7438`（2026-12-25 查） | **現行使用**；顯名聲明寫在 SOURCES.md 與 `village.html` 頁尾 |
+| 所得、教育程度、單一年齡人口、原住民身分與人口遷徙 | 資料集 103066、8409、32973、77132、32974、77145、77144，授權欄都是 **OGDL v1** | `https://data.gov.tw/api/v2/rest/dataset/<編號>` 回傳 `license: 1`（2026-12-23～29 查） | 顯名聲明寫在 SOURCES.md 與相關網頁頁尾 |
+| 捷運、輕軌、鐵路車站座標（`config/rail_stations.json`，`causal.html` 用） | 維基百科 **CC BY-SA 4.0**、Wikidata **CC0 1.0**、6 站採用 OpenStreetMap **ODbL 1.0** | `https://creativecommons.org/licenses/by-sa/4.0/`、`https://creativecommons.org/publicdomain/zero/1.0/`、`https://opendatacommons.org/licenses/odbl/1-0/` | `causal.html` 頁尾與 `SOURCES.md` 附完整授權名稱與連結；含 OSM 座標之衍生資料同採 ODbL 1.0 |
 
 ## 政府資料開放授權條款－第1版（重點）
 
