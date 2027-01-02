@@ -1,4 +1,12 @@
-MIT License
+MIT License (Source Code)
+
+Note on Third-Party & Government Open Data:
+The MIT License below applies to the source code, build scripts, and site templates in this repository.
+Official election, demographic, and boundary datasets (including derived CSV/JS outputs) are sourced from
+Taiwan government agencies (Central Election Commission, Ministry of the Interior, Ministry of Finance)
+and remain governed by the Open Government Data License, version 1.0 (OGDL-Taiwan-1.0, https://data.gov.tw/license).
+Rail station coordinates in config/rail_stations.json also incorporate Wikipedia (CC BY-SA 4.0),
+Wikidata (CC0 1.0), and OpenStreetMap contributors (ODbL 1.0). See SOURCES.md and docs/LICENSES.md for details.
 
 Copyright (c) 2026 PINGWEI LI
 

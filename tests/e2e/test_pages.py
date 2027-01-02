@@ -1413,7 +1413,7 @@ def test_needle_feed(tab, base, tmp_path):
     until(p, "RUN.key.startsWith('feed')&&RUN.done")
     got = p.evaluate("RUN.step[RUN.step.length-1].all")
     assert all(abs(a - b) < 1e-12 for a, b in zip(got["share"] + got["cov"], want["share"] + want["cov"]))
-    assert "讀進 890 個投開票所，另外 1 筆" in p.inner_text("#feed") and p.locator("#warn").is_hidden() and "最後結果" not in p.inner_text("#tbl")
+    assert "讀進 890 個投開票所，另外 1 筆" in p.inner_text("#feed") and p.locator("#warn").is_visible() and "非官方" in p.inner_text("#warn") and "最後結果" not in p.inner_text("#tbl")
     p.click("#back")
     until(p, "RUN.key==='Psize'&&RUN.done")
     assert p.locator("#warn").is_visible() and p.evaluate("S.k") == 10

@@ -1,14 +1,14 @@
 cff-version: 1.2.0
 message: "引用這個網站或資料時，請使用下面的資訊，並註明原始資料機關。If you use this site or its data, please cite it as below and credit the original agencies."
 title: "台灣選舉數據分析 / Taiwan Election Data"
-type: dataset
+type: software
 authors:
   - name: "PINGWEI LI"
     alias: kbs0830
 url: "https://election.kbs0830.com"
 repository-code: "https://github.com/kbs0830/election-analysis"
 license: MIT
-abstract: "Township-level results of Taiwan's elections and referendums from 1994 to 2026, with analyses by township, village and polling station. The code is under the MIT license; the data comes from the Central Election Commission, the Ministry of the Interior and the Ministry of Finance under the Open Government Data License, version 1.0."
+abstract: "Township-level results of Taiwan's elections and referendums from 1994 to 2026, with analyses by township, village and polling station. The software code is released under the MIT license; all underlying and derived official datasets come from the Central Election Commission, the Ministry of the Interior, and the Ministry of Finance under the Taiwan Open Government Data License, version 1.0 (https://data.gov.tw/license), with station coordinates also incorporating Wikipedia (CC BY-SA 4.0), Wikidata (CC0 1.0), and OpenStreetMap (ODbL 1.0)."
 keywords:
   - Taiwan
   - elections

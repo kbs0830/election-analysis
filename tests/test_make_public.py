@@ -264,3 +264,29 @@ def test_english_files_are_reachable(public):
             assert make_public.sri((public / "en" / src).resolve().read_bytes()) == sri, (name, src)
     names = (public / "en" / "names.js").read_text(encoding="utf-8")
     assert "sha256-" + make_public.sri((public / "en" / "villages.js").read_bytes()) in names
+
+
+def test_legal_and_license_disclosures(public):
+    """每頁保留法定免責與正確語系的法律連結；causal 頁附上完整授權 URI；needle 載入外部檔也不隱藏警語。"""
+    zh_index = (public / "index.html").read_text(encoding="utf-8")
+    en_index = (public / "en" / "index.html").read_text(encoding="utf-8")
+    for url in ("https://kbs0830.com/privacy", "https://kbs0830.com/terms", "https://kbs0830.com/license"):
+        assert f'href="{url}"' in zh_index
+    for url in ("https://kbs0830.com/en/privacy", "https://kbs0830.com/en/terms", "https://kbs0830.com/en/license"):
+        assert f'href="{url}"' in en_index
+    assert 'href="https://kbs0830.com/privacy"' not in en_index
+    assert "公職人員選舉罷免法第 53 條" in zh_index and "個資法第 19 條" in zh_index
+    assert "conducts no opinion polls" in en_index.lower() and "pdpa art. 19" in en_index.lower()
+
+    for page in ("causal.html", "en/causal.html"):
+        html = (public / page).read_text(encoding="utf-8")
+        for uri in (
+            "https://creativecommons.org/licenses/by-sa/4.0/",
+            "https://creativecommons.org/publicdomain/zero/1.0/",
+            "https://opendatacommons.org/licenses/odbl/1-0/",
+        ):
+            assert uri in html, (page, uri)
+
+    needle_js = code(public, "needle.html")
+    assert '$("#warn").hidden=true' not in needle_js and '$("#warn").hidden = true' not in needle_js
+
